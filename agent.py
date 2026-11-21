@@ -145,6 +145,92 @@ def static_tables():
 
 
 # --------------------------------------------------------------------- #
+# "Segurar a 3ª torre": dominar as 3 torres por 100 passos encerra a
+# partida. Quando temos 2 torres, o adversário não tem nenhuma e estamos na
+# frente, tomar a terceira cedo *reduz* o saldo final (a partida acaba).
+# Nessa situação a rede proíbe os tiros que poderiam atingir a torre que
+# falta, até o passo `hold_until`; a partir dali a captura já não encerra
+# o jogo antes do tempo. Se o adversário tomar qualquer torre, a regra
+# deixa de valer e o agente volta a disputar tudo.
+# Rotação (em passos de 45°) dos canos de cada classe, na ordem do jogo;
+# a Metralhadora inclui o desvio aleatório de ±45°.
+# --------------------------------------------------------------------- #
+CLASS_ROTATIONS = (
+    (0,), (0,), (0,), (-1, 0, 1), (0, 4), (-1, 0, 1), (0, 2, 4, 6), (0, 4),
+    (0,), (0,), (0,), (0,), (0, 3, 5), ())
+CLASS_RADIUS = (2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 0)
+SMASHER = 13
+
+
+def hold_tables():
+    """`shoot[c, k, y, x]`: bits das direções de tiro (1..8) que, para a
+    classe `c` na casa (x, y), podem atingir a torre `k`. `move[k, y, x]`:
+    bits dos movimentos (0..8) que encostam o Esmagador na torre `k`."""
+    walls = np.zeros((MAP_H, MAP_W), dtype=bool)
+    for x0, y0, x1, y1 in LEFT_WALLS:
+        walls[y0:y1 + 1, x0:x1 + 1] = True
+        walls[y0:y1 + 1, MAP_W - 1 - x1:MAP_W - x0] = True
+    tower_at = np.full((MAP_H, MAP_W), -1, np.int64)
+    for k, (cx, cy) in enumerate(TOWER_CORNERS):
+        tower_at[cy:cy + 2, cx:cx + 2] = k
+    # hits[d, k, y, x]: uma bala saindo de (x, y) na direção d alcança a
+    # torre k (atravessando as outras torres, que podem ser aliadas).
+    hits = np.zeros((9, 3, MAP_H, MAP_W), dtype=bool)
+    for d in range(1, 9):
+        dx, dy = DIRS[d]
+        for y in range(MAP_H):
+            for x in range(MAP_W):
+                tx, ty = x + dx, y + dy
+                while 0 <= tx < MAP_W and 0 <= ty < MAP_H and \
+                        not walls[ty, tx]:
+                    if tower_at[ty, tx] >= 0:
+                        hits[d, tower_at[ty, tx], y, x] = True
+                    tx += dx
+                    ty += dy
+
+    def dilate(a, radius):
+        out = a.copy()
+        for sy in range(-radius, radius + 1):
+            for sx in range(-radius, radius + 1):
+                shifted = np.zeros_like(a)
+                ys = slice(max(0, sy), MAP_H + min(0, sy))
+                yd = slice(max(0, -sy), MAP_H + min(0, -sy))
+                xs = slice(max(0, sx), MAP_W + min(0, sx))
+                xd = slice(max(0, -sx), MAP_W + min(0, -sx))
+                shifted[..., yd, xd] = a[..., ys, xs]
+                out |= shifted
+        return out
+
+    shoot = np.zeros((14, 3, MAP_H, MAP_W), np.int64)
+    near = {r: dilate(hits, r) for r in set(CLASS_RADIUS) if r}
+    for c, rots in enumerate(CLASS_ROTATIONS):
+        if not rots:
+            continue
+        table = near[CLASS_RADIUS[c]]
+        for aim in range(1, 9):
+            any_hit = np.zeros((3, MAP_H, MAP_W), dtype=bool)
+            for r in rots:
+                any_hit |= table[(aim - 1 + r) % 8 + 1]
+            shoot[c] |= any_hit.astype(np.int64) << aim
+    # Esmagador: dano por contato e investida de 3 casas.
+    close = np.zeros((3, MAP_H, MAP_W), dtype=bool)
+    for k in range(3):
+        close[k] = tower_at == k
+    touch = dilate(close, 1)
+    move = np.zeros((3, MAP_H, MAP_W), np.int64)
+    for m, (dx, dy) in enumerate(DIRS):
+        dest = np.zeros_like(touch)
+        ys = slice(max(0, dy), MAP_H + min(0, dy))
+        yd = slice(max(0, -dy), MAP_H + min(0, -dy))
+        xs = slice(max(0, dx), MAP_W + min(0, dx))
+        xd = slice(max(0, -dx), MAP_W + min(0, -dx))
+        dest[:, yd, xd] = touch[:, ys, xs]
+        move |= dest.astype(np.int64) << m
+    shoot[SMASHER] = dilate(close, 5).astype(np.int64) * 0b111111110
+    return shoot, move
+
+
+# --------------------------------------------------------------------- #
 # Raios de tiro: tiros só andam nas 8 direções, então o que importa para
 # mirar (e para não ser alvejado) é "o que há primeiro" em cada uma das 8
 # linhas, a partir da casa atual e das 8 vizinhas (para onde posso andar).
@@ -191,9 +277,20 @@ class PolicyNet(nn.Module):
     """CNN residual sobre a janela local + MLP dos escalares."""
 
     def __init__(self, n_actions: int = N_ACTIONS, width: int = 64,
-                 hidden: int = 512, blocks: int = 2):
+                 hidden: int = 512, blocks: int = 2, hold_until: int = 0):
         super().__init__()
         self.width, self.hidden, self.blocks = width, hidden, blocks
+        self.hold_until = int(hold_until)
+        # Máscara já expandida por (classe, torre, y, x) → 81 ações: no
+        # forward é uma única consulta de tabela.
+        shoot, move = hold_tables()
+        acts = np.arange(N_ACTIONS)
+        table = ((shoot[..., None] >> (acts % 9)) & 1).astype(bool)
+        table[SMASHER] |= ((move[..., None] >> (acts // 9)) & 1).astype(bool)
+        table &= ~table.all(axis=-1, keepdims=True)   # nunca proíbe tudo
+        self.register_buffer(
+            "hold_table", torch.from_numpy(table.reshape(-1, N_ACTIONS)),
+            persistent=False)
         planes, scal, trays = static_tables()
         self.register_buffer("map_tower_rays", torch.from_numpy(trays),
                              persistent=False)
@@ -285,8 +382,24 @@ class PolicyNet(nn.Module):
         h = F.relu(self.fc(torch.cat([x, s, rays], dim=1)))
         return F.relu(self.fc2(h))
 
+    def hold_mask(self, scalars: torch.Tensor) -> torch.Tensor:
+        """Ações proibidas `(B, 81)` enquanto seguramos a 3ª torre."""
+        sc = scalars.float()
+        owners = sc[:, 10:13].round()
+        third = (owners == 0).float().argmax(dim=1)
+        active = ((owners == 1).sum(1) == 2) & ((owners == -1).sum(1) == 0) \
+            & (sc[:, 6] * 800.0 < self.hold_until - 0.5) & (sc[:, 7] >= 0)
+        cls = (sc[:, 5] * 14.0).round().long().clamp(1, 14) - 1
+        px = (sc[:, 8] * (MAP_W - 1)).round().long().clamp(0, MAP_W - 1)
+        py = (sc[:, 9] * (MAP_H - 1)).round().long().clamp(0, MAP_H - 1)
+        idx = ((cls * 3 + third) * MAP_H + py) * MAP_W + px
+        return self.hold_table.index_select(0, idx) & active[:, None]
+
     def forward_parts(self, spatial, scalars) -> torch.Tensor:
-        return self.pi(self.features(spatial, scalars))
+        logits = self.pi(self.features(spatial, scalars))
+        if self.hold_until > 0:
+            logits = logits.masked_fill(self.hold_mask(scalars), -1e4)
+        return logits
 
     def forward(self, obs: torch.Tensor) -> torch.Tensor:
         """`obs`: (B, 41, 15, 15) → logits (B, 81)."""
@@ -298,7 +411,8 @@ def build_net(arch: dict | None = None) -> PolicyNet:
     arch = arch or {}
     return PolicyNet(width=int(arch.get("width", 64)),
                      hidden=int(arch.get("hidden", 512)),
-                     blocks=int(arch.get("blocks", 2)))
+                     blocks=int(arch.get("blocks", 2)),
+                     hold_until=int(arch.get("hold_until", 0)))
 
 
 class Agent:

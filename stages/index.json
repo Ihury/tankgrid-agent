@@ -6,5 +6,13 @@
  "02_imitacao_iter120": {
   "source": "runs/bc1/snapshots/iter_00120.pt",
   "file": "stages/02_imitacao_iter120.pt"
+ },
+ "03_ppo1_iter030": {
+  "source": "runs/ppo1/snapshots/iter_00030.pt",
+  "file": "stages/03_ppo1_iter030.pt"
+ },
+ "04_ppo1_iter070": {
+  "source": "runs/ppo1/snapshots/iter_00070.pt",
+  "file": "stages/04_ppo1_iter070.pt"
  }
 }

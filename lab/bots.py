@@ -42,6 +42,10 @@ DEFAULTS = dict(
     noise=0.0,          # prob. de ação aleatória
     spread=1,           # 1: cada tanque prefere a torre do seu slot
     ring=4,             # distância preferida de uma torre neutra
+    hold_back=0,        # > 0: com 2 torres, não toma a 3ª antes deste passo
+                        # (evita encerrar a partida cedo; aumenta o saldo)
+    hold_lead=-1,       # ≥ 0: só segura se o inimigo não tem torre e a
+                        # vantagem no placar é ≥ este valor
 )
 
 
@@ -112,6 +116,8 @@ class ScriptBot:
                 tower = game.towers[t]
                 if tower.owner == team:
                     continue
+                if self._holding_back(game, team):
+                    return value - 80.0
                 v = tower_w * min(dmg, tower.hp)
                 if dmg >= tower.hp:
                     v += 60.0
@@ -204,10 +210,21 @@ class ScriptBot:
         return danger
 
     # ------------------------------------------------------------------ #
+    def _holding_back(self, game, team) -> bool:
+        hb = self.p["hold_back"]
+        if not hb or game.step_count >= hb or sum(
+                t.owner == team for t in game.towers) < 2:
+            return False
+        lead = self.p["hold_lead"]
+        if lead < 0:
+            return True
+        return all(t.owner != 1 - team for t in game.towers) and \
+            game.score[team] - game.score[1 - team] >= lead
+
     def _target_tower(self, game, tank):
         team = tank.team
         cands = [t for t in game.towers if t.owner != team]
-        if not cands:
+        if not cands or self._holding_back(game, team):
             return None
         def cost(t):
             c = self._dist_tower[t.index][tank.y][tank.x]
@@ -426,6 +443,9 @@ PRESETS = {
     "coward": dict(engage=1.6, retreat_hp=0.55),
     "stack": dict(spread=0),
     "noisy": dict(noise=0.15),
+    "saldo": dict(hold_back=700),
+    "saldo0": dict(hold_back=700, hold_lead=0),
+    "saldo60": dict(hold_back=700, hold_lead=60),
 }
 
 

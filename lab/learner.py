@@ -49,6 +49,7 @@ class Config:
     blocks: int = 1
     init: str = ""              # checkpoint para continuar/partir
     init_temperature: float = 1.0   # < 1: afia a política inicial
+    hold_until: int = -1        # ≥ 0: liga/desliga "segurar a 3ª torre"
     # otimização
     lr: float = 3e-4
     lr_final: float = 1e-4
@@ -108,6 +109,8 @@ class Learner:
             state = torch.load(cfg.init, map_location="cpu",
                                weights_only=True)
             self.arch = dict(state["arch"])
+        if cfg.hold_until >= 0:
+            self.arch["hold_until"] = cfg.hold_until
         self.actor = build_net(self.arch)
         self.critic = Critic()
         if state is None:
