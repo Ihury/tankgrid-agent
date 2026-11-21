@@ -184,7 +184,7 @@ footer { color: var(--muted); font-size: 13px; }
 
   <section id="bateria">
     <div class="head"><h2>Força contra adversários fixos</h2></div>
-    <p class="muted">A cada 30 iterações o checkpoint joga 24 partidas contra cada referência, metade de cada lado do mapa. Com 24 partidas, uma diferença de 10 pontos percentuais é ruído.</p>
+    <p class="muted">A cada 30 a 40 iterações o checkpoint joga de 24 a 40 partidas contra cada referência, metade de cada lado do mapa. Com tão poucas partidas, uma diferença de 10 pontos percentuais é ruído.</p>
     <div class="cards2">
       <div class="card chart" id="c-win"></div>
       <div class="card chart" id="c-margin"></div>
@@ -441,7 +441,7 @@ footer { color: var(--muted); font-size: 13px; }
   }
   var winS = oppSeries("win"); winS.forEach(function (s) { s.points.forEach(function (p) { if (p.y !== null && p.y !== undefined) p.y *= 100; }); });
   chart($("c-win"), { title: "Vitórias por adversário", caption: "Percentual de vitórias de cada checkpoint, política amostrando.", series: winS, y: [0, 100], fmt: function (v) { return fmt(v) + "%"; } });
-  chart($("c-margin"), { title: "Saldo de placar por adversário", caption: "Pontos nossos menos pontos deles, média por partida. No PPO 2 a regra de segurar a 3ª torre está ativa.", series: oppSeries("margin"), zero: 0, fmt: function (v) { return signed(v); } });
+  chart($("c-margin"), { title: "Saldo de placar por adversário", caption: "Pontos nossos menos pontos deles, média por partida. A partir do PPO 2 a regra de segurar a 3ª torre está ativa.", series: oppSeries("margin"), zero: 0, fmt: function (v) { return signed(v); } });
 
   function trainSeries(key, label, color, scale) {
     return { label: label, color: color, points: D.training.map(function (t) { var v = t[key]; return { x: t.x, y: v === null || v === undefined ? null : v * (scale || 1) }; }) };
@@ -457,7 +457,7 @@ footer { color: var(--muted); font-size: 13px; }
     tr.appendChild(el("tr", {}, [el("td", { text: p.label }), el("td", { class: "n", text: fmt(p.iters) + " it." }), el("td", { class: "n", text: fmt(p.samples, 1) + " M" })]));
   });
   (D.exploiters || []).forEach(function (e) {
-    tr.appendChild(el("tr", {}, [el("td", { text: "Explorador " + e.run.replace("exp", "") }), el("td", { class: "n", text: fmt(e.iters) + " it." }), el("td", { class: "n", text: "vence " + pct(e.win_last) + " do principal" })]));
+    tr.appendChild(el("tr", {}, [el("td", { text: "Explorador " + (e.run.match(/\d+/) || [""])[0] }), el("td", { class: "n", text: fmt(e.iters) + " it." }), el("td", { class: "n", text: "vence " + pct(e.win_last) + " do principal" })]));
   });
   run.appendChild(el("div", { class: "tablewrap" }, [tr]));
   if (st.pipeline && st.pipeline.length) {

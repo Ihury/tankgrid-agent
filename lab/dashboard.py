@@ -15,7 +15,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MAIN_RUNS = (("bc1", "Imitação"), ("ppo1", "PPO 1"), ("ppo2", "PPO 2"))
+MAIN_RUNS = (("bc1", "Imitação"), ("ppo1", "PPO 1"), ("ppo2", "PPO 2"),
+             ("ppo3", "PPO 3"))
 OPPONENTS = (("heuristic", "Heurístico"), ("script:teacher", "Professor"),
              ("script:rush", "Rush"), ("script:brawler", "Brawler"),
              ("random", "Aleatório"))

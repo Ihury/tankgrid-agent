@@ -30,7 +30,7 @@ import torch.nn.functional as F
 
 from agent import build_net
 from lab.nets import Critic, export_policy, init_weights
-from lab.worker import REWARD_DEFAULTS, worker_main
+from lab.worker import IND_DEFAULTS, REWARD_DEFAULTS, worker_main
 
 
 @dataclass
@@ -43,6 +43,7 @@ class Config:
     seed: int = 1
     device: str = "mps"
     worker_device: str = "cpu"  # "mps": inferência dos workers na GPU
+    cpu_workers: int = 0        # os últimos N workers inferem na CPU
     # rede
     width: int = 48
     hidden: int = 384
@@ -82,10 +83,13 @@ class Config:
     max_snapshots: int = 40
     extra_ckpts: str = ""       # checkpoints externos fixos na liga
     reward: dict = field(default_factory=lambda: dict(REWARD_DEFAULTS))
+    ind: dict = field(default_factory=lambda: dict(IND_DEFAULTS))
     save_every: int = 10
     temperature: float = 1.0
     sync: int = 1               # 1: coleta só depois de atualizar (sem
                                 # defasagem de política); 0: em paralelo
+    offpolicy: int = 0          # com sync=0: corrige a defasagem (ver update)
+    iw_clip: float = 2.0        # teto do peso de importância
     critic_warmup: int = 0      # iterações iniciais só de crítico
     amp: int = 1                # float16 no ator (MPS): ~1,8× mais rápido
 
@@ -170,7 +174,8 @@ class Learner:
             parent, child = ctx.Pipe()
             p = ctx.Process(target=worker_main, daemon=True, args=(
                 child, w, cfg.envs_per_worker, cfg.seed * 1000 + w,
-                cfg.worker_device))
+                "cpu" if w >= cfg.workers - cfg.cpu_workers
+                else cfg.worker_device))
             p.start()
             child.close()
             self.conns.append(parent)
@@ -234,6 +239,7 @@ class Learner:
         cfg = self.cfg
         path = self.save_latest(it)
         hp = {"gamma": cfg.gamma, "lam": cfg.lam, "reward": cfg.reward,
+              "ind": cfg.ind,
               "teacher": cfg.teacher or None,
               "beta": linear(cfg.beta, cfg.beta if cfg.beta_final < 0
                              else cfg.beta_final, frac)}
@@ -245,7 +251,7 @@ class Learner:
         outs = [conn.recv() for conn in self.conns]
         batch = {}
         for key in ("spatial", "scalars", "gstate", "action", "logp",
-                    "teach", "adv", "ret", "val", "tsc", "tsh"):
+                    "teach", "adv", "ret", "val", "tsc", "tsh", "slot"):
             batch[key] = np.concatenate([o[key] for o in outs])
         results = [r for o in outs for r in o["results"]]
         steps = sum(o["world_steps"] for o in outs)
@@ -263,7 +269,34 @@ class Learner:
         teach = torch.from_numpy(batch["teach"].astype(np.int64)).to(dev)
         adv = torch.from_numpy(batch["adv"]).to(dev)
         ret = torch.from_numpy(batch["ret"]).to(dev)
+        slot = torch.from_numpy(batch["slot"].astype(np.int64)).to(dev)
         adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+        lag_kl = None
+        if cfg.offpolicy and cfg.c_ppo > 0:
+            # Coleta em paralelo: o lote saiu com os pesos de uma atualização
+            # atrás. Recalcula log π da política atual (antes de atualizar)
+            # e usa-a como referência do PPO: a razão e o corte passam a ser
+            # relativos a ela, e a vantagem leva o peso de importância
+            # π_atual/π_coleta (truncado), como no V-trace de 1 passo.
+            self.actor.eval()
+            with torch.no_grad():
+                ref = []
+                for start in range(0, n, 16384):
+                    sl = slice(start, start + 16384)
+                    if bool(cfg.amp) and dev.type == "mps":
+                        with torch.autocast(device_type="mps",
+                                            dtype=torch.float16):
+                            lg = self.actor.forward_parts(sp[sl], sc[sl])
+                        lg = lg.float()
+                    else:
+                        lg = self.actor.forward_parts(sp[sl].float(), sc[sl])
+                    ref.append(torch.log_softmax(lg, dim=-1).gather(
+                        1, act[sl, None]).squeeze(1))
+                logp_ref = torch.cat(ref)
+                lag_kl = (logp_old - logp_ref).mean().item()
+                adv = adv * torch.exp(logp_ref - logp_old).clamp(
+                    max=cfg.iw_clip)
+                logp_old = logp_ref
         has_teacher = bool((teach >= 0).all().item())
         soft = None
         if has_teacher and cfg.bc_tau > 0:
@@ -293,6 +326,7 @@ class Learner:
             sp_e, sc_e, gs_e, act_e = sp[perm], sc[perm], gs[perm], act[perm]
             lpo_e, te_e, adv_e, ret_e = logp_old[perm], teach[perm], \
                 adv[perm], ret[perm]
+            slot_e = slot[perm]
             soft_e = soft[perm] if soft is not None else None
             kls = []
             for start in range(0, n, cfg.minibatch):
@@ -341,7 +375,8 @@ class Learner:
                     torch.nn.utils.clip_grad_norm_(self.actor.parameters(),
                                                    cfg.max_grad)
                     self.opt.step()
-                v = self.critic(gs_e[sl])
+                v = self.critic(gs_e[sl]).gather(
+                    1, slot_e[sl, None]).squeeze(1)
                 vloss = F.smooth_l1_loss(v, ret_e[sl])
                 self.copt.zero_grad(set_to_none=True)
                 vloss.backward()
@@ -368,6 +403,8 @@ class Learner:
         out["ev"] = 1.0 - float(np.var(batch["ret"] - batch["val"])) / \
             (var + 1e-8)
         out.update(lr=lr, ent_c=ent_c, c_bc=c_bc)
+        if lag_kl is not None:
+            out["lag_kl"] = lag_kl
         return out
 
     # ------------------------------------------------------------------ #
@@ -420,7 +457,9 @@ class Learner:
                 if k.startswith("win/"))
             print(f"it {it:4d} | {n / 1000:5.0f}k am. {row['sps'] / 1000:4.1f}"
                   f"k/s | H {logs.get('entropy', 0):.2f} kl "
-                  f"{logs.get('kl', 0):.4f} ev {logs['ev']:.2f}"
+                  f"{logs.get('kl', 0):.4f}"
+                  + (f" lag {logs['lag_kl']:.4f}" if "lag_kl" in logs else "")
+                  + f" ev {logs['ev']:.2f}"
                   + (f" bc {logs['bc']:.3f} ac {100 * logs['agree']:.0f}%"
                      f" (m {100 * logs['agree_move']:.0f}"
                      f" t {100 * logs['agree_shoot']:.0f})"

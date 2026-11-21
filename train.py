@@ -27,16 +27,26 @@ def parse_args(argv=None) -> Config:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
     for f in fields(Config):
-        if f.name == "reward":
+        if f.name in ("reward", "ind"):
             continue
         default = f.default
         parser.add_argument("--" + f.name.replace("_", "-"),
                             type=type(default), default=default)
     parser.add_argument("--reward", default="",
                         help="ex.: xp=0.001,win=5 (sobrescreve pesos)")
+    parser.add_argument("--ind", default="",
+                        help="recompensa individual, ex.: "
+                             "xp=0.004,kill=0.3,death=0.3,spirit=0.3")
     args = vars(parser.parse_args(argv))
     reward = args.pop("reward")
+    ind = args.pop("ind")
     cfg = Config(**args)
+    for item in ind.split(","):
+        if item:
+            k, v = item.split("=")
+            if k not in cfg.ind:
+                raise SystemExit(f"peso individual desconhecido: {k}")
+            cfg.ind[k] = float(v)
     if reward:
         for item in reward.split(","):
             k, v = item.split("=")

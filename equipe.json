@@ -1,0 +1,10 @@
+{
+  "time": "DEFINIR NOME DO TIME",
+  "integrantes": [
+    {
+      "nome": "Ihury Kewin de Oliveira Costa",
+      "matricula": "12211BCC007"
+    }
+  ],
+  "alteracoes": "Rede: trocamos o modelo média+linear por uma CNN residual que usa a janela 15x15 inteira, com atributos calculados só da observação (campos de distância BFS até torres e base, primeiro obstáculo em cada uma das 8 linhas de tiro a partir da casa atual e das 8 vizinhas, torres na linha de tiro além da janela) e uma máscara de ações que evita encerrar a partida cedo quando dominamos (segurar a 3a torre). Treino: trocamos o REINFORCE sem baseline por (1) imitação DAgger de um bot programado com rótulos suaves e (2) PPO com GAE, crítico centralizado sobre o estado global (só no treino), recompensa de soma zero e liga de self-play (a própria política, versões passadas por PFSP, bots programados e exploradores treinados contra o agente congelado)."
+}

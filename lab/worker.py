@@ -20,6 +20,31 @@ from lab.featurize import G_DIM, global_state, opponent_kind
 
 REWARD_DEFAULTS = dict(score=0.005, win=5.0, capture=0.2, xp=0.002,
                        death=0.1, damage=0.0)
+# Recompensa individual de cada tanque (crédito por tanque) e "espírito de
+# equipe": fração da média do time que entra no lugar da parte individual.
+IND_DEFAULTS = dict(xp=0.0, kill=0.0, death=0.0, dealt=0.0, taken=0.0,
+                    spirit=0.3)
+
+
+def tank_stats(game):
+    return [(t.xp, t.kills, t.deaths, t.damage_dealt, t.hp, t.alive)
+            for t in game.tanks]
+
+
+def individual_rewards(game, prev, w):
+    """Recompensa individual de cada tanque no passo (lista por id)."""
+    out = []
+    for t, (xp, kills, deaths, dealt, hp, alive) in zip(game.tanks, prev):
+        died = t.deaths - deaths
+        if died:
+            gain, taken = 0.0, max(0.0, hp)
+        else:
+            gain = max(0.0, t.xp - xp)
+            taken = max(0.0, hp - t.hp) if (alive and t.alive) else 0.0
+        out.append(w["xp"] * gain + w["kill"] * (t.kills - kills)
+                   - w["death"] * died + w["dealt"] * (t.damage_dealt - dealt)
+                   - w["taken"] * taken)
+    return out
 
 
 def team_reward(events, game, w) -> float:
@@ -58,6 +83,7 @@ class Env:
         self.game.reset(seed)
         for tank in self.game.tanks:
             tank.auto = True
+        self.prev = tank_stats(self.game)
         self.bots = [None, None]
         if self.opp == "self":
             self.ctrl = ["L", "L"]
@@ -133,12 +159,16 @@ class RolloutWorker:
         beta = hp.get("beta", 0.0)
         teacher_spec = hp.get("teacher")
         w = hp["reward"]
+        wi = hp.get("ind") or IND_DEFAULTS
+        use_ind = any(wi[k] for k in ("xp", "kill", "death", "dealt",
+                                      "taken"))
+        spirit = wi["spirit"]
         if not self.started or hp.get("reset_envs"):
             for e in envs:
                 e.reset(league, teacher_spec, self.make_player)
             self.started = True
-        rew = np.zeros((T, K, 2), np.float32)
-        val = np.zeros((T + 1, K, 2), np.float32)
+        rew = np.zeros((T, K, 2, 3), np.float32)
+        val = np.zeros((T + 1, K, 2, 3), np.float32)
         done = np.zeros((T, K), bool)
         S, C, A, LP, TE, IDX, GS = [], [], [], [], [], [], []
         TSC, TSH = [], []
@@ -198,7 +228,7 @@ class RolloutWorker:
                     execd = np.where(use, teach, a)
                 for i, (k, team, tid, gi) in enumerate(L_meta):
                     acts[k][tid] = decode_action(int(execd[i]), team)
-                    IDX.append((t, k, team))
+                    IDX.append((t, k, team, tid % 3))
                     GS.append(gs[gi])
                 S.append(x[:, :16].astype(np.float16))
                 C.append(x[:, 16:, 0, 0].copy())
@@ -221,6 +251,15 @@ class RolloutWorker:
                 r0 = team_reward(ev, g, w)
                 rew[t, k, 0] = r0
                 rew[t, k, 1] = -r0
+                if use_ind:
+                    ri = individual_rewards(g, e.prev, wi)
+                    e.prev = tank_stats(g)
+                    m0, m1 = sum(ri[:3]) / 3.0, sum(ri[3:]) / 3.0
+                    for i in range(3):
+                        rew[t, k, 0, i] += (1 - spirit) * ri[i] \
+                            + spirit * m0 - m1
+                        rew[t, k, 1, i] += (1 - spirit) * ri[3 + i] \
+                            + spirit * m1 - m0
                 if g.done:
                     done[t, k] = True
                     s = g.summary()
@@ -247,22 +286,22 @@ class RolloutWorker:
         v = self.critic(torch.from_numpy(np.stack(g_vec))).numpy()
         for (k, team), vv in zip(g_idx, v):
             val[T, k, team] = vv
-        adv = np.zeros((T, K, 2), np.float32)
-        last = np.zeros((K, 2), np.float32)
+        adv = np.zeros((T, K, 2, 3), np.float32)
+        last = np.zeros((K, 2, 3), np.float32)
         for t in range(T - 1, -1, -1):
-            nonterm = (~done[t]).astype(np.float32)[:, None]
+            nonterm = (~done[t]).astype(np.float32)[:, None, None]
             delta = rew[t] + gamma * val[t + 1] * nonterm - val[t]
             last = delta + gamma * lam * nonterm * last
             adv[t] = last
         idx = np.asarray(IDX, np.int64)
-        ti, ki, mi = idx[:, 0], idx[:, 1], idx[:, 2]
-        a_s = adv[ti, ki, mi]
-        v_s = val[ti, ki, mi]
+        ti, ki, mi, si = idx[:, 0], idx[:, 1], idx[:, 2], idx[:, 3]
+        a_s = adv[ti, ki, mi, si]
+        v_s = val[ti, ki, mi, si]
         n = len(idx)
         tsc = np.concatenate(TSC) if TSC else np.zeros((n, 9), np.float32)
         tsh = np.concatenate(TSH) if TSH else np.zeros((n, 9), np.int8)
         return {
-            "tsc": tsc, "tsh": tsh,
+            "tsc": tsc, "tsh": tsh, "slot": si.astype(np.int8),
             "spatial": np.concatenate(S), "scalars": np.concatenate(C),
             "gstate": np.stack(GS).astype(np.float32),
             "action": np.concatenate(A), "logp": np.concatenate(LP),
@@ -272,6 +311,13 @@ class RolloutWorker:
 
 
 def worker_main(conn, wid, n_envs, seed, device="cpu"):
+    # Prioridade menor que a do aprendiz: a atualização da rede depende de
+    # um núcleo rápido livre para alimentar a GPU.
+    try:
+        import os
+        os.nice(10)
+    except OSError:
+        pass
     worker = RolloutWorker(wid, n_envs, seed, device)
     try:
         while True:

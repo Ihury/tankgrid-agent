@@ -9,17 +9,21 @@ from lab.featurize import G_DIM
 
 
 class Critic(nn.Module):
-    """MLP sobre o estado global: valor do time (soma zero entre os times)."""
+    """MLP sobre o estado global: um valor por tanque do time `(B, 3)`.
 
-    def __init__(self, hidden: int = 256):
+    A recompensa de cada tanque mistura a do time (placar, torres, vitória)
+    com a individual (XP, dano, abates, mortes), então cada um tem o seu
+    retorno esperado — mesmo morto, pois vai renascer."""
+
+    def __init__(self, hidden: int = 256, n_out: int = 3):
         super().__init__()
         self.net = nn.Sequential(
             nn.Linear(G_DIM, hidden), nn.ReLU(),
             nn.Linear(hidden, hidden), nn.ReLU(),
-            nn.Linear(hidden, 1))
+            nn.Linear(hidden, n_out))
 
     def forward(self, g):
-        return self.net(g).squeeze(-1)
+        return self.net(g)
 
 
 def init_weights(net, pi_gain: float = 0.01):
