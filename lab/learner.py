@@ -78,6 +78,7 @@ class Config:
     p_past: float = 0.30
     snapshot_every: int = 10
     past_per_worker: int = 2
+    own_snapshots: int = 1      # 0: exploradores não enfrentam a si mesmos
     max_snapshots: int = 40
     extra_ckpts: str = ""       # checkpoints externos fixos na liga
     reward: dict = field(default_factory=lambda: dict(REWARD_DEFAULTS))
@@ -105,7 +106,13 @@ class Learner:
         self.it0 = 0
         self.snapshots: list[str] = []
         state = None
-        if cfg.init:
+        resume = self.run / "state.pt"
+        resumed = None
+        if resume.exists() and not cfg.init:
+            resumed = torch.load(resume, map_location="cpu",
+                                 weights_only=False)
+            self.arch = dict(resumed["arch"])
+        elif cfg.init:
             state = torch.load(cfg.init, map_location="cpu",
                                weights_only=True)
             self.arch = dict(state["arch"])
@@ -113,7 +120,10 @@ class Learner:
             self.arch["hold_until"] = cfg.hold_until
         self.actor = build_net(self.arch)
         self.critic = Critic()
-        if state is None:
+        if resumed is not None:
+            self.actor.load_state_dict(resumed["model"])
+            self.critic.load_state_dict(resumed["critic"])
+        elif state is None:
             init_weights(self.actor)
             init_weights(self.critic, pi_gain=1.0)
         else:
@@ -136,15 +146,11 @@ class Learner:
                                     eps=1e-5)
         self.copt = torch.optim.Adam(self.critic.parameters(),
                                      lr=cfg.critic_lr, eps=1e-5)
-        resume = self.run / "state.pt"
-        if resume.exists() and not cfg.init:
-            st = torch.load(resume, map_location="cpu", weights_only=False)
-            self.actor.load_state_dict(st["model"])
-            self.critic.load_state_dict(st["critic"])
-            self.opt.load_state_dict(st["opt"])
-            self.copt.load_state_dict(st["copt"])
-            self.it0 = st["iter"]
-            self.snapshots = st["snapshots"]
+        if resumed is not None:
+            self.opt.load_state_dict(resumed["opt"])
+            self.copt.load_state_dict(resumed["copt"])
+            self.it0 = resumed["iter"]
+            self.snapshots = resumed["snapshots"]
             print(f"retomando {resume} na iteração {self.it0}")
         import glob
         self.extra = []
@@ -188,8 +194,11 @@ class Learner:
         as redes distintas por worker mantém a inferência em lotes)."""
         cfg = self.cfg
         bots = [b for b in cfg.bots.split(",") if b]
-        past = [f"ckpt:{p}" for p in self.snapshots]
-        past += [f"ckpt:{p}" for p in self.extra]
+        # Externos primeiro, os próprios por último: os "mais recentes"
+        # abaixo são as últimas versões desta política.
+        past = [f"ckpt:{p}" for p in self.extra]
+        if cfg.own_snapshots:
+            past += [f"ckpt:{p}" for p in self.snapshots]
         specs, probs = ["self"], [cfg.p_self]
         p_past = cfg.p_past if past else 0.0
         p_bots = max(0.0, 1.0 - cfg.p_self - p_past) if bots else 0.0

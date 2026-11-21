@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do agente TankGrid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Papel quadriculado da arena: cinzas puxados para o azul do time, uma
+   coluna larga de leitura, gráficos em cartões planos sobre o papel. */
+:root {
+  --bg: #e9ecf1;
+  --grid: #dfe3ea;
+  --surface: #fbfcfd;
+  --ink: #141920;
+  --ink-2: #48515f;
+  --muted: #6f7988;
+  --line: #d3d9e2;
+  --accent: #0a7aa8;
+  --red-team: #d2454a;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4;
+  --s6: #008300; --s7: #6250d6; --s8: #e34948;
+  --good: #0ca30c; --warn: #b77a00;
+  --display: "Chakra Petch", "Avenir Next Condensed", "Segoe UI", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101318; --grid: #171b22; --surface: #1a1e25; --ink: #eceff3;
+    --ink-2: #bcc4cf; --muted: #8a94a3; --line: #2d333d; --accent: #3db7e4;
+    --red-team: #ee6b6f;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
+    --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+    --good: #0ca30c; --warn: #fab219;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101318; --grid: #171b22; --surface: #1a1e25; --ink: #eceff3;
+  --ink-2: #bcc4cf; --muted: #8a94a3; --line: #2d333d; --accent: #3db7e4;
+  --red-team: #ee6b6f;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
+  --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+  --good: #0ca30c; --warn: #fab219;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 15px/1.55 var(--body);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.page { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; display: grid; gap: 34px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 46px); font-weight: 700; letter-spacing: 0.01em; line-height: 1.05; }
+h2 { font-size: 22px; font-weight: 600; }
+h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+
+/* cabeçalho */
+.top { display: grid; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.tanks { display: flex; gap: 5px; }
+.tanks span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink-2); }
+.tanks .b { background: #00b2e1; } .tanks .r { background: #f14e54; }
+.sub { color: var(--ink-2); max-width: 68ch; }
+.status { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.pill {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+  font-size: 13px; color: var(--ink-2);
+}
+.pill b { color: var(--ink); font-weight: 600; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.dot.on { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .dot.on { animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--good) 8%, transparent); } }
+}
+
+/* números de destaque */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 4px; align-content: start; }
+.tile .k { font-size: 13px; color: var(--ink-2); }
+.tile .v { font: 600 34px/1.1 var(--display); letter-spacing: 0.01em; }
+.tile .s { font-size: 12.5px; color: var(--muted); }
+
+section { display: grid; gap: 14px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.head p { color: var(--ink-2); max-width: 70ch; }
+.cards2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+
+/* gráficos */
+.chart .cap { color: var(--ink-2); font-size: 13.5px; }
+.plot { position: relative; width: 100%; }
+.plot svg { display: block; width: 100%; overflow: visible; outline: none; }
+.plot svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.axis text, .phase text { font: 11.5px var(--body); fill: var(--muted); }
+.gridline { stroke: var(--line); stroke-width: 1; }
+.phase line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; }
+.series { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.endlabel { font: 500 12px var(--body); fill: var(--ink-2); }
+.cross { stroke: var(--ink-2); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 16px; height: 0; border-top: 3px solid; border-radius: 2px; display: inline-block; }
+.tip {
+  position: absolute; pointer-events: none; z-index: 3; min-width: 170px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 9px 11px; font-size: 12.5px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+  display: none;
+}
+.tip .t { color: var(--muted); margin-bottom: 5px; }
+.tip .r { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.tip .r span { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); }
+.tip .r i { width: 12px; border-top: 2px solid; display: inline-block; }
+.tip .r b { font: 500 12.5px var(--mono); color: var(--ink); }
+button.link {
+  font: 500 13px var(--body); color: var(--accent); background: none; border: 0;
+  padding: 2px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start;
+}
+button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); font-size: 12.5px; }
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* etapas */
+.steps { display: grid; gap: 0; counter-reset: step; }
+.step { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.step:last-child { border-bottom: 0; }
+.step .ix { counter-increment: step; font: 600 14px var(--mono); color: var(--muted); padding-top: 1px; }
+.step .ix::before { content: counter(step, decimal-leading-zero); }
+.step .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+.chip.feito { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.chip.rodando { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.step p { color: var(--ink-2); margin-top: 3px; max-width: 75ch; }
+
+/* vídeos */
+.videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+video { width: 100%; border-radius: 6px; background: #20242c; display: block; aspect-ratio: 960 / 658; }
+.card .cap2 { color: var(--ink-2); font-size: 13.5px; }
+
+/* decisões */
+.decision .when { font: 12px var(--mono); color: var(--muted); }
+.decision .ev { font-size: 13.5px; color: var(--ink-2); border-left: 3px solid var(--accent); padding-left: 10px; }
+.decision .ev b { color: var(--ink); font-weight: 600; }
+
+.todo { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.todo li { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: baseline; }
+.todo .who { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.log { font: 12.5px/1.6 var(--mono); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+footer { color: var(--muted); font-size: 13px; }
+.elo { display: grid; gap: 6px; }
+.elo .rowe { display: grid; grid-template-columns: minmax(120px, 34%) 1fr 52px; gap: 10px; align-items: center; font-size: 13px; }
+.elo .bar { height: 12px; border-radius: 0 4px 4px 0; background: var(--s1); }
+.elo .bar.ref { background: var(--muted); }
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <header class="top">
+    <div class="brand">
+      <div class="tanks" aria-hidden="true"><span class="b"></span><span class="b"></span><span class="b"></span><span class="r"></span><span class="r"></span><span class="r"></span></div>
+      <span class="muted" id="course">GBC063 · Inteligência Artificial · UFU</span>
+    </div>
+    <h1 id="title">Painel do agente TankGrid</h1>
+    <p class="sub" id="goal"></p>
+    <div class="status" id="status"></div>
+  </header>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section id="bateria">
+    <div class="head"><h2>Força contra adversários fixos</h2></div>
+    <p class="muted">A cada 30 iterações o checkpoint joga 24 partidas contra cada referência, metade de cada lado do mapa. Com 24 partidas, uma diferença de 10 pontos percentuais é ruído.</p>
+    <div class="cards2">
+      <div class="card chart" id="c-win"></div>
+      <div class="card chart" id="c-margin"></div>
+    </div>
+  </section>
+
+  <section id="treino">
+    <div class="head"><h2>Dentro do treino</h2></div>
+    <div class="cards2">
+      <div class="card chart" id="c-league"></div>
+      <div class="card chart" id="c-entropy"></div>
+      <div class="card chart" id="c-steps"></div>
+      <div class="card" id="c-run"></div>
+    </div>
+  </section>
+
+  <section id="replays">
+    <div class="head"><h2>Replays</h2></div>
+    <div class="videos" id="videos"></div>
+  </section>
+
+  <section id="etapas">
+    <div class="head"><h2>Etapas</h2></div>
+    <div class="card"><div class="steps" id="steps"></div></div>
+  </section>
+
+  <section id="decisoes">
+    <div class="head"><h2>Decisões e o que as sustenta</h2></div>
+    <div class="cards2" id="decisions"></div>
+  </section>
+
+  <section id="resultados">
+    <div class="head"><h2>Medidas avulsas</h2></div>
+    <div class="card"><div class="tablewrap"><table id="results"></table></div></div>
+    <div class="card" id="elo-card" hidden><h3>Escada de Elo</h3><div class="elo" id="elo"></div></div>
+  </section>
+
+  <section id="pendencias">
+    <div class="head"><h2>O que falta</h2></div>
+    <div class="card"><ul class="todo" id="todo"></ul></div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = window.DASH;
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    for (var k in attrs || {}) {
+      if (k === "text") n.textContent = attrs[k];
+      else if (k === "class") n.className = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
+    return n;
+  }
+  var NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs || {}) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  function fmt(v, d) {
+    if (v === null || v === undefined) return "–";
+    return v.toLocaleString("pt-BR", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  }
+  function pct(v) { return v === null || v === undefined ? "–" : fmt(100 * v) + "%"; }
+  function signed(v) { return v === null || v === undefined ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v)); }
+
+  if (!D) {
+    $("goal").textContent = "Os dados do painel (data.js) não foram encontrados. Rode: python -m lab.dashboard";
+    return;
+  }
+
+  // ---------------------------------------------------------------- topo
+  $("goal").textContent = D.project.goal;
+  var st = D.status, sbox = $("status"), runLabel0 = {};
+  D.phases.forEach(function (p) { runLabel0[p.run] = p.label; });
+  sbox.appendChild(el("span", { class: "pill" }, [
+    el("span", { class: "dot" + (st.running ? " on" : "") }),
+    el("b", { text: st.running ? "Treino rodando" : "Treino parado" }),
+    el("span", { text: st.running ? ((runLabel0[st.run] || st.run) + " · iteração " + fmt(st.iter)) : "" })
+  ]));
+  if (st.running && st.sps) sbox.appendChild(el("span", { class: "pill" }, [el("b", { text: fmt(st.sps / 1000, 1) + " mil" }), el("span", { text: "amostras por segundo" })]));
+  if (st.battery) sbox.appendChild(el("span", { class: "pill" }, [el("span", { text: "Bateria" }), el("b", { text: st.battery })]));
+  sbox.appendChild(el("span", { class: "pill" }, [el("span", { text: "Atualizado em" }), el("b", { text: D.updated })]));
+
+  // ------------------------------------------------------------ destaques
+  var last = D.gauntlet[D.gauntlet.length - 1];
+  var runLabel = {};
+  D.phases.forEach(function (p) { runLabel[p.run] = p.label; });
+  var src = last ? ((runLabel[last.run] || last.run) + ", iteração " + last.iter + " · " + last.n + " partidas") : "";
+  function tile(k, v, s) {
+    $("tiles").appendChild(el("div", { class: "tile" }, [
+      el("div", { class: "k", text: k }), el("div", { class: "v", text: v }), el("div", { class: "s", text: s })]));
+  }
+  if (last) {
+    tile("Vitórias contra o heurístico de referência", pct(last.win.heuristic), src);
+    tile("Vitórias contra o professor programado", pct(last.win["script:teacher"]), src);
+    tile("Saldo médio contra o heurístico", signed(last.margin.heuristic), src);
+  }
+  tile("Treino acumulado", fmt(D.totals.samples, 1) + " M", "amostras · " + fmt(D.totals.games) + " partidas · " + fmt(D.totals.hours, 1) + " h de máquina");
+
+  // -------------------------------------------------------------- gráficos
+  var XMAX = Math.max.apply(null, D.phases.map(function (p) { return p.x1; }).concat([1]));
+  function nice(span, n) {
+    var raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), r = raw / mag;
+    return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * mag;
+  }
+  function phaseOf(x) {
+    for (var i = 0; i < D.phases.length; i++) if (x <= D.phases[i].x1 + 1e-9) return D.phases[i].label;
+    return "";
+  }
+  function chart(host, cfg) {
+    host.appendChild(el("h3", { text: cfg.title }));
+    if (cfg.caption) host.appendChild(el("p", { class: "cap", text: cfg.caption }));
+    var series = cfg.series.filter(function (s) { return s.points.some(function (p) { return p.y !== null && p.y !== undefined; }); });
+    if (series.length > 1) {
+      var lg = el("div", { class: "legend" });
+      series.forEach(function (s) {
+        var i = el("i"); i.style.borderColor = "var(" + s.color + ")";
+        lg.appendChild(el("span", {}, [i, el("span", { text: s.label })]));
+      });
+      host.appendChild(lg);
+    }
+    var plot = el("div", { class: "plot" });
+    var tip = el("div", { class: "tip" });
+    host.appendChild(plot);
+    var xs = [];
+    series.forEach(function (s) { s.points.forEach(function (p) { if (xs.indexOf(p.x) < 0) xs.push(p.x); }); });
+    xs.sort(function (a, b) { return a - b; });
+    var all = [];
+    series.forEach(function (s) { s.points.forEach(function (p) { if (p.y !== null && p.y !== undefined) all.push(p.y); }); });
+    var y0 = cfg.y ? cfg.y[0] : Math.min.apply(null, all), y1 = cfg.y ? cfg.y[1] : Math.max.apply(null, all);
+    if (!cfg.y) { var st2 = nice((y1 - y0) || 1, 4); y0 = Math.floor(y0 / st2) * st2; y1 = Math.ceil(y1 / st2) * st2; if (y0 === y1) y1 = y0 + st2; }
+    var focus = -1;
+
+    function draw() {
+      plot.textContent = "";
+      plot.appendChild(tip);
+      var W = Math.max(280, plot.clientWidth), H = cfg.height || 250;
+      var direct = series.length > 1 && series.length <= 4 && W > 420;
+      var m = { l: 46, r: direct ? 96 : 12, t: 22, b: 30 };
+      var iw = W - m.l - m.r, ih = H - m.t - m.b;
+      var sx = function (x) { return m.l + iw * x / XMAX; };
+      var sy = function (y) { return m.t + ih * (1 - (y - y0) / (y1 - y0)); };
+      var root = svg("svg", { viewBox: "0 0 " + W + " " + H, height: H, role: "img", tabindex: "0", "aria-label": cfg.title });
+      var ystep = nice(y1 - y0, 4), g = svg("g", { class: "axis" });
+      for (var v = Math.ceil(y0 / ystep) * ystep; v <= y1 + 1e-9; v += ystep) {
+        g.appendChild(svg("line", { class: "gridline", x1: m.l, x2: m.l + iw, y1: sy(v), y2: sy(v) }));
+        var t = svg("text", { x: m.l - 8, y: sy(v) + 4, "text-anchor": "end" }); t.textContent = cfg.fmt(v); g.appendChild(t);
+      }
+      var xstep = nice(XMAX, W > 520 ? 6 : 4);
+      for (var x = 0; x <= XMAX + 1e-9; x += xstep) {
+        var tx = svg("text", { x: sx(x), y: H - 9, "text-anchor": "middle" }); tx.textContent = fmt(x) + (x === 0 ? "" : " M"); g.appendChild(tx);
+      }
+      root.appendChild(g);
+      var ph = svg("g", { class: "phase" });
+      D.phases.forEach(function (p, i) {
+        if (i > 0) ph.appendChild(svg("line", { x1: sx(p.x0), x2: sx(p.x0), y1: m.t - 6, y2: m.t + ih }));
+        if (sx(p.x1) - sx(p.x0) > 54) { var pt = svg("text", { x: sx(p.x0) + 5, y: m.t - 9 }); pt.textContent = p.label; ph.appendChild(pt); }
+      });
+      root.appendChild(ph);
+      if (cfg.zero !== undefined && cfg.zero > y0 && cfg.zero < y1) root.appendChild(svg("line", { class: "cross", x1: m.l, x2: m.l + iw, y1: sy(cfg.zero), y2: sy(cfg.zero), "stroke-dasharray": "2 3" }));
+      var ends = [];
+      series.forEach(function (s) {
+        var d = "", pen = false, lastp = null;
+        s.points.forEach(function (p) {
+          if (p.y === null || p.y === undefined) { pen = false; return; }
+          d += (pen ? "L" : "M") + sx(p.x).toFixed(1) + " " + sy(p.y).toFixed(1); pen = true; lastp = p;
+        });
+        var path = svg("path", { class: "series", d: d }); path.style.stroke = "var(" + s.color + ")"; root.appendChild(path);
+        if (lastp) {
+          var c = svg("circle", { cx: sx(lastp.x), cy: sy(lastp.y), r: 4, stroke: "var(--surface)", "stroke-width": 2 }); c.style.fill = "var(" + s.color + ")"; root.appendChild(c);
+          ends.push({ s: s, y: sy(lastp.y), x: sx(lastp.x) });
+        }
+      });
+      if (direct) {
+        ends.sort(function (a, b) { return a.y - b.y; });
+        for (var i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+        ends.forEach(function (e) { var t2 = svg("text", { class: "endlabel", x: m.l + iw + 9, y: e.y + 4 }); t2.textContent = e.s.label; root.appendChild(t2); });
+      }
+      var cross = svg("line", { class: "cross", y1: m.t, y2: m.t + ih, visibility: "hidden" }); root.appendChild(cross);
+      var dots = series.map(function (s) { var c = svg("circle", { r: 4.5, stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }); c.style.fill = "var(" + s.color + ")"; root.appendChild(c); return c; });
+      var hit = svg("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent" }); root.appendChild(hit);
+
+      function show(i) {
+        if (i < 0 || i >= xs.length) return hide();
+        focus = i;
+        var xv = xs[i], px = sx(xv);
+        cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+        tip.textContent = "";
+        tip.appendChild(el("div", { class: "t", text: fmt(xv, 1) + " M de amostras · " + phaseOf(xv) }));
+        series.forEach(function (s, k) {
+          var p = null; s.points.forEach(function (q) { if (q.x === xv) p = q; });
+          if (p && p.y !== null && p.y !== undefined) {
+            dots[k].setAttribute("cx", px); dots[k].setAttribute("cy", sy(p.y)); dots[k].setAttribute("visibility", "visible");
+            var key = el("i"); key.style.borderColor = "var(" + s.color + ")";
+            tip.appendChild(el("div", { class: "r" }, [el("span", {}, [key, el("span", { text: s.label })]), el("b", { text: cfg.fmt(p.y) })]));
+          } else dots[k].setAttribute("visibility", "hidden");
+        });
+        tip.style.display = "block";
+        var tw = tip.offsetWidth, left = px + 14;
+        if (left + tw > W - 4) left = px - tw - 14;
+        tip.style.left = Math.max(4, left) + "px"; tip.style.top = (m.t + 4) + "px";
+      }
+      function hide() {
+        focus = -1; tip.style.display = "none"; cross.setAttribute("visibility", "hidden");
+        dots.forEach(function (c) { c.setAttribute("visibility", "hidden"); });
+      }
+      hit.addEventListener("pointermove", function (ev) {
+        var r = root.getBoundingClientRect(), xv = (ev.clientX - r.left) * (W / r.width), best = 0, bd = 1e9;
+        xs.forEach(function (x, i) { var d2 = Math.abs(sx(x) - xv); if (d2 < bd) { bd = d2; best = i; } });
+        show(best);
+      });
+      hit.addEventListener("pointerleave", hide);
+      root.addEventListener("keydown", function (ev) {
+        if (ev.key === "ArrowRight") { show(Math.min(xs.length - 1, focus + 1)); ev.preventDefault(); }
+        if (ev.key === "ArrowLeft") { show(Math.max(0, focus < 0 ? xs.length - 1 : focus - 1)); ev.preventDefault(); }
+        if (ev.key === "Escape") hide();
+      });
+      root.addEventListener("blur", hide);
+      plot.insertBefore(root, tip);
+    }
+    draw();
+    var pending = null;
+    window.addEventListener("resize", function () { clearTimeout(pending); pending = setTimeout(draw, 120); });
+
+    var wrap = el("div", { class: "tablewrap", hidden: "" });
+    var tb = el("table");
+    tb.appendChild(el("tr", {}, [el("th", { text: "Amostras (M)" }), el("th", { text: "Fase" })].concat(series.map(function (s) { return el("th", { class: "n", text: s.label }); }))));
+    xs.forEach(function (xv) {
+      tb.appendChild(el("tr", {}, [el("td", { class: "n", text: fmt(xv, 1) }), el("td", { text: phaseOf(xv) })].concat(series.map(function (s) {
+        var p = null; s.points.forEach(function (q) { if (q.x === xv) p = q; });
+        return el("td", { class: "n", text: p && p.y !== null && p.y !== undefined ? cfg.fmt(p.y) : "–" });
+      }))));
+    });
+    wrap.appendChild(tb);
+    var btn = el("button", { class: "link", type: "button", text: "Ver tabela" });
+    btn.addEventListener("click", function () { wrap.hidden = !wrap.hidden; btn.textContent = wrap.hidden ? "Ver tabela" : "Ocultar tabela"; });
+    host.appendChild(btn); host.appendChild(wrap);
+  }
+
+  var OPP_COLOR = { "heuristic": "--s1", "script:teacher": "--s2", "script:rush": "--s3", "script:brawler": "--s4", "random": "--s5" };
+  function oppSeries(field) {
+    return D.opponents.map(function (o) {
+      return { label: o.label, color: OPP_COLOR[o.key], points: D.gauntlet.map(function (g) { return { x: g.x, y: g[field][o.key] }; }) };
+    });
+  }
+  var winS = oppSeries("win"); winS.forEach(function (s) { s.points.forEach(function (p) { if (p.y !== null && p.y !== undefined) p.y *= 100; }); });
+  chart($("c-win"), { title: "Vitórias por adversário", caption: "Percentual de vitórias de cada checkpoint, política amostrando.", series: winS, y: [0, 100], fmt: function (v) { return fmt(v) + "%"; } });
+  chart($("c-margin"), { title: "Saldo de placar por adversário", caption: "Pontos nossos menos pontos deles, média por partida. No PPO 2 a regra de segurar a 3ª torre está ativa.", series: oppSeries("margin"), zero: 0, fmt: function (v) { return signed(v); } });
+
+  function trainSeries(key, label, color, scale) {
+    return { label: label, color: color, points: D.training.map(function (t) { var v = t[key]; return { x: t.x, y: v === null || v === undefined ? null : v * (scale || 1) }; }) };
+  }
+  chart($("c-league"), { title: "Vitórias nas partidas de treino", caption: "Média móvel de 12 iterações. Contra si mesma a política fica em 50% por construção.", series: [trainSeries("scripts", "Bots programados", "--s8", 100), trainSeries("past", "Versões passadas", "--s6", 100), trainSeries("self", "Ela mesma", "--s7", 100)], y: [0, 100], fmt: function (v) { return fmt(v) + "%"; } });
+  chart($("c-entropy"), { title: "Entropia da política", caption: "Em nats; o máximo com 81 ações é 4,39. A queda no início do PPO é a política afiada com temperatura 0,5.", series: [trainSeries("entropy", "Entropia", "--s1")], fmt: function (v) { return fmt(v, 1); } });
+  chart($("c-steps"), { title: "Duração média das partidas de treino", caption: "Em passos do mundo; o limite é 800. Partidas curtas são vitórias por torres.", series: [trainSeries("steps", "Passos", "--s1")], y: [0, 800], fmt: function (v) { return fmt(v); } });
+
+  var run = $("c-run");
+  run.appendChild(el("h3", { text: "Agora" }));
+  var tr = el("table");
+  D.phases.forEach(function (p) {
+    tr.appendChild(el("tr", {}, [el("td", { text: p.label }), el("td", { class: "n", text: fmt(p.iters) + " it." }), el("td", { class: "n", text: fmt(p.samples, 1) + " M" })]));
+  });
+  (D.exploiters || []).forEach(function (e) {
+    tr.appendChild(el("tr", {}, [el("td", { text: "Explorador " + e.run.replace("exp", "") }), el("td", { class: "n", text: fmt(e.iters) + " it." }), el("td", { class: "n", text: "vence " + pct(e.win_last) + " do principal" })]));
+  });
+  run.appendChild(el("div", { class: "tablewrap" }, [tr]));
+  if (st.pipeline && st.pipeline.length) {
+    run.appendChild(el("p", { class: "muted", text: "Registro do pipeline" }));
+    run.appendChild(el("div", { class: "log", text: st.pipeline.join("\n") }));
+  }
+
+  // --------------------------------------------------------------- vídeos
+  D.videos.forEach(function (v) {
+    var vid = el("video", { controls: "", preload: "metadata", playsinline: "", src: "media/" + v.file });
+    $("videos").appendChild(el("div", { class: "card" }, [vid, el("h3", { text: v.title }), el("p", { class: "cap2", text: v.caption })]));
+  });
+
+  // --------------------------------------------------------------- etapas
+  var MARK = { feito: "✓ feito", rodando: "● rodando", pendente: "○ pendente" };
+  D.pipeline.forEach(function (p) {
+    $("steps").appendChild(el("div", { class: "step" }, [el("div", { class: "ix" }), el("div", {}, [
+      el("div", { class: "row" }, [el("h3", { text: p.name }), el("span", { class: "chip " + p.state, text: MARK[p.state] || p.state })]),
+      el("p", { text: p.text })])]));
+  });
+
+  // ------------------------------------------------------------- decisões
+  D.decisions.forEach(function (d) {
+    $("decisions").appendChild(el("div", { class: "card decision" }, [
+      el("div", { class: "when", text: d.when }), el("h3", { text: d.title }), el("p", { text: d.finding }),
+      el("p", { class: "ev" }, [el("b", { text: "Medida: " }), document.createTextNode(d.evidence)])]));
+  });
+
+  // ----------------------------------------------------------- resultados
+  var rt = $("results");
+  rt.appendChild(el("tr", {}, [el("th", { text: "Confronto" }), el("th", { class: "n", text: "Partidas" }), el("th", { class: "n", text: "Vitórias" }), el("th", { class: "n", text: "Saldo" })]));
+  D.results.forEach(function (r) {
+    rt.appendChild(el("tr", {}, [el("td", { text: r.match }), el("td", { class: "n", text: fmt(r.n) }), el("td", { class: "n", text: r.win }), el("td", { class: "n", text: r.margin })]));
+  });
+  if (D.ladder && D.ladder.length) {
+    $("elo-card").hidden = false;
+    var lo = Math.min.apply(null, D.ladder.map(function (r) { return r.elo; })) - 40;
+    var hi = Math.max.apply(null, D.ladder.map(function (r) { return r.elo; }));
+    D.ladder.forEach(function (r) {
+      var bar = el("div", { class: "bar" + (r.spec.indexOf("ckpt:") === 0 ? "" : " ref") });
+      bar.style.width = (100 * (r.elo - lo) / (hi - lo)).toFixed(1) + "%";
+      var name = r.spec.replace("ckpt:", "").replace("stages/", "").replace(".pt", "");
+      $("elo").appendChild(el("div", { class: "rowe" }, [el("span", { text: name }), el("div", {}, [bar]), el("span", { class: "num", text: fmt(r.elo) })]));
+    });
+  }
+
+  // ----------------------------------------------------------- pendências
+  D.pending.forEach(function (p) {
+    $("todo").appendChild(el("li", {}, [el("span", { class: "who", text: p.who }), el("span", { text: p.text })]));
+  });
+  $("foot").textContent = "Dados gerados em " + D.updated + " a partir de runs/*/metrics.jsonl e runs/*/gauntlet.jsonl. Para atualizar: python -m lab.dashboard";
+})();
+</script>
+</body>
+</html>
