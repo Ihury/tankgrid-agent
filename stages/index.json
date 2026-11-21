@@ -1,0 +1,10 @@
+{
+ "01_imitacao_iter020": {
+  "source": "runs/bc1/snapshots/iter_00020.pt",
+  "file": "stages/01_imitacao_iter020.pt"
+ },
+ "02_imitacao_iter120": {
+  "source": "runs/bc1/snapshots/iter_00120.pt",
+  "file": "stages/02_imitacao_iter120.pt"
+ }
+}

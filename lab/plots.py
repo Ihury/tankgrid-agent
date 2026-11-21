@@ -90,7 +90,8 @@ def main(argv=None):
                 linewidth=1.8, label=key[4:])
     ax.axhline(50, color=MUTED, linewidth=0.8, linestyle=":")
     ax.set_ylim(-2, 102)
-    ax.legend(fontsize=7.5, frameon=False, ncol=2)
+    ax.legend(fontsize=7.5, frameon=False, ncol=4, loc="upper center",
+              bbox_to_anchor=(0.5, -0.16))
     style(ax, "Vitórias no treino, por adversário", "% de vitórias")
 
     ax = axes[0, 1]
@@ -101,7 +102,8 @@ def main(argv=None):
         ax.plot(x, smooth(y, k), color=PALETTE[i % len(PALETTE)],
                 linewidth=1.8, label=key[7:])
     ax.axhline(0, color=MUTED, linewidth=0.8, linestyle=":")
-    ax.legend(fontsize=7.5, frameon=False, ncol=2)
+    ax.legend(fontsize=7.5, frameon=False, ncol=4, loc="upper center",
+              bbox_to_anchor=(0.5, -0.16))
     style(ax, "Saldo de placar no treino", "pontos (nós − eles)")
 
     ax = axes[1, 0]

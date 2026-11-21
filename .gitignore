@@ -15,3 +15,5 @@ runs/bc0_hard_labels_aborted/
 media/_*.png
 runs/*/snapshots/
 runs/*/policy.pt
+runs/bc0b_no_rays_aborted/
+runs/ppo0_soft_kickstart_aborted/

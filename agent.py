@@ -47,6 +47,8 @@ LEFT_WALLS = ((13, 1, 15, 1), (16, 2, 16, 5), (8, 5, 8, 11), (13, 6, 13, 8),
 TOWER_CORNERS = ((23, 5), (23, 14), (23, 23))
 N_EXTRA_SPATIAL = 6     # 3 torres + base + raios de tiro + distância
 N_EXTRA_SCALAR = 4      # distância do tanque a cada torre e à base
+TOWER_RAY = 20          # alcance máximo considerado para mirar em torres
+N_TOWER_RAY = 9 * 8 * 3  # (casa candidata, direção, torre)
 
 
 def _bfs(solid: np.ndarray, targets) -> np.ndarray:
@@ -72,7 +74,8 @@ def _bfs(solid: np.ndarray, targets) -> np.ndarray:
 
 def static_tables():
     """Tabelas indexadas pela posição canônica (y, x) do tanque:
-    planos extras `(H, W, 6, 15, 15)` e escalares extras `(H, W, 4)`."""
+    planos extras `(H, W, 6, 15, 15)`, escalares extras `(H, W, 4)` e
+    torres na linha de tiro `(H, W, 216)`."""
     walls = np.zeros((MAP_H, MAP_W), dtype=bool)
     for x0, y0, x1, y1 in LEFT_WALLS:
         walls[y0:y1 + 1, x0:x1 + 1] = True
@@ -110,7 +113,66 @@ def static_tables():
                 scal[y, x, k] = min(here, 40) / 40.0
     planes[:, :, 4] = rays.astype(np.float32)
     planes[:, :, 5] = cheb / float(r)
-    return planes, scal
+    # Torres na linha de tiro, mesmo além da janela (a posição delas é
+    # fixa): para cada casa candidata e direção, qual torre é o primeiro
+    # sólido no raio e a que distância (1 = colada, 0 = fora de alcance).
+    tower_at = np.full((MAP_H, MAP_W), -1, np.int64)
+    for k, group in enumerate(cells):
+        for x, y in group:
+            tower_at[y, x] = k
+    dirs = ((0, 0), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1),
+            (0, 1), (1, 1))
+    trays = np.zeros((MAP_H, MAP_W, 9, 8, 3), np.float32)
+    for y in range(MAP_H):
+        for x in range(MAP_W):
+            for c, (cx, cy) in enumerate(dirs):
+                sx, sy = x + cx, y + cy
+                if not (0 <= sx < MAP_W and 0 <= sy < MAP_H) or \
+                        solid[sy, sx]:
+                    continue
+                for d in range(8):
+                    dx, dy = dirs[d + 1]
+                    for step in range(1, TOWER_RAY + 1):
+                        tx, ty = sx + step * dx, sy + step * dy
+                        if not (0 <= tx < MAP_W and 0 <= ty < MAP_H) or \
+                                walls[ty, tx]:
+                            break
+                        if tower_at[ty, tx] >= 0:
+                            trays[y, x, c, d, tower_at[ty, tx]] = \
+                                1.0 - (step - 1) / TOWER_RAY
+                            break
+    return planes, scal, trays.reshape(MAP_H, MAP_W, N_TOWER_RAY)
+
+
+# --------------------------------------------------------------------- #
+# Raios de tiro: tiros só andam nas 8 direções, então o que importa para
+# mirar (e para não ser alvejado) é "o que há primeiro" em cada uma das 8
+# linhas, a partir da casa atual e das 8 vizinhas (para onde posso andar).
+# Estes atributos saem só da observação, com operações fixas (sem pesos).
+# --------------------------------------------------------------------- #
+DIRS = ((0, 0), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1),
+        (0, 1), (1, 1))
+RAY_STEPS = 8
+RAY_FEATS = 11
+N_RAY = 9 * 8 * RAY_FEATS + 9
+
+
+def ray_index() -> np.ndarray:
+    """Índices (na janela achatada; 225 = fora da janela) das casas ao
+    longo de cada raio: `(9 casas, 8 direções, RAY_STEPS)`; a última linha
+    extra `(9,)` guarda o índice da própria casa candidata."""
+    r = VIEW_SIZE // 2
+    idx = np.full((9, 8, RAY_STEPS), VIEW_SIZE * VIEW_SIZE, np.int64)
+    cells = np.zeros(9, np.int64)
+    for c, (cx, cy) in enumerate(DIRS):
+        cells[c] = (r + cy) * VIEW_SIZE + (r + cx)
+        for d in range(8):
+            dx, dy = DIRS[d + 1]
+            for k in range(1, RAY_STEPS + 1):
+                x, y = r + cx + k * dx, r + cy + k * dy
+                if 0 <= x < VIEW_SIZE and 0 <= y < VIEW_SIZE:
+                    idx[c, d, k - 1] = y * VIEW_SIZE + x
+    return idx, cells
 
 
 class ResBlock(nn.Module):
@@ -132,11 +194,20 @@ class PolicyNet(nn.Module):
                  hidden: int = 512, blocks: int = 2):
         super().__init__()
         self.width, self.hidden, self.blocks = width, hidden, blocks
-        planes, scal = static_tables()
+        planes, scal, trays = static_tables()
+        self.register_buffer("map_tower_rays", torch.from_numpy(trays),
+                             persistent=False)
         self.register_buffer("map_planes", torch.from_numpy(planes),
                              persistent=False)
         self.register_buffer("map_scalars", torch.from_numpy(scal),
                              persistent=False)
+        idx, cells = ray_index()
+        self.register_buffer("ray_idx", torch.from_numpy(idx.reshape(-1)),
+                             persistent=False)
+        self.register_buffer("cell_idx", torch.from_numpy(cells),
+                             persistent=False)
+        self.rays = nn.Sequential(nn.Linear(N_RAY + N_TOWER_RAY, 256),
+                                  nn.ReLU())
         self.stem = nn.Conv2d(N_SPATIAL + N_EXTRA_SPATIAL, width, 3,
                               padding=1)
         self.res_a = nn.ModuleList(ResBlock(width) for _ in range(blocks))
@@ -146,9 +217,48 @@ class PolicyNet(nn.Module):
         self.scalar = nn.Sequential(
             nn.Linear(N_SCALAR + N_EXTRA_SCALAR, 64), nn.ReLU())
         flat = 2 * width * 8 * 8
-        self.fc = nn.Linear(flat + 64, hidden)
+        self.fc = nn.Linear(flat + 64 + 256, hidden)
         self.fc2 = nn.Linear(hidden, hidden)
         self.pi = nn.Linear(hidden, n_actions)
+
+    def ray_features(self, spatial: torch.Tensor) -> torch.Tensor:
+        """Primeiro obstáculo em cada raio: tipo, distância e bala inimiga
+        a caminho. Saída `(B, N_RAY)`."""
+        b = spatial.shape[0]
+        flat = spatial.flatten(2)                      # (B, 16, 225)
+        # Fora da janela: sentinela (canal extra "fora de vista").
+        pad = torch.zeros(b, flat.shape[1], 1, dtype=flat.dtype,
+                          device=flat.device)
+        flat = torch.cat([flat, pad], dim=2)
+        wall, shape, inv = flat[:, 0], flat[:, 1], flat[:, 2]
+        ally, enemy, ecls = flat[:, 3], flat[:, 4], flat[:, 6]
+        t_own, t_enemy, t_neutral = flat[:, 7], flat[:, 8], flat[:, 9]
+        ebullet = flat[:, 11]
+        oov = torch.zeros_like(wall)
+        oov[:, -1] = 1.0
+        feats = torch.stack([wall, shape, inv, enemy, ecls, t_enemy,
+                             t_neutral, oov], dim=1)   # (B, 8, 226)
+        block = (feats.sum(1) > 0).to(flat.dtype)      # (B, 226)
+        g_feats = feats[:, :, self.ray_idx].view(b, 8, 72, RAY_STEPS)
+        g_block = block[:, self.ray_idx].view(b, 72, RAY_STEPS)
+        g_bul = ebullet[:, self.ray_idx].view(b, 72, RAY_STEPS)
+        alive = torch.ones(b, 72, dtype=flat.dtype, device=flat.device)
+        hit = torch.zeros(b, 8, 72, dtype=flat.dtype, device=flat.device)
+        dist = torch.zeros_like(alive)
+        bullet = torch.zeros_like(alive)
+        for k in range(RAY_STEPS):
+            near = 1.0 - k / RAY_STEPS
+            bullet = torch.maximum(bullet, alive * g_bul[:, :, k] * near)
+            w = alive * g_block[:, :, k]
+            hit = hit + w[:, None] * g_feats[:, :, :, k]
+            dist = dist + w * near
+            alive = alive * (1.0 - g_block[:, :, k])
+        rays = torch.cat([hit, dist[:, None], alive[:, None],
+                          bullet[:, None]], dim=1)     # (B, 11, 72)
+        occupied = (wall + shape + inv + ally + enemy + t_own + t_enemy
+                    + t_neutral)[:, self.cell_idx]
+        free = (occupied <= 0).to(flat.dtype)
+        return torch.cat([rays.flatten(1), free], dim=1)
 
     def features(self, spatial: torch.Tensor,
                  scalars: torch.Tensor) -> torch.Tensor:
@@ -161,6 +271,9 @@ class PolicyNet(nn.Module):
             [spatial, self.map_planes[py, px].to(spatial.dtype)], dim=1)
         scalars = torch.cat(
             [scalars, self.map_scalars[py, px].to(scalars.dtype)], dim=1)
+        rays = self.rays(torch.cat(
+            [self.ray_features(spatial[:, :N_SPATIAL]),
+             self.map_tower_rays[py, px].to(spatial.dtype)], dim=1))
         x = self.stem(spatial)
         for block in self.res_a:
             x = block(x)
@@ -169,7 +282,7 @@ class PolicyNet(nn.Module):
             x = block(x)
         x = F.relu(x).flatten(1)
         s = self.scalar(scalars)
-        h = F.relu(self.fc(torch.cat([x, s], dim=1)))
+        h = F.relu(self.fc(torch.cat([x, s, rays], dim=1)))
         return F.relu(self.fc2(h))
 
     def forward_parts(self, spatial, scalars) -> torch.Tensor:
@@ -231,12 +344,16 @@ class Agent:
 
     @torch.no_grad()
     def act(self, obs: np.ndarray, greedy: bool | None = None) -> int:
-        x = torch.as_tensor(np.asarray(obs, dtype=np.float32),
-                            device=self.device).unsqueeze(0)
-        logits = self.net(x).squeeze(0).float().cpu()
-        if self.temperature <= 1e-6:
-            return int(logits.argmax(dim=-1).item())
-        probs = torch.softmax(logits / self.temperature, dim=-1)
-        action = torch.multinomial(probs, num_samples=1,
-                                   generator=self._generator)
-        return min(N_ACTIONS - 1, max(0, int(action.item())))
+        try:
+            x = torch.as_tensor(np.asarray(obs, dtype=np.float32),
+                                device=self.device).unsqueeze(0)
+            logits = self.net(x).squeeze(0).float().cpu()
+            if self.temperature <= 1e-6:
+                return int(logits.argmax(dim=-1).item())
+            probs = torch.softmax(logits / self.temperature, dim=-1)
+            action = torch.multinomial(probs, num_samples=1,
+                                       generator=self._generator)
+            return min(N_ACTIONS - 1, max(0, int(action.item())))
+        except Exception:
+            # Nunca derruba a partida: na dúvida, fica parado sem atirar.
+            return 0

@@ -10,8 +10,10 @@ Na imitação `c_ppo = 0` (DAgger: o aluno age, o professor rotula); no PPO
 `c_bc` decai até zero (kickstarting) e a liga sorteia adversários entre
 bots programados, a própria política e versões passadas (PFSP).
 
-Rollouts e otimização rodam ao mesmo tempo: enquanto o aprendiz treina no
-lote i, os workers já coletam o lote i+1 com os pesos anteriores.
+Por padrão a coleta é síncrona (`sync=1`): os workers só jogam com os pesos
+já atualizados. Com `sync=0` coleta e otimização rodam em paralelo (o lote
+i+1 sai com os pesos anteriores), o que serve bem à imitação mas dobra a
+divergência efetiva entre a política que coletou e a que é atualizada.
 """
 from __future__ import annotations
 
@@ -46,6 +48,7 @@ class Config:
     hidden: int = 384
     blocks: int = 1
     init: str = ""              # checkpoint para continuar/partir
+    init_temperature: float = 1.0   # < 1: afia a política inicial
     # otimização
     lr: float = 3e-4
     lr_final: float = 1e-4
@@ -73,11 +76,14 @@ class Config:
     p_self: float = 0.35
     p_past: float = 0.30
     snapshot_every: int = 10
+    past_per_worker: int = 2
     max_snapshots: int = 40
     extra_ckpts: str = ""       # checkpoints externos fixos na liga
     reward: dict = field(default_factory=lambda: dict(REWARD_DEFAULTS))
     save_every: int = 10
     temperature: float = 1.0
+    sync: int = 1               # 1: coleta só depois de atualizar (sem
+                                # defasagem de política); 0: em paralelo
     critic_warmup: int = 0      # iterações iniciais só de crítico
     amp: int = 1                # float16 no ator (MPS): ~1,8× mais rápido
 
@@ -114,6 +120,13 @@ class Learner:
             except (KeyError, RuntimeError):
                 init_weights(self.critic, pi_gain=1.0)
                 print("crítico reiniciado (use --critic-warmup)")
+        if state is not None and cfg.init_temperature != 1.0:
+            # Equivale a jogar a política inicial com temperatura T: os
+            # logits são divididos por T (a imitação com rótulos suaves
+            # deixa a política mais aleatória do que o ideal para jogar).
+            with torch.no_grad():
+                self.actor.pi.weight.div_(cfg.init_temperature)
+                self.actor.pi.bias.div_(cfg.init_temperature)
         self.actor.to(self.dev)
         self.critic.to(self.dev)
         self.opt = torch.optim.Adam(self.actor.parameters(), lr=cfg.lr,
@@ -135,6 +148,7 @@ class Learner:
         for pattern in cfg.extra_ckpts.split(","):
             if pattern:
                 self.extra += sorted(glob.glob(pattern))
+        self.rng = np.random.default_rng(cfg.seed)
         self.stats = defaultdict(lambda: deque(maxlen=300))
         self.total_samples = 0
         self.total_games = 0
@@ -165,7 +179,10 @@ class Learner:
         tmp.replace(path)
         return str(path)
 
-    def league(self):
+    def league(self, rng):
+        """Confrontos de um worker: a própria política, bots programados e
+        até `past_per_worker` versões passadas sorteadas por PFSP (limitar
+        as redes distintas por worker mantém a inferência em lotes)."""
         cfg = self.cfg
         bots = [b for b in cfg.bots.split(",") if b]
         past = [f"ckpt:{p}" for p in self.snapshots]
@@ -183,9 +200,17 @@ class Learner:
             w = np.asarray(w)
             return w / w.sum()
         if past:
-            for n, w in zip(past, pfsp(past)):
-                specs.append(n)
-                probs.append(p_past * w)
+            # Metade do peso por dificuldade (PFSP), metade para os mais
+            # recentes — o adversário mais parecido com a política atual.
+            w = 0.5 * pfsp(past)
+            recent = np.zeros(len(past))
+            recent[-min(4, len(past)):] = 1.0
+            w = w + 0.5 * recent / recent.sum()
+            k = min(cfg.past_per_worker, len(past))
+            pick = rng.choice(len(past), size=k, replace=False, p=w / w.sum())
+            for i in pick:
+                specs.append(past[int(i)])
+                probs.append(p_past / k)
         if bots:
             for n, w in zip(bots, 0.5 * pfsp(bots) + 0.5 / len(bots)):
                 specs.append(n)
@@ -200,9 +225,9 @@ class Learner:
               "teacher": cfg.teacher or None,
               "beta": linear(cfg.beta, cfg.beta if cfg.beta_final < 0
                              else cfg.beta_final, frac)}
-        league = self.league()
         for conn in self.conns:
-            conn.send(("rollout", path, it, cfg.T, league, hp))
+            conn.send(("rollout", path, it, cfg.T,
+                       self.league(self.rng), hp))
 
     def collect(self):
         outs = [conn.recv() for conn in self.conns]
@@ -344,12 +369,14 @@ class Learner:
             t_iter = time.time()
             batch, results, steps = self.collect()
             t_roll = time.time() - t_iter
-            if it < end:
+            if it < end and not cfg.sync:
                 self.launch(it, frac)
             t_up = time.time()
             logs = self.update(batch, frac,
                                actor=it - self.it0 > cfg.critic_warmup)
             t_up = time.time() - t_up
+            if it < end and cfg.sync:
+                self.launch(it, frac)
             n = len(batch["action"])
             self.total_samples += n
             self.total_games += len(results)
