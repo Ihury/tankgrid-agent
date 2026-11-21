@@ -1,0 +1,288 @@
+"""Worker de rollout: K partidas em paralelo dentro de um processo.
+
+Cada partida tem um confronto sorteado da liga: a política atual contra si
+mesma (os dois times geram dados), contra uma versão passada (rede
+congelada) ou contra um bot programado. O worker devolve amostras por
+tanque já com vantagem (GAE) e retorno calculados com o crítico
+centralizado.
+"""
+from __future__ import annotations
+
+import numpy as np
+import torch
+
+from tankgrid import TankGridConfig, TankGridGame
+from tankgrid.classes import MIRROR_DIR
+from tankgrid.observations import ObservationBuilder, decode_action, \
+    encode_action
+
+from lab.featurize import G_DIM, global_state, opponent_kind
+
+REWARD_DEFAULTS = dict(score=0.005, win=5.0, capture=0.2, xp=0.002,
+                       death=0.1, damage=0.0)
+
+
+def team_reward(events, game, w) -> float:
+    """Recompensa do time 0 (a do time 1 é o oposto): soma zero."""
+    a, b = events[0], events[1]
+    r = w["score"] * (a["score"] - b["score"])
+    r += w["capture"] * ((a["captures"] - a["towers_lost"])
+                         - (b["captures"] - b["towers_lost"]))
+    r += w["xp"] * (a["xp"] - b["xp"])
+    r += w["death"] * (b["deaths"] - a["deaths"])
+    r += w["damage"] * (a["damage"] - b["damage"])
+    if game.done:
+        if game.winner == 0:
+            r += w["win"]
+        elif game.winner == 1:
+            r -= w["win"]
+    return float(r)
+
+
+class Env:
+    def __init__(self, rng):
+        self.rng = rng
+        self.game = TankGridGame(TankGridConfig())
+        self.builder = ObservationBuilder(self.game, 15)
+        self.ctrl = ["L", "L"]
+        self.bots = [None, None]
+        self.opp = "self"
+        self.opp_kind = 0
+        self.teacher = None
+
+    def reset(self, league, teacher_spec, make_player):
+        specs, probs = league
+        self.opp = specs[int(self.rng.choice(len(specs), p=probs))]
+        self.opp_kind = opponent_kind(self.opp)
+        seed = int(self.rng.integers(1 << 30))
+        self.game.reset(seed)
+        for tank in self.game.tanks:
+            tank.auto = True
+        self.bots = [None, None]
+        if self.opp == "self":
+            self.ctrl = ["L", "L"]
+        else:
+            side = int(self.rng.integers(2))
+            self.ctrl = ["L", "L"]
+            if self.opp.startswith("ckpt:"):
+                self.ctrl[1 - side] = "N"
+            else:
+                self.ctrl[1 - side] = "B"
+                bot = make_player(self.opp, seed=seed + 1)
+                if hasattr(bot, "reset"):
+                    bot.reset(seed + 1)
+                self.bots[1 - side] = bot
+        if teacher_spec:
+            if self.teacher is None or self.teacher_spec != teacher_spec:
+                self.teacher = make_player(teacher_spec, seed=seed + 2)
+                self.teacher_spec = teacher_spec
+            self.teacher.reset(seed + 2)
+        else:
+            self.teacher = None
+
+
+def sample_actions(logits: torch.Tensor, gen) -> tuple:
+    logp_all = torch.log_softmax(logits, dim=-1)
+    a = torch.multinomial(logp_all.exp(), 1, generator=gen).squeeze(1)
+    return a, logp_all.gather(1, a[:, None]).squeeze(1)
+
+
+class RolloutWorker:
+    def __init__(self, wid: int, n_envs: int, seed: int, device="cpu"):
+        torch.set_num_threads(1)
+        self.dev = torch.device(device)
+        from lab.arena import make_player
+        self.make_player = make_player
+        self.wid = wid
+        self.rng = np.random.default_rng(seed)
+        self.gen = torch.Generator().manual_seed(seed)
+        self.envs = [Env(self.rng) for _ in range(n_envs)]
+        self.actor = None
+        self.critic = None
+        self.version = None
+        self.opp_nets = {}
+        self.started = False
+
+    def load(self, path, version):
+        if version == self.version:
+            return
+        from agent import build_net
+        from lab.nets import Critic
+        payload = torch.load(path, map_location="cpu", weights_only=True)
+        if self.actor is None:
+            self.actor = build_net(payload["arch"]).eval().to(self.dev)
+            self.critic = Critic(payload.get("critic_hidden", 256)).eval()
+        self.actor.load_state_dict(payload["model"])
+        self.critic.load_state_dict(payload["critic"])
+        self.version = version
+
+    def opp_net(self, spec):
+        net = self.opp_nets.get(spec)
+        if net is None:
+            from lab.nets import load_actor
+            if len(self.opp_nets) > 24:
+                self.opp_nets.pop(next(iter(self.opp_nets)))
+            net = load_actor(spec[5:], self.dev)
+            self.opp_nets[spec] = net
+        return net
+
+    @torch.no_grad()
+    def rollout(self, T, league, hp):
+        envs, K = self.envs, len(self.envs)
+        gamma, lam = hp["gamma"], hp["lam"]
+        beta = hp.get("beta", 0.0)
+        teacher_spec = hp.get("teacher")
+        w = hp["reward"]
+        if not self.started or hp.get("reset_envs"):
+            for e in envs:
+                e.reset(league, teacher_spec, self.make_player)
+            self.started = True
+        rew = np.zeros((T, K, 2), np.float32)
+        val = np.zeros((T + 1, K, 2), np.float32)
+        done = np.zeros((T, K), bool)
+        S, C, A, LP, TE, IDX, GS = [], [], [], [], [], [], []
+        TSC, TSH = [], []
+        results = []
+        for t in range(T):
+            L_obs, L_meta, L_teach = [], [], []
+            L_tsc, L_tsh = [], []
+            N_obs, N_meta = {}, {}
+            acts = [dict() for _ in range(K)]
+            g_idx, g_vec = [], []
+            for k, e in enumerate(envs):
+                g = e.game
+                for team in (0, 1):
+                    if e.ctrl[team] == "L":
+                        g_idx.append((k, team))
+                        g_vec.append(global_state(g, team, e.opp_kind))
+                for tank in g.tanks:
+                    if not tank.alive:
+                        continue
+                    c = e.ctrl[tank.team]
+                    if c == "L":
+                        L_obs.append(e.builder.observe(tank.id))
+                        L_meta.append((k, tank.team, tank.id,
+                                       len(g_idx) - 1 - (
+                                           1 if (tank.team == 0 and
+                                                 e.ctrl[1] == "L") else 0)))
+                        if e.teacher is not None:
+                            m, s, sc9, sh9 = e.teacher.act_full(g, tank)
+                            L_teach.append(encode_action(m, s, tank.team))
+                            if tank.team == 1:   # referencial canônico
+                                sc9 = [sc9[MIRROR_DIR[i]] for i in range(9)]
+                                sh9 = [MIRROR_DIR[sh9[MIRROR_DIR[i]]]
+                                       for i in range(9)]
+                            L_tsc.append(sc9)
+                            L_tsh.append(sh9)
+                    elif c == "N":
+                        N_obs.setdefault(e.opp, []).append(
+                            e.builder.observe(tank.id))
+                        N_meta.setdefault(e.opp, []).append((k, tank))
+                    else:
+                        acts[k][tank.id] = e.bots[tank.team].act(g, tank)
+            gs = np.stack(g_vec)
+            v = self.critic(torch.from_numpy(gs)).numpy()
+            for (k, team), vv in zip(g_idx, v):
+                val[t, k, team] = vv
+            if L_obs:
+                x = np.stack(L_obs)
+                a, logp = sample_actions(
+                    self.actor(torch.from_numpy(x).to(self.dev)).cpu(),
+                    self.gen)
+                a = a.numpy()
+                teach = np.asarray(L_teach, np.int16) if L_teach else \
+                    np.full(len(a), -1, np.int16)
+                execd = a
+                if beta > 0 and L_teach:
+                    use = self.rng.random(len(a)) < beta
+                    execd = np.where(use, teach, a)
+                for i, (k, team, tid, gi) in enumerate(L_meta):
+                    acts[k][tid] = decode_action(int(execd[i]), team)
+                    IDX.append((t, k, team))
+                    GS.append(gs[gi])
+                S.append(x[:, :16].astype(np.float16))
+                C.append(x[:, 16:, 0, 0].copy())
+                A.append(execd.astype(np.int16))
+                LP.append(logp.numpy())
+                TE.append(teach)
+                if L_tsc:
+                    TSC.append(np.clip(np.asarray(L_tsc, np.float32),
+                                       -1e4, 1e4))
+                    TSH.append(np.asarray(L_tsh, np.int8))
+            for spec, obs in N_obs.items():
+                a, _ = sample_actions(
+                    self.opp_net(spec)(torch.from_numpy(np.stack(obs)).to(
+                        self.dev)).cpu(), self.gen)
+                for (k, tank), ai in zip(N_meta[spec], a.tolist()):
+                    acts[k][tank.id] = decode_action(ai, tank.team)
+            for k, e in enumerate(envs):
+                g = e.game
+                ev = g.step(acts[k])
+                r0 = team_reward(ev, g, w)
+                rew[t, k, 0] = r0
+                rew[t, k, 1] = -r0
+                if g.done:
+                    done[t, k] = True
+                    s = g.summary()
+                    for team in (0, 1):
+                        if e.ctrl[team] != "L" or (e.opp == "self"
+                                                   and team == 1):
+                            continue
+                        win = 1.0 if s["winner"] == team else \
+                            0.5 if s["winner"] == -1 else 0.0
+                        results.append({
+                            "opp": e.opp, "win": win,
+                            "margin": s["score"][team] - s["score"][1 - team],
+                            "steps": s["step"], "reason": s["win_reason"],
+                            "level": float(np.mean(s["levels"][team])),
+                            "kills": s["kills"][team],
+                            "deaths": s["kills"][1 - team]})
+                    e.reset(league, teacher_spec, self.make_player)
+        g_idx, g_vec = [], []
+        for k, e in enumerate(envs):
+            for team in (0, 1):
+                if e.ctrl[team] == "L":
+                    g_idx.append((k, team))
+                    g_vec.append(global_state(e.game, team, e.opp_kind))
+        v = self.critic(torch.from_numpy(np.stack(g_vec))).numpy()
+        for (k, team), vv in zip(g_idx, v):
+            val[T, k, team] = vv
+        adv = np.zeros((T, K, 2), np.float32)
+        last = np.zeros((K, 2), np.float32)
+        for t in range(T - 1, -1, -1):
+            nonterm = (~done[t]).astype(np.float32)[:, None]
+            delta = rew[t] + gamma * val[t + 1] * nonterm - val[t]
+            last = delta + gamma * lam * nonterm * last
+            adv[t] = last
+        idx = np.asarray(IDX, np.int64)
+        ti, ki, mi = idx[:, 0], idx[:, 1], idx[:, 2]
+        a_s = adv[ti, ki, mi]
+        v_s = val[ti, ki, mi]
+        n = len(idx)
+        tsc = np.concatenate(TSC) if TSC else np.zeros((n, 9), np.float32)
+        tsh = np.concatenate(TSH) if TSH else np.zeros((n, 9), np.int8)
+        return {
+            "tsc": tsc, "tsh": tsh,
+            "spatial": np.concatenate(S), "scalars": np.concatenate(C),
+            "gstate": np.stack(GS).astype(np.float32),
+            "action": np.concatenate(A), "logp": np.concatenate(LP),
+            "teach": np.concatenate(TE), "adv": a_s, "ret": a_s + v_s,
+            "val": v_s, "results": results, "world_steps": T * K,
+        }
+
+
+def worker_main(conn, wid, n_envs, seed, device="cpu"):
+    worker = RolloutWorker(wid, n_envs, seed, device)
+    try:
+        while True:
+            cmd = conn.recv()
+            if cmd[0] == "rollout":
+                _, path, version, T, league, hp = cmd
+                worker.load(path, version)
+                conn.send(worker.rollout(T, league, hp))
+            elif cmd[0] == "close":
+                break
+    except (EOFError, KeyboardInterrupt):
+        pass
+    finally:
+        conn.close()

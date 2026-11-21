@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+checkpoints/
+*.swp
+*.swo
+.DS_Store
+logs/
+runs/*/state.pt
+runs/*/latest.pt
+runs/*/latest.tmp
+runs/*.npz
+runs/bc0_hard_labels_aborted/
+media/_*.png
+runs/*/snapshots/
+runs/*/policy.pt
