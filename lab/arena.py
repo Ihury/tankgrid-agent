@@ -48,6 +48,35 @@ def make_player(spec, seed=None):
         if mode:
             agent.configure(mode)
         return PolicyBot(agent, view_size=15, greedy=None)
+    if kind == "ens":
+        # ens:a.pt+b.pt+c.pt — média dos logits de várias redes, argmax
+        import numpy as np
+        import torch
+        from lab.nets import load_actor
+
+        class Ensemble:
+            on_policy = True
+
+            def __init__(self, paths):
+                torch.set_num_threads(1)
+                self.nets = [load_actor(p) for p in paths]
+
+            def reset(self, seed=None):
+                pass
+
+            @torch.no_grad()
+            def act(self, obs, greedy=True):
+                x = torch.as_tensor(np.asarray(obs, np.float32))[None]
+                lp = sum(torch.log_softmax(n(x).float(), 1)
+                         for n in self.nets)
+                return int(lp.argmax(1).item())
+        return PolicyBot(Ensemble(rest.split("+")), view_size=15)
+    if kind == "search":
+        # search:<ckpt>|<state.pt>|K|H[|device]
+        from lab.search import SearchBot
+        parts = rest.split("|")
+        return SearchBot(parts[0], parts[1], int(parts[2]), int(parts[3]),
+                         parts[4] if len(parts) > 4 else "cpu")
     raise ValueError(f"jogador desconhecido: {spec!r}")
 
 

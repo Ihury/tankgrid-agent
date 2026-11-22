@@ -17,6 +17,8 @@ O que mudou em relação ao template (média espacial + linear, REINFORCE):
   programado (DAgger) como partida a quente, seguida de PPO com GAE,
   crítico centralizado (estado global, só no treino) e self-play em liga
   (heurísticos, bots programados e versões passadas da própria política).
+- **Conjunto**: o arquivo de pesos pode trazer várias redes do mesmo
+  treino; as log-probabilidades são somadas e a ação é o argmax.
 
 Este arquivo é auto-contido: só usa torch e numpy, lê apenas o arquivo de
 pesos recebido e não toca em rede, disco ou no processo do torneio.
@@ -357,20 +359,25 @@ class PolicyNet(nn.Module):
         free = (occupied <= 0).to(flat.dtype)
         return torch.cat([rays.flatten(1), free], dim=1)
 
-    def features(self, spatial: torch.Tensor,
-                 scalars: torch.Tensor) -> torch.Tensor:
+    def prepare(self, spatial: torch.Tensor, scalars: torch.Tensor):
+        """Parte sem pesos da entrada (mapa estático e raios de tiro): num
+        conjunto de redes é calculada uma vez e compartilhada."""
         # Posição canônica do tanque (escalares 8 e 9 da observação).
         px = (scalars[:, 8].float() * (MAP_W - 1)).round().long().clamp(
             0, MAP_W - 1)
         py = (scalars[:, 9].float() * (MAP_H - 1)).round().long().clamp(
             0, MAP_H - 1)
+        rays = torch.cat(
+            [self.ray_features(spatial[:, :N_SPATIAL]),
+             self.map_tower_rays[py, px].to(spatial.dtype)], dim=1)
         spatial = torch.cat(
             [spatial, self.map_planes[py, px].to(spatial.dtype)], dim=1)
         scalars = torch.cat(
             [scalars, self.map_scalars[py, px].to(scalars.dtype)], dim=1)
-        rays = self.rays(torch.cat(
-            [self.ray_features(spatial[:, :N_SPATIAL]),
-             self.map_tower_rays[py, px].to(spatial.dtype)], dim=1))
+        return spatial, scalars, rays
+
+    def trunk(self, spatial, scalars, rays) -> torch.Tensor:
+        rays = self.rays(rays)
         x = self.stem(spatial)
         for block in self.res_a:
             x = block(x)
@@ -381,6 +388,10 @@ class PolicyNet(nn.Module):
         s = self.scalar(scalars)
         h = F.relu(self.fc(torch.cat([x, s, rays], dim=1)))
         return F.relu(self.fc2(h))
+
+    def features(self, spatial: torch.Tensor,
+                 scalars: torch.Tensor) -> torch.Tensor:
+        return self.trunk(*self.prepare(spatial, scalars))
 
     def hold_mask(self, scalars: torch.Tensor) -> torch.Tensor:
         """Ações proibidas `(B, 81)` enquanto seguramos a 3ª torre."""
@@ -433,9 +444,17 @@ class Agent:
             play = payload.get("play") or {}
         else:
             state, arch, play = payload, None, {}
-        self.net = build_net(arch).to(self.device)
-        self.net.load_state_dict(state)
-        self.net.eval()
+        # `members`: conjunto de redes (mesma arquitetura) cujas
+        # log-probabilidades são somadas antes do argmax.
+        members = payload.get("members") if isinstance(payload, dict) \
+            else None
+        self.nets = []
+        for weights in (members or [state]):
+            net = build_net(arch).to(self.device)
+            net.load_state_dict(weights)
+            net.eval()
+            self.nets.append(net)
+        self.net = self.nets[0]
         # Modo de jogo: amostra com temperatura (0 = argmax).
         self.temperature = float(play.get("temperature", 1.0))
         self._generator = torch.Generator(device="cpu")
@@ -456,12 +475,26 @@ class Agent:
         if seed is not None:
             self._generator.manual_seed(int(seed) % (2 ** 31))
 
+    def _logits(self, obs: torch.Tensor) -> torch.Tensor:
+        if len(self.nets) == 1:
+            return self.net(obs)
+        spatial, scalars = obs[:, :N_SPATIAL], obs[:, N_SPATIAL:, 0, 0]
+        prep = self.net.prepare(spatial, scalars)
+        total = None
+        for net in self.nets:
+            logits = net.pi(net.trunk(*prep))
+            if net.hold_until > 0:
+                logits = logits.masked_fill(net.hold_mask(scalars), -1e4)
+            logp = torch.log_softmax(logits.float(), dim=-1)
+            total = logp if total is None else total + logp
+        return total
+
     @torch.no_grad()
     def act(self, obs: np.ndarray, greedy: bool | None = None) -> int:
         try:
             x = torch.as_tensor(np.asarray(obs, dtype=np.float32),
                                 device=self.device).unsqueeze(0)
-            logits = self.net(x).squeeze(0).float().cpu()
+            logits = self._logits(x).squeeze(0).float().cpu()
             if self.temperature <= 1e-6:
                 return int(logits.argmax(dim=-1).item())
             probs = torch.softmax(logits / self.temperature, dim=-1)

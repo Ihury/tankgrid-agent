@@ -1,0 +1,141 @@
+"""Ciclo de melhoria por população: variar → juntar → destilar.
+
+    python -m lab.evolve --base runs/dist1/snapshots/iter_0012.pt --rounds 6
+
+Cada rodada parte da melhor rede até agora (a base):
+
+1. **Variar**: quatro treinos curtos de PPO a partir da base, cada um com
+   outra recompensa/entropia/semente. Sozinhos eles não superam a base — o
+   que importa é que erram em lugares diferentes.
+2. **Juntar**: o conjunto {base + variações} soma as log-probabilidades e
+   joga o argmax.
+3. **Destilar**: uma rede só aprende a imitar o conjunto (`lab.distill`).
+4. **Aceitar** a rede destilada como nova base se vencer a base atual em
+   pelo menos 55% de 300 partidas; senão a base fica e a rodada seguinte
+   tenta de novo com outras sementes.
+
+Tudo é registrado em `runs/evo/log.jsonl`.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+PY = sys.executable
+BOTS = ("heuristic,heuristic:farm=3,random,script:teacher,script:rush,"
+        "script:brawler,script:farm6,script:farm9,script:stack,script:noisy,"
+        "script:coward,script:saldo0,script:turtle,script:hunter")
+COMMON = ["--T", "128", "--workers", "8", "--envs-per-worker", "30",
+          "--worker-device", "mps", "--c-ppo", "1", "--c-bc", "0",
+          "--epochs", "2", "--minibatch", "4096", "--target-kl", "0.02",
+          "--sync", "0", "--offpolicy", "1", "--critic-warmup", "10",
+          "--p-self", "0.35", "--p-past", "0.30", "--bots", BOTS,
+          "--snapshot-every", "35", "--save-every", "35"]
+BRANCHES = (
+    ("plano", ["--lr", "1e-4", "--lr-final", "1e-4", "--ent", "0.002",
+               "--ent-final", "0.002"]),
+    ("individual", ["--lr", "1e-4", "--lr-final", "1e-4", "--ent", "0.002",
+                    "--ent-final", "0.002",
+                    "--reward", "xp=0,death=0,score=0.01,capture=0.3",
+                    "--ind", "xp=0.002,kill=0.1,death=0.1,dealt=0.01,"
+                             "taken=0.01,spirit=0.7"]),
+    ("afiado", ["--lr", "1e-4", "--lr-final", "1e-4", "--ent", "0.0005",
+                "--ent-final", "0.0005", "--init-temperature", "0.6"]),
+    ("explorador", ["--lr", "1.5e-4", "--lr-final", "1.5e-4", "--ent",
+                    "0.006", "--ent-final", "0.006", "--gamma", "0.99"]),
+)
+FIXED = ["runs/ppo2/snapshots/iter_00390.pt",
+         "runs/ppo4/snapshots/iter_00120.pt",
+         "runs/ppo1/snapshots/iter_00070.pt"]
+
+
+def matches(pairs, n):
+    """Roda `lab.fastarena` num processo à parte e devolve os resultados."""
+    cmd = [PY, "-m", "lab.fastarena", "--json", str(n)]
+    for a, b in pairs:
+        cmd += [a, b]
+    out = subprocess.run(cmd, capture_output=True, text=True).stdout
+    return [json.loads(line[5:]) for line in out.splitlines()
+            if line.startswith("JSON ")]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--base", required=True)
+    ap.add_argument("--rounds", type=int, default=6)
+    ap.add_argument("--first", type=int, default=2)
+    ap.add_argument("--iters", type=int, default=70)
+    ap.add_argument("--accept", type=float, default=0.55)
+    args = ap.parse_args(argv)
+    root = Path("runs/evo")
+    root.mkdir(parents=True, exist_ok=True)
+    log = open(root / "log.jsonl", "a")
+    base = args.base
+    bases = [base]
+    for r in range(args.first, args.first + args.rounds):
+        t0 = time.time()
+        members, branch_rows = [base], []
+        extra = ",".join(FIXED + bases[-3:])
+        for i, (name, opts) in enumerate(BRANCHES):
+            run = root / f"r{r}_{name}"
+            final = run / "snapshots" / f"iter_{args.iters:05d}.pt"
+            if not final.exists():
+                subprocess.run(["rm", "-rf", str(run)])
+                with open(f"logs/evo_r{r}_{name}.log", "w") as f:
+                    subprocess.run(
+                        [PY, "train.py", "--run", str(run), "--init", base,
+                         "--iters", str(args.iters), "--seed",
+                         str(10 * r + i), "--extra-ckpts", extra]
+                        + COMMON + opts, stdout=f, stderr=subprocess.STDOUT)
+            if final.exists():
+                members.append(str(final))
+        res = matches([(f"ckpt:{m}", f"ckpt:{base}") for m in members[1:]],
+                      200)
+        for m, s in zip(members[1:], res):
+            branch_rows.append({"member": m, "win": s["win"],
+                                "margin": s["margin"]})
+        ens = "ens:" + "+".join(members)
+        dist_run = root / f"r{r}_dist"
+        dist = dist_run / "snapshots" / "iter_0012.pt"
+        if not dist.exists():
+            subprocess.run(["rm", "-rf", str(dist_run)])
+            with open(f"logs/evo_r{r}_dist.log", "w") as f:
+                subprocess.run(
+                    [PY, "-m", "lab.distill", "--run", str(dist_run),
+                     "--init", base, "--teacher", ",".join(members),
+                     "--iters", "12", "--samples", "250000"],
+                    stdout=f, stderr=subprocess.STDOUT)
+        res = matches([(ens, f"ckpt:{base}"), (f"ckpt:{dist}", f"ckpt:{base}"),
+                       (f"ckpt:{dist}", "script:teacher"),
+                       (f"ckpt:{dist}", "script:brawler"),
+                       (f"ckpt:{dist}", "heuristic")], 300)
+        accepted = len(res) >= 2 and res[1]["win"] + 0.5 * res[1]["draw"] \
+            >= args.accept
+        row = {"round": r, "base": base, "branches": branch_rows,
+               "ensemble_vs_base": res[0] if res else None,
+               "dist": str(dist), "dist_vs_base": res[1] if len(res) > 1
+               else None,
+               "dist_vs_teacher": res[2] if len(res) > 2 else None,
+               "dist_vs_brawler": res[3] if len(res) > 3 else None,
+               "dist_vs_heuristic": res[4] if len(res) > 4 else None,
+               "accepted": accepted, "minutes": (time.time() - t0) / 60}
+        log.write(json.dumps(row) + "\n")
+        log.flush()
+        print(f"rodada {r}: variações "
+              + " ".join(f"{100 * b['win']:.0f}%" for b in branch_rows)
+              + (f" | conjunto {100 * res[0]['win']:.1f}% | destilada "
+                 f"{100 * res[1]['win']:.1f}% × base"
+                 if len(res) > 1 else " | avaliação falhou")
+              + (" | ACEITA" if accepted else " | rejeitada")
+              + f" | {row['minutes']:.0f} min", flush=True)
+        if accepted:
+            base = str(dist)
+            bases.append(base)
+
+
+if __name__ == "__main__":
+    main()

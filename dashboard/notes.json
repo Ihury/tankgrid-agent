@@ -36,9 +36,19 @@
       "text": "Recompensa própria de cada tanque por XP, dano, abates e mortes. Dobrou os abates mas não as vitórias, e piorou contra os bots. Ramo abandonado."
     },
     {
-      "name": "PPO em liga, estágio 5",
+      "name": "PPO afiado (estágio 5)",
+      "state": "descartado",
+      "text": "Política afiada e quase sem bônus de entropia a partir do melhor checkpoint do estágio 2. Não superou o estágio 2 em confronto direto."
+    },
+    {
+      "name": "Sondagem de estilos",
+      "state": "feito",
+      "text": "Seis adversários programados com estilos novos (grupo coeso, caçadores, defensivo, fogo concentrado). O agente venceu todos, de 75% a 97,5%."
+    },
+    {
+      "name": "Busca à frente e destilação",
       "state": "rodando",
-      "text": "Volta ao melhor checkpoint do estágio 2 com a política afiada (logits ÷ 0,5) e quase sem bônus de entropia, porque jogar em modo guloso rende mais."
+      "text": "No treino, simular 32 passos para cada uma das 5 ações preferidas e escolher a melhor. A busca venceu a rede sozinha em 40 de 40 partidas; agora a rede é treinada para imitar a busca (expert iteration, como no AlphaZero)."
     },
     {
       "name": "Escolha do checkpoint final",
@@ -106,6 +116,18 @@
       "when": "21/11, 21h30",
       "finding": "O aviso do professor é que argmax pode travar em laços. Em 18 adversários diferentes não apareceu nenhum caso.",
       "evidence": "40 partidas por adversário: 100% contra aleatório, parado e cinco variações do heurístico (saldo de +1007 a +1584); de 67,5% a 90% contra bots programados e checkpoints antigos."
+    },
+    {
+      "title": "O PPO esgotou",
+      "when": "21/11, 22h10",
+      "finding": "Três variações a partir do estágio 2 (continuação, crédito individual, política afiada) não produziram ganho mensurável. Com cerca de 150 partidas por atualização, o sinal de quais ações ajudam a vencer é fraco demais.",
+      "evidence": "Estágio 5 (it. 100) × estágio 2 (it. 390), ambos em argmax: 44% em 100 partidas."
+    },
+    {
+      "title": "Busca à frente com o simulador",
+      "when": "21/11, 22h40",
+      "finding": "A cada decisão, copiar o jogo e simular as 5 ações candidatas por 32 passos, com todos os tanques seguindo a rede, e somar o valor do crítico no fim. As cópias compartilham o estado do gerador aleatório, então a comparação entre ações é pareada.",
+      "evidence": "Busca × rede sozinha: 100% em 40 partidas, saldo +797, 9,6 abates por partida e nenhuma morte. A busca conhece o estado completo e a política do adversário, então a rede destilada não vai chegar a esse nível; a medida que importa é a rede destilada contra o estágio 2."
     }
   ],
   "results": [
@@ -192,6 +214,36 @@
       "n": 100,
       "win": "55,0%",
       "margin": "+127"
+    },
+    {
+      "match": "PPO 5 (it. 100) × PPO 2 (it. 390), ambos em argmax",
+      "n": 100,
+      "win": "44,0%",
+      "margin": "−133"
+    },
+    {
+      "match": "Agente × grupo coeso (deathball)",
+      "n": 40,
+      "win": "90,0%",
+      "margin": "+645"
+    },
+    {
+      "match": "Agente × caçadores em grupo",
+      "n": 40,
+      "win": "92,5%",
+      "margin": "+633"
+    },
+    {
+      "match": "Agente × defensivo (turtle)",
+      "n": 40,
+      "win": "75,0%",
+      "margin": "+467"
+    },
+    {
+      "match": "Busca à frente × rede sozinha (PPO 2 it. 390)",
+      "n": 40,
+      "win": "100%",
+      "margin": "+797"
     }
   ],
   "videos": [
@@ -226,7 +278,7 @@
     },
     {
       "who": "treino",
-      "text": "Confirmar em confronto direto se o estágio 5 supera o estágio 2."
+      "text": "Medir a rede destilada da busca contra o estágio 2."
     },
     {
       "who": "treino",

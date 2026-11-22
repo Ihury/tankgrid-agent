@@ -46,6 +46,9 @@ DEFAULTS = dict(
                         # (evita encerrar a partida cedo; aumenta o saldo)
     hold_lead=-1,       # ≥ 0: só segura se o inimigo não tem torre e a
                         # vantagem no placar é ≥ este valor
+    group=0.0,          # > 0: o time anda junto e ataca a mesma torre
+    focus=0,            # 1: o time inteiro atira no mesmo inimigo
+    defend=0,           # 1: sem torre para tomar, fica perto das próprias
 )
 
 
@@ -94,6 +97,29 @@ class ScriptBot:
                         break
                     w = b.damage * (1.0 if k <= 2 else 0.35)
                     cells[(x, y)] = cells.get((x, y), 0.0) + w
+
+    def _team(self, game, team):
+        """Centro do time, torre-alvo comum e inimigo em foco (por passo)."""
+        key = (game.version, team)
+        if getattr(self, "_team_key", None) == key:
+            return self._team_ctx
+        allies = [t for t in game.tanks if t.alive and t.team == team]
+        ctx = {"centroid": None, "tower": None, "focus": None}
+        if allies:
+            ctx["centroid"] = (round(sum(t.x for t in allies) / len(allies)),
+                               round(sum(t.y for t in allies) / len(allies)))
+            cands = [t for t in game.towers if t.owner != team]
+            if cands:
+                ctx["tower"] = min(cands, key=lambda t: (sum(
+                    self._dist_tower[t.index][a.y][a.x] for a in allies)
+                    - (4 if t.owner < 0 else 0), t.index))
+            seen = [e for e in game.tanks if e.alive and e.team != team
+                    and any(chebyshev(a.x, a.y, e.x, e.y) <= 9
+                            for a in allies)]
+            if seen:
+                ctx["focus"] = min(seen, key=lambda e: (e.hp, e.id))
+        self._team_key, self._team_ctx = key, ctx
+        return ctx
 
     def _free(self, x, y) -> bool:
         return (0 <= x < W and 0 <= y < H and not self._solid[y][x]
@@ -226,6 +252,8 @@ class ScriptBot:
         cands = [t for t in game.towers if t.owner != team]
         if not cands or self._holding_back(game, team):
             return None
+        if self.p["group"] > 0:
+            return self._team(game, team)["tower"]
         def cost(t):
             c = self._dist_tower[t.index][tank.y][tank.x]
             if self.p["spread"] and t.index == tank.slot:
@@ -289,6 +317,15 @@ class ScriptBot:
         enemies = [e for e in game.tanks if e.alive and e.team != team]
         near = [e for e in enemies
                 if chebyshev(tank.x, tank.y, e.x, e.y) <= p["hunt"]]
+        ctx = self._team(game, team) if (p["group"] > 0 or p["focus"]) \
+            else None
+        focus = ctx["focus"] if (ctx and p["focus"]) else None
+        if focus is not None and focus not in near and chebyshev(
+                tank.x, tank.y, focus.x, focus.y) <= p["hunt"] + 5:
+            near.append(focus)
+        centroid = ctx["centroid"] if (ctx and p["group"] > 0) else None
+        own_towers = [t for t in game.towers if t.owner == team] \
+            if p["defend"] else []
         dist_base = self._dist_base[team]
         d_base = dist_base[tank.y][tank.x]
         owners = [t.owner for t in game.towers]
@@ -309,6 +346,8 @@ class ScriptBot:
         elif near and not urgent:
             target_enemy = min(near, key=lambda e: (
                 chebyshev(tank.x, tank.y, e.x, e.y) + 4.0 * e.hp / e.max_hp))
+            if focus is not None and focus in near:
+                target_enemy = focus
             mine = self._power(tank)
             for a in game.tanks:
                 if a.alive and a.team == team and a.id != tank.id and \
@@ -382,6 +421,13 @@ class ScriptBot:
             else:
                 # Nada para farmar por perto: avança para o centro.
                 score -= 2.0 * self._dist_tower[min(tank.slot, 2)][py][px]
+            if centroid is not None and mode != "retreat":
+                score -= p["group"] * max(0, max(
+                    abs(px - centroid[0]), abs(py - centroid[1])) - 3)
+            if own_towers and mode == "farm":
+                score -= 1.5 * max(0, min(
+                    self._dist_tower[t.index][py][px]
+                    for t in own_towers) - 6)
             if move == 0:
                 score -= 0.3            # leve preferência por se mexer
             score += 0.05 * self.rng.random()
@@ -444,6 +490,15 @@ PRESETS = {
     "stack": dict(spread=0),
     "noisy": dict(noise=0.15),
     "saldo": dict(hold_back=700),
+    # Estilos de time que a política não enfrenta no self-play.
+    "deathball": dict(group=1.5, focus=1, spread=0),
+    "rushball": dict(group=1.5, focus=1, spread=0, tower_level=1, late=0.0),
+    "lateball": dict(group=1.5, focus=1, spread=0, tower_level=7,
+                     late=0.35),
+    "hunter": dict(group=1.5, focus=1, hunt=14, engage=0.4, desired=2,
+                   tower_level=9, late=0.45),
+    "turtle": dict(defend=1, engage=1.0, tower_level=2, retreat_hp=0.45),
+    "focus": dict(focus=1),
     "saldo0": dict(hold_back=700, hold_lead=0),
     "saldo60": dict(hold_back=700, hold_lead=60),
 }

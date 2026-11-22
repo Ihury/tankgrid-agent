@@ -111,18 +111,27 @@ def build() -> dict:
                 "win_last": mean([r.get("win/past") for r in last])})
             seconds += rows[-1]["time"]
 
-    running = subprocess.run(["pgrep", "-fl", "train.py --run"],
+    running = subprocess.run(["pgrep", "-fl", "run runs/"],
                              capture_output=True, text=True).stdout
-    active = None
+    active, kind = None, None
     for line in running.splitlines():
-        if "--run runs/" in line:
+        if "--run runs/" in line and ("train.py" in line
+                                      or "lab.expert" in line):
             active = line.split("--run runs/")[1].split()[0]
-    status = {"running": bool(active), "run": active}
+            kind = "expert" if "lab.expert" in line else "ppo"
+    status = {"running": bool(active), "run": active, "kind": kind}
     if active:
         rows = read_jsonl(ROOT / "runs" / active / "metrics.jsonl")
-        if rows:
-            status["iter"] = rows[-1]["iter"]
+        status["iter"] = rows[-1]["iter"] if rows else 0
+        if rows and kind == "ppo":
             status["sps"] = round(mean([r["sps"] for r in rows[-10:]]))
+    expert = []
+    for path in sorted((ROOT / "runs").glob("ex[0-9]*/metrics.jsonl")):
+        for r in read_jsonl(path):
+            expert.append({"run": path.parent.name, **{
+                k: r[k] for k in ("iter", "labels", "games", "changed",
+                                  "gain_mean", "agree_before", "agree_after",
+                                  "t_gen")}})
     try:
         batt = subprocess.run(["pmset", "-g", "batt"], capture_output=True,
                               text=True).stdout
@@ -153,7 +162,8 @@ def build() -> dict:
                    "hours": round(seconds / 3600, 1)},
         "phases": phases, "gauntlet": gauntlet, "training": training,
         "opponents": [{"key": k, "label": lab} for k, lab in OPPONENTS],
-        "exploiters": exploiters, "ladder": ladder, "zoo": zoo, **notes,
+        "exploiters": exploiters, "ladder": ladder, "zoo": zoo,
+        "expert": expert, **notes,
     }
 
 

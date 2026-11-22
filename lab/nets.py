@@ -35,6 +35,15 @@ def init_weights(net, pi_gain: float = 0.01):
         nn.init.orthogonal_(net.pi.weight, gain=pi_gain)
 
 
+def load_critic(state: dict, device="cpu") -> Critic:
+    """Crítico a partir de um `state.pt`/`latest.pt` (1 ou 3 saídas)."""
+    weights = state["critic"]
+    last = [k for k in weights if k.endswith("weight")][-1]
+    critic = Critic(weights[last].shape[1], weights[last].shape[0])
+    critic.load_state_dict(weights)
+    return critic.to(device).eval()
+
+
 def load_actor(path, device="cpu"):
     payload = torch.load(path, map_location=device, weights_only=True)
     net = build_net(payload.get("arch")).to(device)
@@ -53,3 +62,22 @@ def export_policy(path, actor, arch, meta=None, temperature=1.0):
     if meta:
         payload["meta"] = meta
     torch.save(payload, path)
+
+
+def export_ensemble(path, sources, temperature=0.0, half=True, meta=None):
+    """Grava um `policy.pt` com várias redes (campo `members`)."""
+    payloads = [torch.load(src, map_location="cpu", weights_only=True)
+                for src in sources]
+    arch = dict(payloads[0]["arch"])
+    members = []
+    for p in payloads:
+        if dict(p["arch"]) != arch:
+            raise ValueError("membros com arquiteturas diferentes")
+        members.append({k: (v.half() if half and v.is_floating_point()
+                            else v) for k, v in p["model"].items()})
+    out = {"model": members[0], "members": members, "arch": arch,
+           "play": {"temperature": float(temperature)},
+           "obs_shape": (41, 15, 15), "n_actions": 81,
+           "algorithm": "dagger+ppo-league+ensemble",
+           "meta": {"sources": [str(s) for s in sources], **(meta or {})}}
+    torch.save(out, path)

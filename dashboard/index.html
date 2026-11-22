@@ -278,7 +278,7 @@ footer { color: var(--muted); font-size: 13px; }
   sbox.appendChild(el("span", { class: "pill" }, [
     el("span", { class: "dot" + (st.running ? " on" : "") }),
     el("b", { text: st.running ? "Treino rodando" : "Treino parado" }),
-    el("span", { text: st.running ? ((runLabel0[st.run] || st.run) + " · iteração " + fmt(st.iter)) : "" })
+    el("span", { text: st.running ? ((st.kind === "expert" ? "destilação da busca" : (runLabel0[st.run] || st.run)) + " · iteração " + fmt(st.iter + (st.kind === "expert" ? 1 : 0))) : "" })
   ]));
   if (st.running && st.sps) sbox.appendChild(el("span", { class: "pill" }, [el("b", { text: fmt(st.sps / 1000, 1) + " mil" }), el("span", { text: "amostras por segundo" })]));
   if (st.battery) sbox.appendChild(el("span", { class: "pill" }, [el("span", { text: "Bateria" }), el("b", { text: st.battery })]));
@@ -467,7 +467,16 @@ footer { color: var(--muted); font-size: 13px; }
     tr.appendChild(el("tr", {}, [el("td", { text: "Explorador " + (e.run.match(/\d+/) || [""])[0] }), el("td", { class: "n", text: fmt(e.iters) + " it." }), el("td", { class: "n", text: "vence " + pct(e.win_last) + " do principal" })]));
   });
   run.appendChild(el("div", { class: "tablewrap" }, [tr]));
-  if (st.pipeline && st.pipeline.length) {
+  if (D.expert && D.expert.length) {
+    run.appendChild(el("p", { class: "muted", text: "Destilação da busca à frente, por iteração" }));
+    var et = el("table");
+    et.appendChild(el("tr", {}, [el("th", { class: "n", text: "It." }), el("th", { class: "n", text: "Decisões rotuladas" }), el("th", { class: "n", text: "Busca muda a ação" }), el("th", { class: "n", text: "Rede acerta a busca" })]));
+    D.expert.forEach(function (e) {
+      et.appendChild(el("tr", {}, [el("td", { class: "n", text: fmt(e.iter) }), el("td", { class: "n", text: fmt(e.labels) }), el("td", { class: "n", text: pct(e.changed) }), el("td", { class: "n", text: pct(e.agree_before) + " → " + pct(e.agree_after) })]));
+    });
+    run.appendChild(el("div", { class: "tablewrap" }, [et]));
+  }
+  if (false && st.pipeline && st.pipeline.length) {
     run.appendChild(el("p", { class: "muted", text: "Registro do pipeline" }));
     run.appendChild(el("div", { class: "log", text: st.pipeline.join("\n") }));
   }
