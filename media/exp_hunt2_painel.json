@@ -1,0 +1,50 @@
+[
+ {
+  "a": "cfg:aim_tower=1,aim_hunt=2,aim_step=8:checkpoints/variants/aug_r6.pt",
+  "b": "nos",
+  "n": 200,
+  "win": 0.795,
+  "draw": 0.0,
+  "margin": 361.58,
+  "worst": -941,
+  "score_a": 1275.54,
+  "score_b": 913.96,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 1.645,
+  "deaths": 3.795,
+  "ms": 2.116572582349548
+ },
+ {
+  "a": "cfg:aim_tower=1,aim_hunt=2,aim_step=8:checkpoints/variants/aug_r6.pt",
+  "b": "ckpt:stages/07_destilado_1.pt",
+  "n": 200,
+  "win": 0.885,
+  "draw": 0.0,
+  "margin": 488.495,
+  "worst": -570,
+  "score_a": 1341.585,
+  "score_b": 853.09,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 3.46,
+  "deaths": 2.915,
+  "ms": 2.1515220245164466
+ },
+ {
+  "a": "cfg:aim_tower=1,aim_hunt=2,aim_step=8:checkpoints/variants/aug_r6.pt",
+  "b": "ckpt:runs/ppo2/snapshots/iter_00390.pt@greedy",
+  "n": 200,
+  "win": 0.96,
+  "draw": 0.0,
+  "margin": 739.14,
+  "worst": -539,
+  "score_a": 1455.31,
+  "score_b": 716.17,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 6.15,
+  "deaths": 2.535,
+  "ms": 2.1527371781621536
+ }
+]

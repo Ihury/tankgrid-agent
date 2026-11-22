@@ -1,9 +1,11 @@
 # Relatório — agente TankGrid
 
-Estado em 22/11/2026, 11h. **O agente final está escolhido e validado no
-contrato do torneio**: a rede destilada mais uma esquiva de tiros que usa
-memória de um passo. Para gerar o `gbc063_submission.zip` definitivo
-falta só completar o `equipe.json` (nome do time e segundo integrante).
+Estado em 22/11/2026, 17h30. **O agente final está escolhido e validado no
+contrato do torneio**: a rede retreinada (com a direção dos tiros e a
+classe do inimigo como entrada), a esquiva de tiros e uma regra de mira e
+reposicionamento voltada às torres. Para gerar o `gbc063_submission.zip`
+definitivo falta só completar o `equipe.json` (nome do time e segundo
+integrante).
 
 O painel com gráficos, vídeos e todas as decisões está em
 [`dashboard/index.html`](dashboard/index.html) (dados gerados por
@@ -17,11 +19,52 @@ encerra a partida. O desempate do torneio é o saldo de placar.
 ## Resultado
 
 Agente final: `checkpoints/policy.pt` (cópia em
-`stages/09_final_esquiva.pt`). Uma rede de 2,9 M de parâmetros, 11,8 MB,
-jogando sempre a ação mais provável, mais a esquiva de tiros descrita
-abaixo. 0,35 ms por ação em CPU (pior caso medido: 0,9 ms).
+`stages/10_final_mira.pt`). Uma rede de 2,9 M de parâmetros, 11,8 MB,
+jogando sempre a ação mais provável, mais a esquiva de tiros e a regra de
+mira descritas abaixo. 0,54 ms por ação em CPU (99% das ações em até
+0,98 ms; pior caso medido: 1,5 ms).
 
-### Agente final (rede + esquiva) contra a rede sozinha
+### Agente final contra 13 adversários
+
+Pelo adaptador oficial do torneio, 200 partidas por linha, metade de cada
+lado do mapa. "Saldo" é a média de (nossos pontos − pontos deles). A
+coluna do meio é o agente final anterior (estágio 09), nas linhas em que
+ele foi medido contra o mesmo adversário. Dados:
+[`media/final10_painel.json`](media/final10_painel.json),
+[`media/exp_step8_painel.json`](media/exp_step8_painel.json).
+
+| Adversário | Estágio 09 | Agente final (estágio 10) |
+| --- | --- | --- |
+| aleatório | — | 100%, +1603 |
+| heurístico de referência | 100%, +1273 | 100%, +1261 |
+| bot hunter | — | 100%, +1203 |
+| bot deathball | 98,5%, +886 | 99,0%, +953 |
+| bot turtle | — | 99,5%, +936 |
+| bot rush | — | 97,5%, +871 |
+| professor programado | 92,5%, +670 | 98,5%, +839 |
+| bot brawler | 89,0%, +598 | 97,5%, +836 |
+| melhor rede só de PPO, amostrando | 88,0%, +630 | 96,5%, +873 |
+| melhor rede só de PPO, modo guloso | 77,0%, +346 | 94,0%, +680 |
+| rede destilada 1 (estágio 07) | 69,5%, +217 | 89,0%, +506 |
+| agente final anterior (estágio 09) | — | 80,0%, +328 |
+| a mesma rede, sem a regra de mira | — | 74,0%, +263 |
+
+Vídeos: [final × professor programado](media/estagio10_vs_programado.mp4)
+(1654–574), [final × estágio 09](media/estagio10_vs_estagio09.mp4)
+(1446–679) e [uma derrota para o estágio 09](media/estagio10_vs_estagio09_derrota.mp4)
+(1064–1164).
+
+O zip foi montado com o `submit.py` e jogado **fora do repositório**, só
+com o conteúdo dele e o motor original do professor: 12 vitórias em 12
+(heurístico, aleatório e parado, dos dois lados), com a regra de mira
+ligada. [`scripts/hold_check.py`](scripts/hold_check.py) conferiu no motor
+que a regra de mira respeita a regra da 3ª torre: em 88 partidas, 32 mil
+passos segurando a torre, nenhum tiro nosso a feriu.
+
+Contra os três zips públicos de outros times a medida é do estágio 09
+(tabela mais abaixo); não foi repetida com o estágio 10.
+
+### Estágio 09 (rede + esquiva) contra a rede sozinha
 
 Mesmas sementes para as duas versões, 200 partidas por adversário, pelo
 adaptador oficial do torneio ([`media/dodge_panel.json`](media/dodge_panel.json),
@@ -42,9 +85,9 @@ adaptador oficial do torneio ([`media/dodge_panel.json`](media/dodge_panel.json)
 No confronto direto, a versão com esquiva vence a rede sozinha em 55,8% de
 400 partidas (saldo +56).
 
-### Rede sozinha contra o painel de 14 adversários
+### Rede do estágio 08 contra o painel de 14 adversários
 
-Medida de 22/11, 04h, na arena rápida, antes da esquiva.
+Medida de 22/11, 04h, na arena rápida, antes da esquiva e do retreino.
 
 Todas as partidas são metade de cada lado do mapa. "Saldo" é a média de
 (nossos pontos − pontos deles). 200 partidas por linha, salvo indicação.
@@ -68,17 +111,13 @@ Dados brutos: [`media/final_pick.json`](media/final_pick.json). Vídeos:
 [final × professor](media/final_vs_professor.mp4) (1365–785),
 [evolução contra o heurístico](media/evolucao_vs_heuristico.mp4).
 
-O zip foi montado com o `submit.py` e jogado **fora do repositório**, só
-com o conteúdo dele e o motor original do professor: 12 vitórias em 12
-(heurístico, aleatório e parado, dos dois lados). Repetido em 22/11, 11h,
-já com a esquiva.
-
 ### Contra agentes de outros times
 
 Em 22/11 três times tinham o `gbc063_submission.zip` público. Os três são
 o agente-modelo do professor (média dos canais + uma camada linear, 3,4 mil
 parâmetros) com pouco treino; os `equipe.json` dizem que são submissões de
-teste. Joguei pelo adaptador oficial, 200 partidas contra cada um
+teste. Joguei com o estágio 09 pelo adaptador oficial, 200 partidas contra
+cada um
 ([`scripts/vs_teams.py`](scripts/vs_teams.py), dados em
 [`media/vs_teams_final.json`](media/vs_teams_final.json)):
 
@@ -91,8 +130,8 @@ teste. Joguei pelo adaptador oficial, 200 partidas contra cada um
 Esses números valem para as versões de teste. Não dizem nada sobre o que
 esses times vão entregar no dia.
 
-O que **não** foi medido: agentes finais de outros times e o tempo por
-ação na máquina do torneio.
+O que **não** foi medido: o estágio 10 contra esses três zips, agentes
+finais de outros times e o tempo por ação na máquina do torneio.
 
 ## O que o agente faz dentro da partida
 
@@ -191,6 +230,41 @@ O espaço para tática por classe é pequeno neste jogo: a janela mostra 7
 casas para cada lado e a classe de menor alcance atira a 8, então todo
 inimigo visível já alcança o tanque.
 
+## Análise de partidas: onde dava para melhorar
+
+[`scripts/analyze_game.py`](scripts/analyze_game.py) joga partidas pelo
+adaptador oficial e registra, sem alterar o motor, quem tem cada torre,
+onde cada tanque passa o tempo, para onde vai cada tiro (medido depois do
+movimento, que é quando o jogo dispara), XP por origem e o contexto de cada
+morte. Foram 200 partidas da rede retreinada contra cada um de quatro
+adversários; os resumos estão em `media/analise_r6_*.txt`.
+
+O que a análise mostrou, contra o professor programado:
+
+- **O jogo é uma troca de torres.** Cada lado captura cerca de 67 torres
+  por partida; mortes são raras (1,5 nossas, 2,1 deles). A fatia do tempo
+  com cada torre é quase a razão entre o dano por passo que cada time
+  sustenta nela. Atirar em torre rende mais que atirar em tanque.
+- **Os primeiros 150 a 200 passos decidem.** A diferença de nível no passo
+  150 tem correlação +0,5 com o saldo final (contra três adversários
+  diferentes). Nas 15 derrotas, o nível médio no passo 200 era 8,9 contra
+  13,1 do adversário.
+- **Tempo na base é o sintoma das derrotas.** Em 132 partidas os tanques
+  somaram menos de 20 passos na base (saldo +850, 99% de vitórias); em 22
+  partidas somaram 400 ou mais (saldo +240, 68%). O padrão ruim: um tanque
+  fraco foge para a base, cura e fica parado com a vida cheia enquanto um
+  inimigo de nível 15 espera na saída.
+- **Com a arma pronta, 9% dos tiros com linha para uma torre iam para outro
+  lugar**, e em 16% dos passos não havia linha nenhuma, sendo que em metade
+  desses casos uma casa vizinha daria linha.
+- **A regra da 3ª torre custa contra adversário forte.** Ela deixa a torre
+  neutra por 42 passos em média e em 170 de 200 partidas o adversário a
+  toma primeiro (e leva os 25 de XP).
+
+Os dois últimos itens viraram regras por cima da rede, descritas em "O que
+funcionou". Os três primeiros são do treino: as rodadas 8 e 9 do ciclo de
+população testaram ramos com recompensa voltada a eles.
+
 ## Como a rede foi treinada
 
 | Etapa | Onde | O que faz | Volume |
@@ -201,7 +275,9 @@ inimigo visível já alcança o tanque.
 | Ramos alternativos de PPO | `runs/ppo3`, `ppo4`, `ppo5` | Crédito individual por tanque e PPO "afiado". Nenhum superou o estágio 2, mas serviram de membros do conjunto. | 451 iterações, 55,1 M amostras |
 | Conjunto de redes | [`lab/nets.py`](lab/nets.py), [`lab/fastarena.py`](lab/fastarena.py) | Soma das log-probabilidades de 5 redes de ramos diferentes, argmax. | — |
 | Destilação | [`lab/distill.py`](lab/distill.py) | Uma rede só aprende a imitar o conjunto (KL sobre as 81 ações, com DAgger). | 12 iterações de 250 mil amostras, 7 min |
-| Ciclo de população | [`lab/evolve.py`](lab/evolve.py) | Quatro variações curtas de PPO a partir da melhor rede → conjunto → destilação → aceita se vencer a base em 55% de 300 partidas. | 3 rodadas, 1 aceita; 116 M amostras |
+| Ciclo de população | [`lab/evolve.py`](lab/evolve.py) | Quatro variações curtas de PPO a partir da melhor rede → conjunto → destilação → aceita se vencer a base em 55% de 300 partidas. | 6 rodadas, 2 aceitas (a 2 e a 6) |
+| Entradas novas + retreino | [`lab/upgrade.py`](lab/upgrade.py), `runs/aug`, `runs/evo/r6_*` | A rede passa a receber a direção deduzida de cada tiro, o custo de cada movimento e os atributos da classe de cada inimigo. Os canais novos entram com peso zero (o ponto de partida joga igual ao estágio 09) e a rede segue pelo ciclo de população. | rodada 6 aceita; 7 e 8 rejeitadas |
+| Regra de mira e reposicionamento | [`agent.py`](agent.py) (`AimView`, `Agent._aim`), experimentos em [`lab/tower_aim.py`](lab/tower_aim.py) | Sem treino: por cima da ação da rede, troca a mira para a torre e, se preciso, o movimento para uma casa com linha. Ligada por `play.aim_*` no arquivo de pesos. | 30 confrontos de 200 a 800 partidas |
 
 A rede ([`agent.py`](agent.py)) é uma CNN residual sobre a janela 15 × 15
 mais três grupos de atributos calculados só da observação: campos de
@@ -234,6 +310,39 @@ de tiro além da janela.
    tiros; comparando dois passos seguidos o agente a deduz e sai da
    frente. O dano de tiros evitáveis caiu de 120 para 10 por partida e o
    agente vence a rede sozinha em 55,8% de 400 partidas.
+7. **Dar à rede a direção dos tiros e a classe do inimigo.** A rede passou
+   a receber 8 planos com a direção deduzida de cada tiro inimigo, o custo
+   de cada movimento e os atributos públicos da classe de cada inimigo, e
+   foi retreinada pelo mesmo caminho (destilação + ciclo de população). A
+   rodada 6 foi aceita: vence o agente anterior em 63,0% de 200 partidas
+   (saldo +134) e o professor programado em 92,5% (+690).
+8. **Mira nas torres por cima da rede.** A análise de partidas mostrou
+   tiros com linha para uma torre indo para outro lugar. Uma regra confere,
+   a partir da casa de destino do movimento, o que cada uma das 8 miras
+   acerta (com os canos e o alcance da classe) e, se a mira da rede não
+   pega uma torre que não é nossa e outra pega, troca só a mira. Se o tiro
+   não iria em torre nem em tanque e há tanque inimigo na linha, atira
+   nele. Só usa a observação e nunca escolhe ação proibida pela regra da
+   3ª torre.
+9. **Reposicionamento de um passo.** Se da casa de destino nenhuma mira
+   pega torre, o agente aceita outro movimento que dê linha, desde que a
+   rede não o considere muito pior (folga de 8 nos logits; a esquiva pesa
+   5000, então a troca nunca entra num tiro). Foi o maior ganho isolado
+   desta fase.
+
+Itens 8 e 9 juntos, sobre a mesma rede e nas mesmas sementes (200 partidas
+por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
+[`media/exp_step8_painel.json`](media/exp_step8_painel.json)):
+
+| Adversário | Rede retreinada | + mira | + mira e reposicionamento |
+| --- | --- | --- | --- |
+| a própria rede retreinada, sem regras | — | 60,0%, +130 | 74,0%, +263 |
+| agente anterior (estágio 09) | 63,0%, +134 | 63,5%, +174 | 80,0%, +328 |
+| melhor rede só de PPO, modo guloso | 80,5%, +455 | 92,5%, +580 | 94,0%, +680 |
+| rede destilada 1 (estágio 07) | 65,0%, +195 | 77,0%, +319 | 89,0%, +506 |
+| professor programado | 92,5%, +690 | 96,5%, +783 | 98,5%, +839 |
+| bot brawler | 95,0%, +724 | 95,0%, +747 | 97,5%, +836 |
+| heurístico de referência | 100%, +1238 | 100%, +1220 | 100%, +1261 |
 
 ## O que não funcionou
 
@@ -246,6 +355,12 @@ de tiro além da janela.
 | Busca à frente com o simulador + imitação da busca | A busca com estado privilegiado vence 40 de 40, mas os rótulos não são aprendíveis da observação (concordância em dados novos caiu de 63% para 46%). |
 | Média dos pesos de vários checkpoints | 49% a 57%, dentro do ruído. |
 | Mais rodadas do ciclo de população | Rodadas 3 e 4: 51,0% e 52,7%, rejeitadas. Conjunto de todas as redes destiladas: 52,3%. Saturou. |
+| Rodada 7 do ciclo de população (sobre a rede retreinada) | Destilada fez 54,3% contra a base, abaixo dos 55% exigidos; os quatro ramos ficaram entre 35% e 48%. |
+| Ramos de estilo no ciclo de população (rodada 8): caçador (recompensa por abate), largada (por XP), defensor (pena por morte e dano sofrido) | 41%, 47% e 43% contra a base; destilada 49,7%. Recompensa individual por estilo piora o jogo de torres. |
+| Manter a mira da rede quando ela acerta um tanque (em vez de trocar para a torre) | Saldo pior que trocar sempre em 6 de 7 adversários (ex.: 54,0% contra 60,0% no confronto com a rede sem regras). |
+| Tiro à queima-roupa em tanque com prioridade sobre a torre | 91,0%, +649 contra o professor programado; a regra de mira sem isso faz 96,5%, +767. |
+| Com as torres dominadas, trocar tiros em formas por tiros em tanques | Igual ou pior em 3 de 4 adversários (+802 contra +860 no professor programado). O XP das formas ainda vale mais. |
+| Soltar a regra da 3ª torre quando o adversário começa a atirar nela | 97,5%, +769 contra 96,5%, +783: dentro do ruído. Com a mira nas torres, segurar a 3ª deixou de custar contra adversário forte ([dados](media/exp_hold_release.txt)). |
 | Deixar a 3ª torre com o adversário quando ele a toma | +30 a +90 de saldo contra o heurístico, −45 a −85 contra adversários médios. Descartada ([dados](media/hold_variants_parcial.txt)). |
 
 O último item veio de um rastreamento
@@ -261,7 +376,7 @@ adversários fracos que a rede atual não contorna.
 - `runs/<treino>/metrics.jsonl`: uma linha por iteração de cada treino;
   `runs/<treino>/gauntlet.jsonl`: bateria fixa por snapshot.
 - `runs/evo/log.jsonl`: cada rodada do ciclo de população.
-- `stages/`: 9 checkpoints, da imitação inicial ao agente final. Qualquer um
+- `stages/`: 10 checkpoints, da imitação inicial ao agente final. Qualquer um
   joga com `python -m lab.replay --blue ckpt:stages/<arquivo>.pt`.
 - `media/`: vídeos, escada de Elo (`ladder.json`), comparação final.
 - `dashboard/notes.json`: decisões com data, achado e evidência.
@@ -289,8 +404,12 @@ python train.py --run runs/ppo2 --init runs/ppo1/state.pt --hold-until 700 \
 python -m lab.distill --run runs/dist1 --init runs/ppo2/snapshots/iter_00390.pt \
     --teacher runs/ppo2/snapshots/iter_00150.pt,runs/ppo2/snapshots/iter_00390.pt,runs/ppo1/snapshots/iter_00070.pt,runs/ppo5/snapshots/iter_00100.pt,runs/ppo4/snapshots/iter_00120.pt
 
-# ciclo de população (a rodada 2 gerou a rede final)
+# ciclo de população (a rodada 2 gerou a rede do estágio 08; a rodada 6,
+# já com as entradas novas, gerou a rede final; 7 e 8 foram rejeitadas)
 python -m lab.evolve --base runs/dist1/snapshots/iter_0012.pt --rounds 7 --first 2
+python -m lab.evolve --base runs/aug/base.pt --rounds 2 --first 6
+python -m lab.evolve --base runs/evo/r6_dist/snapshots/iter_0012.pt --rounds 1 \
+    --first 8 --branches plano,explorador,cacador,largada,defensor
 
 # comparação final e medidas
 python scripts/final_pick.py
@@ -304,6 +423,11 @@ python scripts/diagnose.py script:teacher 64
 python scripts/tracker_check.py script:teacher 6
 python scripts/class_sensitivity.py script:teacher 12
 python scripts/vs_teams.py 200 nos <pasta com agent.py e policy.pt>
+
+# análise de partidas, regra de mira (opções trocadas na hora) e 3ª torre
+python scripts/analyze_game.py 200 nos script:teacher
+python scripts/vs_teams.py 200 cfg:aim_step=0:stages/10_final_mira.pt script:teacher   # sem reposicionar
+python scripts/hold_check.py checkpoints/policy.pt 40 heuristic
 ```
 
 ## Pendências que dependem do time

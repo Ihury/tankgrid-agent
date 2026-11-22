@@ -123,15 +123,21 @@ class TowerAimAgent(Agent):
     nada (ou formas no nível 15); 2: troca também tiros em formas.
     `close`: 1 = tanque inimigo a até 2 casas na linha (acerto no mesmo
     passo) tem prioridade sobre a torre.
+    `step`: se da casa de destino nenhuma mira acerta torre, aceita outro
+    movimento cujo melhor logit fique a até `step` do escolhido e que dê
+    linha para torre (0 desliga). A esquiva já está nos logits (−1000 por
+    tiro), então a troca nunca entra num tiro a mais.
     """
 
     def __init__(self, weights_path, device="cpu", mode=3, tower=None,
-                 hunt=0, close=0):
+                 hunt=0, close=0, step=0.0):
         super().__init__(weights_path, device)
         self.tower = int(mode if tower is None else tower)
         self.hunt = int(hunt)
         self.close = int(close)
-        self.stats = {"torre": 0, "tanque": 0, "perto": 0, "acoes": 0}
+        self.step = float(step)
+        self.stats = {"torre": 0, "tanque": 0, "perto": 0, "passo": 0,
+                      "acoes": 0}
 
     @torch.no_grad()
     def act(self, obs, greedy=None):
@@ -174,6 +180,28 @@ class TowerAimAgent(Agent):
             if towers and not keep:
                 self.stats["torre"] += 1
                 return move * 9 + max(towers, key=value)
+            if self.step > 0 and not towers and not keep \
+                    and any(o != 1 for o in view.owner):
+                table = logits.view(9, 9)
+                floor = float(table[move].max()) - self.step
+                best = None
+                for m in range(9):
+                    top = float(table[m].max())
+                    if m == move or top < floor or \
+                            (best and top <= best[0]):
+                        continue
+                    alt = view.after_move(m)
+                    if alt == pos:
+                        continue
+                    aims = [a for a in range(1, 9)
+                            if float(table[m, a]) > -5000.0
+                            and view.hits(alt, a)[0]]
+                    if aims:
+                        best = (top, m, max(
+                            aims, key=lambda a: float(table[m, a])))
+                if best:
+                    self.stats["passo"] += 1
+                    return best[1] * 9 + best[2]
         if self.hunt and not cur[0] and not cur[1]:
             if cur[2] and self.hunt < 2 and view.level < 15:
                 return action

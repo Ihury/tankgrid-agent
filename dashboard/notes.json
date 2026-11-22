@@ -3,7 +3,7 @@
   "title": "TankGrid",
   "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
   "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo.",
-  "done": "agente final (rede + esquiva) definido em 22/11, 11h"
+  "done": "agente final (rede retreinada + esquiva + mira nas torres) definido em 22/11, 17h"
  },
  "pipeline": [
   {
@@ -78,13 +78,33 @@
   },
   {
    "name": "Retreino com entradas novas",
-   "state": "rodando",
-   "text": "A rede passou a receber a direção deduzida de cada tiro inimigo e os atributos da classe de cada inimigo (dano, alcance, recarga, canos). Os canais novos entram com peso zero, então o ponto de partida joga exatamente como o agente atual (4793 ações idênticas em 4793). Duas rodadas do ciclo de população (rodadas 6 e 7) a partir daí; a rede nova só entra se vencer o agente atual em 55% de 300 partidas."
+   "state": "feito",
+   "text": "A rede passou a receber a direção deduzida de cada tiro inimigo e os atributos da classe de cada inimigo. Os canais novos entram com peso zero, então o ponto de partida joga exatamente como o agente anterior. A rodada 6 do ciclo de população foi aceita: vence o agente anterior em 63,0% de 200 partidas e o professor programado em 92,5%. A rodada 7 parou em 54,3% e foi rejeitada."
+  },
+  {
+   "name": "Análise de partidas",
+   "state": "feito",
+   "text": "800 partidas instrumentadas (scripts/analyze_game.py). O jogo é uma troca de torres (cada lado captura umas 67 por partida), os primeiros 150 a 200 passos decidem, e 9% dos tiros com linha para uma torre iam para outro lugar."
+  },
+  {
+   "name": "Estilos no ciclo de população",
+   "state": "descartado",
+   "text": "Rodada 8 com ramos de recompensa por estilo: caçador (abates), largada (XP) e defensor (não morrer). Fizeram 41%, 47% e 43% contra a base; a rede destilada ficou em 49,7%. Recompensa individual por estilo piora o jogo de torres."
+  },
+  {
+   "name": "Mira nas torres e reposicionamento",
+   "state": "feito",
+   "text": "Regra por cima da rede, só com a observação: se a mira escolhida não pega uma torre que não é nossa e outra pega, troca a mira; se nenhuma pega, aceita um movimento vizinho que dê linha. Melhorou contra os 7 adversários do painel e vence a mesma rede sem a regra em 74,0%. Quatro variantes foram testadas e descartadas."
+  },
+  {
+   "name": "Escolha do agente final (estágio 10)",
+   "state": "feito",
+   "text": "Rede da rodada 6 + esquiva + regra de mira. Vence o agente final anterior em 80,0% de 200 partidas e o professor programado em 98,5%. A regra de mira nunca feriu a torre que a regra da 3ª torre manda segurar (88 partidas conferidas no motor)."
   },
   {
    "name": "Empacotamento",
    "state": "pendente",
-   "text": "O zip foi montado e testado fora do repositório, com o motor original do professor (12 vitórias em 12, repetido com a esquiva). Falta só o nome do time e o segundo integrante no equipe.json para gerar o arquivo definitivo."
+   "text": "O zip foi montado e testado fora do repositório, com o motor original do professor (12 vitórias em 12, repetido com o agente final; 0,54 ms por ação). Falta só o nome do time e o segundo integrante no equipe.json para gerar o arquivo definitivo."
   }
  ],
  "decisions": [
@@ -237,9 +257,129 @@
    "when": "22/11, 11h40",
    "finding": "Sim. O contrato diz que o agente recebe só a observação e proíbe ler o objeto do jogo, o gerador aleatório, arquivos, rede e subprocessos. Guardar as observações já recebidas e calcular coisas a partir delas não usa nada disso, e o próprio contrato prevê estado interno, zerado por reset(seed) a cada partida. A esquiva e as entradas novas usam apenas as observações.",
    "evidence": "Seção 'Proibições' do README da arena do professor. O teste de fumaça do submit.py e as 12 partidas fora do repositório rodam com a memória ligada."
+  },
+  {
+   "title": "Onde o agente perdia pontos?",
+   "when": "22/11, 14h",
+   "finding": "O jogo é uma troca de torres: cada lado captura cerca de 67 por partida e quase ninguém morre. A fatia do tempo com cada torre acompanha o dano por passo que cada time sustenta nela. Com a arma pronta, 9% dos tiros com linha para uma torre iam para outro lugar, e em 16% dos passos não havia linha, sendo que em metade deles uma casa vizinha daria. As derrotas se decidem nos primeiros 200 passos: nível 8,9 contra 13,1 do adversário.",
+   "evidence": "200 partidas contra cada um de 4 adversários, medidas depois do movimento (o tanque anda antes de atirar). Resumos em media/analise_r6_*.txt; script scripts/analyze_game.py."
+  },
+  {
+   "title": "Regra de mira: trocar sempre para a torre?",
+   "when": "22/11, 15h50",
+   "finding": "Sim. Trocar sempre para a torre foi melhor que preservar o tiro em tanque ou em forma, e dar prioridade ao tiro à queima-roupa piorou. O único complemento que ficou: se o tiro não iria em torre nem em tanque e há um tanque inimigo na linha, atira nele.",
+   "evidence": "8 combinações contra o professor programado e as 2 melhores contra 7 adversários, 200 partidas cada, mesmas sementes. Sempre a torre: 60,0% contra a rede sem regra; preservando tiro em tanque: 54,0%. media/exp_tac_teacher.json, media/exp_tac_painel.json."
+  },
+  {
+   "title": "Vale trocar também o movimento?",
+   "when": "22/11, 16h30",
+   "finding": "Vale, e foi o maior ganho da fase. Quando nenhuma mira pega torre na casa de destino, o agente aceita um movimento vizinho que dê linha, se a rede não o achar muito pior. O ganho cresce até a folga 8 e depois estabiliza. A esquiva pesa 5000 nos logits, então a troca nunca entra num tiro.",
+   "evidence": "Com reposicionamento × só mira: 70,0% de 200 partidas diretas. Contra o agente anterior: 80,0% (só mira: 63,5%). Folgas 1, 2, 4, 8, 16 e 64 contra o professor programado: saldo +806, +790, +844, +860, +856, +859."
+  },
+  {
+   "title": "Estilos mais agressivos ou defensivos ajudam?",
+   "when": "22/11, 17h",
+   "finding": "Não nos formatos testados. Por treino (ramos caçador, largada e defensor) a rede piorou. Por regra, três variantes empataram ou perderam: caçar tanques quando as torres estão dominadas (empate exato em 800 partidas diretas), andar até uma posição de tiro (50,7% em 400) e soltar a 3ª torre quando o adversário a disputa (dentro do ruído). Diferenças de até 8 pontos percentuais em 200 partidas apareceram e sumiram com mais partidas.",
+   "evidence": "runs/evo/log.jsonl (rodada 8); media/exp_h2h_hunt2.json, media/exp_h2h_final.json, media/exp_seek.json, media/exp_hunt2.json, media/exp_hold_release.txt."
   }
  ],
  "results": [
+  {
+   "match": "Agente final (estágio 10) × aleatório",
+   "n": 200,
+   "win": "100,0%",
+   "margin": "+1603"
+  },
+  {
+   "match": "Agente final (estágio 10) × heurístico de referência",
+   "n": 200,
+   "win": "100,0%",
+   "margin": "+1261"
+  },
+  {
+   "match": "Agente final (estágio 10) × bot hunter",
+   "n": 200,
+   "win": "100,0%",
+   "margin": "+1203"
+  },
+  {
+   "match": "Agente final (estágio 10) × bot deathball",
+   "n": 200,
+   "win": "99,0%",
+   "margin": "+953"
+  },
+  {
+   "match": "Agente final (estágio 10) × bot turtle",
+   "n": 200,
+   "win": "99,5%",
+   "margin": "+936"
+  },
+  {
+   "match": "Agente final (estágio 10) × bot rush",
+   "n": 200,
+   "win": "97,5%",
+   "margin": "+871"
+  },
+  {
+   "match": "Agente final (estágio 10) × professor programado",
+   "n": 200,
+   "win": "98,5%",
+   "margin": "+839"
+  },
+  {
+   "match": "Agente final (estágio 10) × bot brawler",
+   "n": 200,
+   "win": "97,5%",
+   "margin": "+836"
+  },
+  {
+   "match": "Agente final (estágio 10) × melhor rede do PPO, amostrando",
+   "n": 200,
+   "win": "96,5%",
+   "margin": "+873"
+  },
+  {
+   "match": "Agente final (estágio 10) × melhor rede do PPO, modo guloso",
+   "n": 200,
+   "win": "94,0%",
+   "margin": "+680"
+  },
+  {
+   "match": "Agente final (estágio 10) × rede destilada 1 (estágio 07)",
+   "n": 200,
+   "win": "89,0%",
+   "margin": "+506"
+  },
+  {
+   "match": "Agente final (estágio 10) × agente final anterior (estágio 09)",
+   "n": 200,
+   "win": "80,0%",
+   "margin": "+328"
+  },
+  {
+   "match": "Agente final (estágio 10) × a mesma rede, sem a regra de mira",
+   "n": 200,
+   "win": "74,0%",
+   "margin": "+263"
+  },
+  {
+   "match": "Com reposicionamento × só mira (confronto direto)",
+   "n": 200,
+   "win": "70,0%",
+   "margin": "+242"
+  },
+  {
+   "match": "Caça com torres dominadas × agente final (descartada)",
+   "n": 800,
+   "win": "49,4%",
+   "margin": "+0"
+  },
+  {
+   "match": "Andar até posição de tiro × agente final (descartada)",
+   "n": 400,
+   "win": "50,7%",
+   "margin": "+23"
+  },
   {
    "match": "Agente final × time FogueteiroSocialistas (zip de teste)",
    "n": 200,
@@ -501,13 +641,23 @@
  ],
  "videos": [
   {
+   "file": "estagio10_vs_programado.mp4",
+   "title": "Agente final × professor programado",
+   "caption": "1654 a 574. Os tanques quase não desperdiçam tiro com torre na linha e dão um passo de lado para abrir a linha."
+  },
+  {
+   "file": "estagio10_vs_estagio09.mp4",
+   "title": "Agente final × agente anterior",
+   "caption": "1446 a 679. Vitória acima da média: o placar médio desse confronto é 1258 a 930."
+  },
+  {
    "file": "final_vs_heuristico.mp4",
-   "title": "Agente final × heurístico de referência",
+   "title": "Rede do estágio 08 × heurístico",
    "caption": "1688 a 90, vitória por torres no passo 738. Média em 200 partidas: 100% de vitórias, saldo +1301."
   },
   {
    "file": "final_vs_professor.mp4",
-   "title": "Agente final × professor programado",
+   "title": "Rede do estágio 08 × professor programado",
    "caption": "1365 a 785 em 800 passos. Partida típica: a média em 200 partidas é 88,5% de vitórias e saldo +598."
   },
   {
@@ -547,19 +697,19 @@
  ],
  "headline": [
   {
-   "k": "Vitórias contra os 3 times com zip público",
-   "v": "100%",
-   "s": "agente final · 200 partidas contra cada"
+   "k": "Vitórias contra o professor programado",
+   "v": "98,5%",
+   "s": "agente final · 200 partidas · era 92,5%"
   },
   {
-   "k": "Vitórias contra o professor programado",
-   "v": "92,5%",
-   "s": "agente final · 200 partidas"
+   "k": "Vitórias contra o agente final anterior",
+   "v": "80,0%",
+   "s": "estágio 10 × estágio 09 · 200 partidas"
   },
   {
    "k": "Saldo médio contra o heurístico",
-   "v": "+1.273",
-   "s": "agente final · 200 partidas"
+   "v": "+1.261",
+   "s": "agente final · 200 partidas · 100% de vitórias"
   }
  ]
 }

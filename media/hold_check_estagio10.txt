@@ -1,0 +1,3 @@
+stages/10_final_mira.pt x heuristic, 40 partidas: 15473 passos segurando a 3ª torre, 73386 decisões | tiros nossos na torre segurada depois de 16 passos de regra ligada: 0 | tiros que já estavam no ar: 19
+stages/10_final_mira.pt x random, 24 partidas: 15629 passos segurando a 3ª torre, 57600 decisões | tiros nossos na torre segurada depois de 16 passos de regra ligada: 0 | tiros que já estavam no ar: 0
+stages/10_final_mira.pt x script:turtle, 24 partidas: 1224 passos segurando a 3ª torre, 57467 decisões | tiros nossos na torre segurada depois de 16 passos de regra ligada: 0 | tiros que já estavam no ar: 5

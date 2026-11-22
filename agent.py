@@ -646,6 +646,109 @@ def augment(obs: np.ndarray, tracker: BulletTracker) -> np.ndarray:
     return out
 
 
+# --------------------------------------------------------------------- #
+# Regra de mira: a rede escolhe movimento + mira; se, da casa de destino,
+# a mira escolhida não acerta uma torre que não é nossa e outra acertaria,
+# troca só a mira (a pontuação vem das torres, e quem dá o último tiro
+# fica com ela). Tudo sai da observação: posição, classe, alcance, dono das
+# torres (escalares) e o que está na janela.
+# (rotação em passos de 45°, deslocamento lateral) de cada cano, por classe.
+# --------------------------------------------------------------------- #
+BARRELS = (
+    ((0, 0),), ((0, -1), (0, 1)), ((0, 0),), ((0, 0),), ((0, 0), (4, 0)),
+    ((0, 0), (1, 0), (-1, 0)), ((0, 0), (2, 0), (4, 0), (6, 0)),
+    ((0, -1), (0, 1), (4, -1), (4, 1)), ((0, 0),), ((0, 0),), ((0, 0),),
+    ((0, -1), (0, 1)), ((0, 0), (3, 0), (5, 0)), ())
+RANGE_BONUS = (0, 0, 6, 0, 0, 0, 0, 0, 12, 6, 0, 0, 0, 0)
+PIERCE_CLASS = 10               # o tiro do Destruidor atravessa formas
+
+
+def _aim_tables():
+    walls = np.zeros((MAP_H, MAP_W), dtype=bool)
+    for x0, y0, x1, y1 in LEFT_WALLS:
+        walls[y0:y1 + 1, x0:x1 + 1] = True
+        walls[y0:y1 + 1, MAP_W - 1 - x1:MAP_W - x0] = True
+    tower_at = np.full((MAP_H, MAP_W), -1, np.int64)
+    for k, (cx, cy) in enumerate(TOWER_CORNERS):
+        tower_at[cy:cy + 2, cx:cx + 2] = k
+    return walls, tower_at
+
+
+AIM_WALLS, AIM_TOWER_AT = _aim_tables()
+
+
+class AimView:
+    """Lê uma observação e responde o que cada mira acerta."""
+
+    def __init__(self, obs: np.ndarray):
+        sc = obs[N_SPATIAL:N_CHANNELS, 0, 0]
+        self.obs = obs
+        self.cls = int(np.clip(round(float(sc[5]) * 14) - 1, 0, 13))
+        self.level = int(round(float(sc[1]) * 15))
+        self.x = int(round(float(sc[8]) * (MAP_W - 1)))
+        self.y = int(round(float(sc[9]) * (MAP_H - 1)))
+        self.owner = [int(round(float(v))) for v in sc[10:13]]
+        self.reach = 8 + 2 * int(round(float(sc[24]) * 5)) \
+            + RANGE_BONUS[self.cls]
+
+    def window(self, channel: int, x: int, y: int) -> float:
+        wx, wy = x - self.x + VIEW_SIZE // 2, y - self.y + VIEW_SIZE // 2
+        if 0 <= wx < VIEW_SIZE and 0 <= wy < VIEW_SIZE:
+            return float(self.obs[channel, wy, wx])
+        return 0.0
+
+    def free(self, x: int, y: int) -> bool:
+        if not (0 <= x < MAP_W and 0 <= y < MAP_H) or AIM_WALLS[y, x] \
+                or AIM_TOWER_AT[y, x] >= 0:
+            return False
+        return not any(self.window(c, x, y) > 0 for c in (1, 2, 3, 4))
+
+    def after_move(self, move: int):
+        """Casa de onde o tiro sai (o tanque anda antes de atirar)."""
+        x, y = self.x, self.y
+        if move:
+            dx, dy = DIRS[move]
+            for _ in range(2 if self.cls == FAST_CLASS else 1):
+                if not self.free(x + dx, y + dy):
+                    break
+                x, y = x + dx, y + dy
+        return x, y
+
+    def hits(self, pos, aim: int):
+        """(torre que não é nossa, distância do tanque inimigo ou 0, forma)
+        que essa mira acerta a partir de `pos`."""
+        tower, tank, shape = False, 0, False
+        for r, lateral in BARRELS[self.cls]:
+            d = (aim - 1 + r) % 8 + 1
+            dx, dy = DIRS[d]
+            x, y = pos
+            if lateral:
+                px, py = DIRS[(d + 1) % 8 + 1]
+                lx, ly = x + lateral * px, y + lateral * py
+                if 0 <= lx < MAP_W and 0 <= ly < MAP_H \
+                        and not AIM_WALLS[ly, lx] and AIM_TOWER_AT[ly, lx] < 0:
+                    x, y = lx, ly
+            for k in range(1, self.reach + 1):
+                x, y = x + dx, y + dy
+                if not (0 <= x < MAP_W and 0 <= y < MAP_H) or AIM_WALLS[y, x]:
+                    break
+                j = AIM_TOWER_AT[y, x]
+                if j >= 0:
+                    if self.owner[j] != 1:
+                        tower = True
+                        break
+                    continue            # o tiro atravessa a nossa torre
+                if self.window(1, x, y) > 0 or self.window(2, x, y) > 0:
+                    shape = True
+                    if self.cls != PIERCE_CLASS:
+                        break
+                    continue
+                if self.window(4, x, y) > 0:
+                    tank = k if not tank else min(tank, k)
+                    break
+        return tower, tank, shape
+
+
 class Agent:
     """Carrega `policy.pt` e joga uma partida."""
 
@@ -680,6 +783,15 @@ class Agent:
         # Esquiva: peso (em logits) de cada tiro inimigo que cruza a casa
         # de destino do movimento. 0 desliga.
         self.dodge = float(play.get("dodge", 0.0))
+        # Regra de mira (só no modo argmax). `aim_tower`: troca a mira para
+        # acertar uma torre que não é nossa. `aim_hunt`: se o tiro não iria
+        # em torre nem em tanque e há tanque inimigo na linha, atira nele.
+        # `aim_step`: sem linha para torre na casa de destino, aceita outro
+        # movimento cujo melhor logit fique a até `aim_step` do escolhido e
+        # que dê linha.
+        self.aim_tower = int(play.get("aim_tower", 0))
+        self.aim_hunt = int(play.get("aim_hunt", 0))
+        self.aim_step = float(play.get("aim_step", 0.0))
         self.tracker = BulletTracker()
         self._generator = torch.Generator(device="cpu")
         self._generator.manual_seed(0)
@@ -699,6 +811,52 @@ class Agent:
         self.tracker.reset()
         if seed is not None:
             self._generator.manual_seed(int(seed) % (2 ** 31))
+
+    def _aim(self, obs: np.ndarray, logits: torch.Tensor, action: int) -> int:
+        """Troca a mira (e, com `aim_step`, o movimento) da ação escolhida.
+        Nunca escolhe uma ação proibida pela regra da 3ª torre (−1e4)."""
+        move, shoot = divmod(action, 9)
+        view = AimView(obs)
+        if not BARRELS[view.cls]:
+            return action
+        table = logits.view(9, 9)
+        pos = view.after_move(move)
+        cur = view.hits(pos, shoot) if shoot else (False, 0, False)
+        if cur[0]:
+            return action
+        opts = {aim: view.hits(pos, aim) for aim in range(1, 9)
+                if float(table[move, aim]) > -9000.0}
+        if self.aim_tower:
+            towers = [a for a, h in opts.items() if h[0]]
+            if towers:
+                return move * 9 + max(towers,
+                                      key=lambda a: float(table[move, a]))
+            if self.aim_step > 0 and any(o != 1 for o in view.owner):
+                floor = float(table[move].max()) - self.aim_step
+                best = None
+                for m in range(9):
+                    top = float(table[m].max())
+                    if m == move or top < floor or (best and top <= best[0]):
+                        continue
+                    alt = view.after_move(m)
+                    if alt == pos:
+                        continue
+                    aims = [a for a in range(1, 9)
+                            if float(table[m, a]) > -9000.0
+                            and view.hits(alt, a)[0]]
+                    if aims:
+                        best = (top, m, max(
+                            aims, key=lambda a: float(table[m, a])))
+                if best:
+                    return best[1] * 9 + best[2]
+        if self.aim_hunt and not cur[1]:
+            if cur[2] and view.level < 15:
+                return action           # ainda vale juntar XP nas formas
+            tanks = [a for a, h in opts.items() if h[1]]
+            if tanks:
+                return move * 9 + min(tanks, key=lambda a: (
+                    opts[a][1], -float(table[move, a])))
+        return action
 
     def _dodge_cost(self, obs: np.ndarray):
         """Penalidade `(81,)` das ações cujo movimento entra num tiro."""
@@ -745,7 +903,13 @@ class Agent:
             obs = np.asarray(obs, dtype=np.float32)
             logits = self.scores(obs)
             if self.temperature <= 1e-6:
-                return int(logits.argmax(dim=-1).item())
+                action = int(logits.argmax(dim=-1).item())
+                if self.aim_tower or self.aim_hunt:
+                    try:
+                        action = self._aim(obs, logits, action)
+                    except Exception:
+                        pass
+                return min(N_ACTIONS - 1, max(0, int(action)))
             probs = torch.softmax(logits / self.temperature, dim=-1)
             action = torch.multinomial(probs, num_samples=1,
                                        generator=self._generator)

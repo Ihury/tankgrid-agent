@@ -1,0 +1,50 @@
+[
+ {
+  "a": "tac1001:checkpoints/variants/aug_r6.pt",
+  "b": "script:teacher",
+  "n": 200,
+  "win": 0.965,
+  "draw": 0.0,
+  "margin": 806.28,
+  "worst": -430,
+  "score_a": 1507.84,
+  "score_b": 701.56,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 1.79,
+  "deaths": 1.635,
+  "ms": 2.8644120642685125
+ },
+ {
+  "a": "tac1002:checkpoints/variants/aug_r6.pt",
+  "b": "script:teacher",
+  "n": 200,
+  "win": 0.96,
+  "draw": 0.0,
+  "margin": 789.875,
+  "worst": -424,
+  "score_a": 1501.395,
+  "score_b": 711.52,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 1.925,
+  "deaths": 1.97,
+  "ms": 2.8031354771444796
+ },
+ {
+  "a": "tac1004:checkpoints/variants/aug_r6.pt",
+  "b": "script:teacher",
+  "n": 200,
+  "win": 0.98,
+  "draw": 0.0,
+  "margin": 843.805,
+  "worst": -320,
+  "score_a": 1529.13,
+  "score_b": 685.325,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 1.755,
+  "deaths": 1.875,
+  "ms": 2.780549306638534
+ }
+]

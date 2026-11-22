@@ -1,0 +1,3 @@
+cfg:aim_tower=1,aim_hunt=1,hold_release=150:checkpoints/variants/aug_r6.pt x script:teacher: V 97.5% E 0.0% | saldo +769 (pior -536) | placar 1495 a 726 | passos 800 | torres 0% | K/M 1.8/1.8 | 1.77 ms/ação | n 200
+cfg:aim_tower=1,aim_hunt=1,hold_release=300:checkpoints/variants/aug_r6.pt x script:teacher: V 97.5% E 0.0% | saldo +769 (pior -536) | placar 1495 a 727 | passos 800 | torres 0% | K/M 1.8/1.8 | 1.95 ms/ação | n 200
+cfg:aim_tower=1,aim_hunt=1,hold_release=800:checkpoints/variants/aug_r6.pt x script:teacher: V 97.5% E 0.0% | saldo +769 (pior -536) | placar 1495 a 727 | passos 800 | torres 0% | K/M 1.8/1.8 | 1.85 ms/ação | n 200

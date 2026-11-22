@@ -1,0 +1,18 @@
+[
+ {
+  "a": "cfg:aim_tower=1,aim_hunt=2,aim_step=8:checkpoints/variants/aug_r6.pt",
+  "b": "cfg:aim_tower=1,aim_hunt=1,aim_step=8:checkpoints/variants/aug_r6.pt",
+  "n": 800,
+  "win": 0.49375,
+  "draw": 0.00125,
+  "margin": 0.04,
+  "worst": -1175,
+  "score_a": 1105.465,
+  "score_b": 1105.425,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 3.44,
+  "deaths": 3.41375,
+  "ms": 1.9050418078670273
+ }
+]

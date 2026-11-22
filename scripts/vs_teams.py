@@ -33,6 +33,19 @@ def make(spec, seed):
         weights = spec[4:] or "checkpoints/policy.pt"
         bot = PolicyBot(Agent(str(ROOT / weights), device="cpu"),
                         view_size=15)
+    elif spec.startswith("cfg:"):
+        # cfg:<opção=valor,...>:<pesos> — o nosso agente com opções de jogo
+        # trocadas (aim_tower, aim_hunt, aim_step).
+        from agent import Agent
+        _, opts, weights = spec.split(":", 2)
+        agent = Agent(str(ROOT / (weights or "checkpoints/policy.pt")),
+                      device="cpu")
+        for item in opts.split(","):
+            key, value = item.split("=")
+            if not hasattr(agent, key):
+                raise ValueError(key)
+            setattr(agent, key, type(getattr(agent, key))(float(value)))
+        bot = PolicyBot(agent, view_size=15)
     elif spec.startswith("aim") or spec.startswith("tac"):
         # aim<modo>:<pesos> ou tac<t><h><c>:<pesos> — regras de mira
         # (lab.tower_aim): t = torre, h = caçar tanques, c = tiro à
@@ -42,8 +55,10 @@ def make(spec, seed):
         if head.startswith("aim"):
             kw = {"tower": int(head[3:] or 3)}
         else:
+            # 4º dígito opcional: folga (em logits) para trocar o movimento
             kw = {"tower": int(head[3]), "hunt": int(head[4]),
-                  "close": int(head[5])}
+                  "close": int(head[5]),
+                  "step": float(head[6:] or 0)}
         bot = PolicyBot(TowerAimAgent(
             str(ROOT / (weights or "checkpoints/policy.pt")), device="cpu",
             **kw), view_size=15)
