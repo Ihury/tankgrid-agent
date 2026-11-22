@@ -1,7 +1,8 @@
 # Relatório — agente TankGrid
 
-Estado em 22/11/2026, 04h30. **A rede final está escolhida e validada no
-contrato do torneio.** Para gerar o `gbc063_submission.zip` definitivo
+Estado em 22/11/2026, 11h. **O agente final está escolhido e validado no
+contrato do torneio**: a rede destilada mais uma esquiva de tiros que usa
+memória de um passo. Para gerar o `gbc063_submission.zip` definitivo
 falta só completar o `equipe.json` (nome do time e segundo integrante).
 
 O painel com gráficos, vídeos e todas as decisões está em
@@ -16,8 +17,34 @@ encerra a partida. O desempate do torneio é o saldo de placar.
 ## Resultado
 
 Agente final: `checkpoints/policy.pt` (cópia em
-`stages/08_destilado_2.pt`). Uma rede de 2,9 M de parâmetros, 11,8 MB,
-0,35 ms por ação em CPU, jogando sempre a ação mais provável.
+`stages/09_final_esquiva.pt`). Uma rede de 2,9 M de parâmetros, 11,8 MB,
+jogando sempre a ação mais provável, mais a esquiva de tiros descrita
+abaixo. 0,35 ms por ação em CPU (pior caso medido: 0,9 ms).
+
+### Agente final (rede + esquiva) contra a rede sozinha
+
+Mesmas sementes para as duas versões, 200 partidas por adversário, pelo
+adaptador oficial do torneio ([`media/dodge_panel.json`](media/dodge_panel.json),
+[`media/dodge_h2h.json`](media/dodge_h2h.json),
+[`media/dodge_panel_fortes.json`](media/dodge_panel_fortes.json) e
+[`media/dodge_panel_rede_sozinha.txt`](media/dodge_panel_rede_sozinha.txt)):
+
+| Adversário | Rede sozinha | Com esquiva |
+| --- | --- | --- |
+| professor programado | 91,0%, +613 | 92,5%, +670 |
+| heurístico de referência | 100%, +1248 | 100%, +1273 |
+| melhor rede só de PPO, amostrando | 82,0%, +499 | 88,0%, +630 |
+| bot brawler | 83,5%, +483 | 89,0%, +598 |
+| bot deathball | 97,0%, +829 | 98,5%, +886 |
+| melhor rede só de PPO, modo guloso | 68,5%, +327 | 77,0%, +346 |
+| rede destilada 1 (candidata anterior) | 53,5%, +18 | 69,5%, +217 |
+
+No confronto direto, a versão com esquiva vence a rede sozinha em 55,8% de
+400 partidas (saldo +56).
+
+### Rede sozinha contra o painel de 14 adversários
+
+Medida de 22/11, 04h, na arena rápida, antes da esquiva.
 
 Todas as partidas são metade de cada lado do mapa. "Saldo" é a média de
 (nossos pontos − pontos deles). 200 partidas por linha, salvo indicação.
@@ -43,16 +70,35 @@ Dados brutos: [`media/final_pick.json`](media/final_pick.json). Vídeos:
 
 O zip foi montado com o `submit.py` e jogado **fora do repositório**, só
 com o conteúdo dele e o motor original do professor: 12 vitórias em 12
-(heurístico, aleatório e parado, dos dois lados).
+(heurístico, aleatório e parado, dos dois lados). Repetido em 22/11, 11h,
+já com a esquiva.
 
-O que **não** foi medido: qualquer partida contra agentes de outros times,
-e o tempo por ação na máquina do torneio.
+### Contra agentes de outros times
+
+Em 22/11 três times tinham o `gbc063_submission.zip` público. Os três são
+o agente-modelo do professor (média dos canais + uma camada linear, 3,4 mil
+parâmetros) com pouco treino; os `equipe.json` dizem que são submissões de
+teste. Joguei pelo adaptador oficial, 200 partidas contra cada um
+([`scripts/vs_teams.py`](scripts/vs_teams.py), dados em
+[`media/vs_teams_final.json`](media/vs_teams_final.json)):
+
+| Time (repositório) | Vitórias | Placar médio | Pior saldo | Eles × heurístico | Eles × aleatório |
+| --- | --- | --- | --- | --- | --- |
+| FogueteiroSocialistas (viniciussilva010) | 100% | 1582 a 1 | +1082 | 0% | 61% |
+| Teste (giovanaalmeida19) | 100% | 1583 a 1 | +1176 | 0% | 51% |
+| chimaera (FlorenceFrankllin) | 100% | 1586 a 1 | +1026 | 0% | 57% |
+
+Esses números valem para as versões de teste. Não dizem nada sobre o que
+esses times vão entregar no dia.
+
+O que **não** foi medido: agentes finais de outros times e o tempo por
+ação na máquina do torneio.
 
 ## O que o agente faz dentro da partida
 
 Medido com [`scripts/skills.py`](scripts/skills.py), que instrumenta o
 motor sem alterá-lo. 64 partidas por adversário, médias por partida do
-time inteiro. "Linha livre" são os tiros que em algum passo estavam com
+time inteiro. A tabela é da rede sozinha, antes da esquiva. "Linha livre" são os tiros que em algum passo estavam com
 caminho desimpedido até um tanque inimigo dentro do alcance; a coluna diz
 quantos deles acertaram (o resto o alvo evitou).
 
@@ -79,6 +125,71 @@ quantos deles acertaram (o resto o alvo evitou).
 
 O mapa do torneio é um só: muros, torres e bases são fixos. O que muda
 com a semente são as formas, os invasores e as classes sorteadas.
+
+### Por que ele perdia o duelo para o professor programado
+
+[`scripts/diagnose.py`](scripts/diagnose.py) separa o dano sofrido por
+origem, em 64 partidas contra o professor programado (dano por partida):
+
+| Origem do dano | Nós | Eles |
+| --- | --- | --- |
+| Tiro disparado no mesmo passo (não dá para ver antes) | 133 | 114 |
+| Tiro que já estava no ar e tinha casa livre para sair | 120 | 11 |
+| Tiro de torre | 45 | 24 |
+| Invasor, base inimiga, contato | 20 | 35 |
+
+A diferença está quase toda em uma linha: tiros que já estavam no ar. A
+causa é a observação, não o treino. Ela marca a casa de cada tiro, mas não
+a direção. O professor programado lê a direção no estado do jogo; a rede
+não tem como saber para que lado o tiro vai olhando um quadro só.
+
+Na mira não há diferença relevante. Com a arma pronta e algum cano com
+linha livre até um tanque inimigo, as duas partes usam uma dessas miras em
+proporção parecida, classe por classe (Quádruplo 60% × 63%, Duplo-flanco
+47% × 49%, Tri-Ângulo 39% × 38%, Triplo 65% × 65%). A exceção é o
+Artilheiro (23% × 37%). O dano menor das classes de tiro lateral é da
+classe, não do agente.
+
+### A correção: esquiva com memória de um passo
+
+O mesmo `Agent` atende os 3 tanques do time e cada observação traz a
+posição absoluta do tanque. Com isso o agente guarda um mapa dos tiros
+inimigos vistos no passo anterior (`BulletTracker` em
+[`agent.py`](agent.py)). Um tiro anda 2 casas por passo em linha reta: se
+há um tiro em `c` agora e havia um em `c - 2d` no passo anterior, ou há um
+tanque ou torre inimiga em `c - 2d`, a direção é `d`. O agente então
+desconta das ações os movimentos que terminam numa casa que um tiro vai
+cruzar no próximo passo, e a rede escolhe a melhor entre as que sobram.
+Usa só as observações recebidas, nada do estado do jogo.
+
+| Contra o professor programado, 64 partidas | Rede sozinha | Com esquiva |
+| --- | --- | --- |
+| Dano de tiros no ar que dava para evitar | 120 | 10 |
+| Dano total sofrido | 318 | 203 |
+| Mortes por partida | 5,2 | 1,5 |
+| Tiros deles com linha livre que acertam | 54% | 33% |
+
+[`scripts/tracker_check.py`](scripts/tracker_check.py) compara o
+rastreador com o estado verdadeiro: ele marca 98,6% das casas realmente
+perigosas ao alcance do tanque, e 18% do que marca é alarme falso.
+
+O que a esquiva não resolve: o tiro disparado no mesmo passo, a até 2
+casas, que continua sendo a maior fonte de dano (137 por partida).
+
+### Ele reage à classe do inimigo?
+
+[`scripts/class_sensitivity.py`](scripts/class_sensitivity.py) pega 7175
+observações reais com inimigo na janela e troca só a classe do inimigo. A
+ação escolhida muda em 46% delas. A reação é de um tipo só: quanto maior o
+número da classe, mais ele recua (aproxima em 33% dos casos contra um
+Duplo e em 23% contra um Tri-Ângulo). Ele trata a classe como "inimigo
+mais evoluído", não como tática por classe: um Atirador, que alcança 14
+casas, recebe o mesmo tratamento de um Duplo. A observação entrega a
+classe como um número só, o que dificulta aprender mais que isso.
+
+O espaço para tática por classe é pequeno neste jogo: a janela mostra 7
+casas para cada lado e a classe de menor alcance atira a 8, então todo
+inimigo visível já alcança o tanque.
 
 ## Como a rede foi treinada
 
@@ -119,6 +230,10 @@ de tiro além da janela.
 5. **Destilar o conjunto.** Como professor e aluno enxergam a mesma
    observação, o alvo é aprendível: a rede destilada empata com o conjunto
    (50,5%) pelo custo de uma rede, e vence a melhor rede do PPO em 69%.
+6. **Esquiva com memória de um passo.** A observação não dá a direção dos
+   tiros; comparando dois passos seguidos o agente a deduz e sai da
+   frente. O dano de tiros evitáveis caiu de 120 para 10 por partida e o
+   agente vence a rede sozinha em 55,8% de 400 partidas.
 
 ## O que não funcionou
 
@@ -146,7 +261,7 @@ adversários fracos que a rede atual não contorna.
 - `runs/<treino>/metrics.jsonl`: uma linha por iteração de cada treino;
   `runs/<treino>/gauntlet.jsonl`: bateria fixa por snapshot.
 - `runs/evo/log.jsonl`: cada rodada do ciclo de população.
-- `stages/`: 8 checkpoints, da imitação inicial à rede final. Qualquer um
+- `stages/`: 9 checkpoints, da imitação inicial ao agente final. Qualquer um
   joga com `python -m lab.replay --blue ckpt:stages/<arquivo>.pt`.
 - `media/`: vídeos, escada de Elo (`ladder.json`), comparação final.
 - `dashboard/notes.json`: decisões com data, achado e evidência.
@@ -180,6 +295,15 @@ python -m lab.evolve --base runs/dist1/snapshots/iter_0012.pt --rounds 7 --first
 # comparação final e medidas
 python scripts/final_pick.py
 python -m lab.fastarena 200 ckpt:checkpoints/policy.pt heuristic
+# (a arena rápida joga só a rede, sem a esquiva; o agente completo joga
+#  em scripts/vs_teams.py, pelo adaptador oficial)
+python scripts/vs_teams.py 200 nos script:teacher nos heuristic
+
+# diagnóstico do duelo, rastreador de tiros e outros times
+python scripts/diagnose.py script:teacher 64
+python scripts/tracker_check.py script:teacher 6
+python scripts/class_sensitivity.py script:teacher 12
+python scripts/vs_teams.py 200 nos <pasta com agent.py e policy.pt>
 ```
 
 ## Pendências que dependem do time

@@ -3,7 +3,7 @@
   "title": "TankGrid",
   "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
   "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo.",
-  "done": "rede final escolhida em 22/11, 04h10"
+  "done": "agente final (rede + esquiva) definido em 22/11, 11h"
  },
  "pipeline": [
   {
@@ -72,9 +72,14 @@
    "text": "A rede destilada da rodada 2 venceu a destilada 1 em 52,4% de 800 partidas novas e ficou igual ou melhor contra 14 adversários. É o agente final (checkpoints/policy.pt)."
   },
   {
+   "name": "Esquiva de tiros",
+   "state": "feito",
+   "text": "A observação não informa a direção dos tiros. O agente guarda os tiros vistos no passo anterior, deduz a direção de cada um e evita as casas que eles vão cruzar. Vence a rede sozinha em 55,8% de 400 partidas e melhora o saldo contra os cinco adversários do painel."
+  },
+  {
    "name": "Empacotamento",
    "state": "pendente",
-   "text": "O zip foi montado e testado fora do repositório, com o motor original do professor (12 vitórias em 12). Falta só o nome do time e o segundo integrante no equipe.json para gerar o arquivo definitivo."
+   "text": "O zip foi montado e testado fora do repositório, com o motor original do professor (12 vitórias em 12, repetido com a esquiva). Falta só o nome do time e o segundo integrante no equipe.json para gerar o arquivo definitivo."
   }
  ],
  "decisions": [
@@ -197,9 +202,93 @@
    "when": "22/11, 10h08",
    "finding": "Instrumentei o motor para contar tiros, acertos, esquivas e o desempenho por classe. O agente vence pelo objetivo e pela evolução, não só pela mira: farma formas duas vezes mais que o heurístico e chega ao nível máximo, joga bem com as 8 classes de nível 10 que o sorteio entrega e desvia melhor que o heurístico. Contra o professor programado ele perde o duelo de tiros e mesmo assim vence 84% das partidas, pelas torres. Classes e atributos não são escolha do agente: no torneio o jogo sorteia.",
    "evidence": "64 partidas por adversário. Heurístico: nós 240 de dano e 9,6 abates contra 109 e 0,2; dos tiros com linha livre até um tanque, 70% dos nossos acertam e 45% dos deles. Professor programado: 134 de dano e 2,4 abates contra 253 e 5,2, com 84% de vitórias. Melhor rede só de PPO: 271 de dano e 9,3 abates contra 209 e 4,0. Dados em media/skills_*.json, script scripts/skills.py."
+  },
+  {
+   "title": "Primeiras partidas contra outros times",
+   "when": "22/11, 10h20",
+   "finding": "Três times publicaram o zip de submissão. Os três são o agente-modelo do professor (média dos canais e uma camada linear) com pouco treino, marcados como teste pelos próprios times. O nosso agente vence todas as partidas com o placar quase no máximo. Não diz nada sobre o que esses times vão entregar no dia.",
+   "evidence": "200 partidas contra cada, pelo adaptador oficial: 100% de vitórias, placar médio de 1582 a 1, 1583 a 1 e 1586 a 1; pior saldo +1026. Os três perdem todas para o heurístico e vencem o aleatório em 51% a 61%. Dados em media/vs_teams_final.json."
+  },
+  {
+   "title": "Por que o agente perdia o duelo: tiros sem direção",
+   "when": "22/11, 10h30",
+   "finding": "Separei o dano sofrido por origem. A diferença para o professor programado está quase toda nos tiros que já estavam no ar e tinham casa livre para sair. A causa é a observação: ela marca a casa do tiro, mas não para onde ele vai. Na mira não há diferença, classe por classe, então o dano menor das classes de tiro lateral é da classe e não do agente.",
+   "evidence": "64 partidas contra o professor programado, dano por partida: tiros no ar evitáveis 120 (nós) contra 11 (eles); tiros disparados no mesmo passo 133 contra 114. Uso de mira com linha livre: Quádruplo 60% contra 63%, Duplo-flanco 47% contra 49%, Tri-Ângulo 39% contra 38%. Script scripts/diagnose.py."
+  },
+  {
+   "title": "Esquiva com memória de um passo",
+   "when": "22/11, 11h",
+   "finding": "O mesmo agente atende os 3 tanques e cada observação traz a posição absoluta, então ele guarda um mapa dos tiros inimigos do passo anterior. Um tiro anda 2 casas por passo em linha reta, o que basta para deduzir a direção. Os movimentos que terminam numa casa que um tiro vai cruzar são descontados e a rede escolhe o melhor entre os que sobram. Usa só observações. Adotada no agente final.",
+   "evidence": "Contra o professor programado: dano de tiros evitáveis 120 → 10, dano total sofrido 318 → 203, mortes 5,2 → 1,5 por partida. Mesmas sementes, 200 partidas: professor 91,0%/+613 → 92,5%/+670; heurístico +1248 → +1273; brawler 83,5%/+483 → 89,0%/+598; deathball 97,0%/+829 → 98,5%/+886. Confronto direto com a rede sozinha: 55,8% de 400. O rastreador marca 98,6% das casas realmente perigosas; 18% do que marca é alarme falso. Contra as redes mais fortes: melhor rede só de PPO 68,5% → 77,0%; rede destilada 1 53,5% → 69,5%."
+  },
+  {
+   "title": "O agente reage à classe do inimigo?",
+   "when": "22/11, 10h40",
+   "finding": "Troquei só a classe do inimigo em observações reais. A ação muda em quase metade delas, mas sempre do mesmo jeito: quanto mais evoluída a classe, mais ele recua. Não há tática por classe. O espaço para isso é pequeno: a janela mostra 7 casas e a classe de menor alcance atira a 8, então todo inimigo visível já alcança o tanque.",
+   "evidence": "7175 observações com inimigo na janela: a ação depende da classe em 46%. Aproxima em 33% dos casos contra um Duplo e em 23% contra um Tri-Ângulo; recua em 28% e 38%. Script scripts/class_sensitivity.py."
   }
  ],
  "results": [
+  {
+   "match": "Agente final × time FogueteiroSocialistas (zip de teste)",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1580"
+  },
+  {
+   "match": "Agente final × time Teste (zip de teste)",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1581"
+  },
+  {
+   "match": "Agente final × time chimaera (zip de teste)",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1585"
+  },
+  {
+   "match": "Agente final × rede sozinha (sem esquiva)",
+   "n": 400,
+   "win": "55,8%",
+   "margin": "+56"
+  },
+  {
+   "match": "Agente final × professor programado",
+   "n": 200,
+   "win": "92,5%",
+   "margin": "+670"
+  },
+  {
+   "match": "Agente final × heurístico",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1273"
+  },
+  {
+   "match": "Agente final × bot brawler",
+   "n": 200,
+   "win": "89,0%",
+   "margin": "+598"
+  },
+  {
+   "match": "Agente final × bot deathball",
+   "n": 200,
+   "win": "98,5%",
+   "margin": "+886"
+  },
+  {
+   "match": "Agente final × melhor rede só de PPO (modo guloso)",
+   "n": 200,
+   "win": "77,0%",
+   "margin": "+346"
+  },
+  {
+   "match": "Agente final × rede destilada 1 (candidata anterior)",
+   "n": 200,
+   "win": "69,5%",
+   "margin": "+217"
+  },
   {
    "match": "Heurístico que vai direto às torres × heurístico padrão",
    "n": 200,
@@ -351,49 +440,49 @@
    "margin": "+1318"
   },
   {
-   "match": "Rede final × rede destilada 1",
+   "match": "Rede sozinha, sem esquiva × rede destilada 1",
    "n": 800,
    "win": "52,4%",
    "margin": "+49"
   },
   {
-   "match": "Rede final × professor",
+   "match": "Rede sozinha, sem esquiva × professor",
    "n": 200,
    "win": "88,5%",
    "margin": "+598"
   },
   {
-   "match": "Rede final × brawler",
+   "match": "Rede sozinha, sem esquiva × brawler",
    "n": 200,
    "win": "90,0%",
    "margin": "+537"
   },
   {
-   "match": "Rede final × rush",
+   "match": "Rede sozinha, sem esquiva × rush",
    "n": 200,
    "win": "89,0%",
    "margin": "+575"
   },
   {
-   "match": "Rede final × heurístico",
+   "match": "Rede sozinha, sem esquiva × heurístico",
    "n": 200,
    "win": "100,0%",
    "margin": "+1301"
   },
   {
-   "match": "Rede final × aleatório",
+   "match": "Rede sozinha, sem esquiva × aleatório",
    "n": 200,
    "win": "100,0%",
    "margin": "+1583"
   },
   {
-   "match": "Rede final × melhor rede do PPO (PPO 2 it. 390)",
+   "match": "Rede sozinha, sem esquiva × melhor rede do PPO (PPO 2 it. 390)",
    "n": 200,
    "win": "64,5%",
    "margin": "+246"
   },
   {
-   "match": "Rede final × PPO 2 it. 150 (maior Elo da escada)",
+   "match": "Rede sozinha, sem esquiva × PPO 2 it. 150 (maior Elo da escada)",
    "n": 200,
    "win": "74,5%",
    "margin": "+326"
@@ -447,19 +536,19 @@
  ],
  "headline": [
   {
-   "k": "Vitórias contra o heurístico de referência",
+   "k": "Vitórias contra os 3 times com zip público",
    "v": "100%",
-   "s": "rede final · 200 partidas"
+   "s": "agente final · 200 partidas contra cada"
   },
   {
    "k": "Vitórias contra o professor programado",
-   "v": "88,5%",
-   "s": "rede final · 200 partidas"
+   "v": "92,5%",
+   "s": "agente final · 200 partidas"
   },
   {
    "k": "Saldo médio contra o heurístico",
-   "v": "+1.301",
-   "s": "rede final · 200 partidas"
+   "v": "+1.273",
+   "s": "agente final · 200 partidas"
   }
  ]
 }

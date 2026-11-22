@@ -1,0 +1,34 @@
+[
+ {
+  "a": "nos:checkpoints/variants/dodge_hard.pt",
+  "b": "nos",
+  "n": 400,
+  "win": 0.5575,
+  "draw": 0.0,
+  "margin": 56.47,
+  "worst": -1033,
+  "score_a": 1110.84,
+  "score_b": 1054.37,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 5.5625,
+  "deaths": 2.5275,
+  "ms": 1.0567184926016846
+ },
+ {
+  "a": "nos:checkpoints/variants/dodge_3.pt",
+  "b": "nos",
+  "n": 400,
+  "win": 0.5275,
+  "draw": 0.005,
+  "margin": 57.02,
+  "worst": -1035,
+  "score_a": 1110.8125,
+  "score_b": 1053.7925,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 5.8475,
+  "deaths": 3.3225,
+  "ms": 1.0412217242604005
+ }
+]

@@ -19,6 +19,10 @@ O que mudou em relação ao template (média espacial + linear, REINFORCE):
   (heurísticos, bots programados e versões passadas da própria política).
 - **Conjunto**: o arquivo de pesos pode trazer várias redes do mesmo
   treino; as log-probabilidades são somadas e a ação é o argmax.
+- **Esquiva**: a observação marca a casa de cada tiro, mas não a direção.
+  O agente guarda os tiros inimigos vistos no passo anterior, deduz a
+  direção de cada um e desconta os movimentos que terminam numa casa que
+  um tiro vai cruzar (`BulletTracker`). Só usa as observações recebidas.
 
 Este arquivo é auto-contido: só usa torch e numpy, lê apenas o arquivo de
 pesos recebido e não toca em rede, disco ou no processo do torneio.
@@ -426,6 +430,131 @@ def build_net(arch: dict | None = None) -> PolicyNet:
                      hold_until=int(arch.get("hold_until", 0)))
 
 
+DIRS = ((0, 0), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1),
+        (1, 1))
+LATERAL_CLASSES = (1, 7, 11)    # Duplo, Duplo-flanco, Artilheiro
+FAST_CLASS = 12                 # Tri-Ângulo anda 2 casas por passo
+BULLET_SPEED = 2
+
+
+class BulletTracker:
+    """Para onde vão os tiros inimigos, só com o que a observação mostra.
+
+    A observação marca a casa de cada tiro, mas não a direção. Como o
+    mesmo `Agent` atende os 3 tanques do time e cada observação traz a
+    posição absoluta do tanque, dá para guardar um mapa dos tiros inimigos
+    vistos no passo anterior. Um tiro anda 2 casas por passo em linha
+    reta, então a direção de um tiro em `c` é toda `d` tal que havia um
+    tiro em `c - 2d` no passo anterior, ou há agora um tanque/torre
+    inimigo em `c - 2d` (tiro recém-disparado). Como um tiro não muda de
+    direção, a direção deduzida agora também tem de estar entre as
+    deduzidas para o tiro de origem no passo anterior. Devolve, para cada
+    um dos 9 movimentos, quantos tiros cruzam a casa de destino no próximo
+    passo.
+    """
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self) -> None:
+        self.time = None        # relógio da partida visto por último
+        self.tick = None        # menor avanço do relógio já visto (1 passo)
+        self.prev = None        # direções possíveis (bits) por casa, t-1
+        self.prev_seen = None   # tiros vistos em t-1
+        self.cur = None
+        self.cur_seen = None
+        self.danger = {}        # casa da janela → nº de tiros (diagnóstico)
+
+    def update(self, obs: np.ndarray):
+        r = VIEW_SIZE // 2
+        sc = obs[N_SPATIAL:, 0, 0]
+        now = float(sc[6])
+        px = min(MAP_W - 1, max(0, int(round(float(sc[8]) * (MAP_W - 1)))))
+        py = min(MAP_H - 1, max(0, int(round(float(sc[9]) * (MAP_H - 1)))))
+        if self.time is None or abs(now - self.time) > 1e-7:
+            # Passo novo. O mapa anterior só vale se for do passo
+            # imediatamente anterior (o time pode ter ficado sem tanques).
+            gap = None if self.time is None else now - self.time
+            fresh = False
+            if gap is not None and gap > 0:
+                self.tick = gap if self.tick is None else min(self.tick, gap)
+                fresh = gap < 1.5 * self.tick
+            self.prev = self.cur if fresh else None
+            self.prev_seen = self.cur_seen if fresh else None
+            shape = (MAP_H + 2 * r, MAP_W + 2 * r)
+            self.cur = np.zeros(shape, np.int32)
+            self.cur_seen = np.zeros(shape, bool)
+            self.time = now
+        self.danger = danger = {}
+        bullets = obs[11] > 0.5
+        if not bullets.any():
+            return None
+        self.cur_seen[py:py + VIEW_SIZE, px:px + VIEW_SIZE] |= bullets
+        prev, prev_seen = self.prev, self.prev_seen
+        enemy, enemy_cls = obs[4], obs[6]
+        enemy_tower = obs[8] > 0
+        # O tiro para em muro, forma e torre que não é do dono dele.
+        stop = (obs[0] > 0.5) | (obs[1] > 0) | (obs[7] > 0) | (obs[9] > 0)
+        inside = lambda x, y: 0 <= x < VIEW_SIZE and 0 <= y < VIEW_SIZE
+        reach = BULLET_SPEED + 2
+        for by, bx in zip(*np.nonzero(bullets)):
+            bx, by = int(bx), int(by)
+            loose, strict = 0, 0
+            for d in range(1, 9):
+                dx, dy = DIRS[d]
+                sx, sy = bx - BULLET_SPEED * dx, by - BULLET_SPEED * dy
+                if not inside(sx, sy):
+                    continue
+                bit = 1 << d
+                if prev_seen is not None and prev_seen[py + sy, px + sx]:
+                    loose |= bit
+                    known = int(prev[py + sy, px + sx])
+                    if known == 0 or known & bit:
+                        strict |= bit
+                    continue
+                source = enemy[sy, sx] > 0 or enemy_tower[sy, sx]
+                if not source:
+                    lx, ly = DIRS[(d + 1) % 8 + 1]      # perpendicular
+                    for side in (-1, 1):
+                        tx, ty = sx - side * lx, sy - side * ly
+                        if inside(tx, ty) and enemy[ty, tx] > 0 and int(round(
+                                float(enemy_cls[ty, tx]) * 14)) - 1 \
+                                in LATERAL_CLASSES:
+                            source = True
+                if source:
+                    loose |= bit
+                    strict |= bit
+            dirs = strict or loose
+            self.cur[py + by, px + bx] |= dirs
+            if not dirs or max(abs(bx - r), abs(by - r)) > reach:
+                continue
+            for d in range(1, 9):
+                if not dirs & (1 << d):
+                    continue
+                dx, dy = DIRS[d]
+                for k in range(1, BULLET_SPEED + 1):
+                    cx, cy = bx + k * dx, by + k * dy
+                    if not inside(cx, cy) or stop[cy, cx]:
+                        break
+                    danger[(cx, cy)] = danger.get((cx, cy), 0) + 1
+        if not danger:
+            return None
+        blocked = stop | (obs[3] > 0) | (obs[4] > 0) | enemy_tower
+        speed = 2 if int(round(float(sc[5]) * 14)) - 1 == FAST_CLASS else 1
+        cost = np.zeros(9, np.float32)
+        for m in range(9):
+            x, y = r, r
+            if m:
+                for _ in range(speed):
+                    nx, ny = x + DIRS[m][0], y + DIRS[m][1]
+                    if blocked[ny, nx] or not (0 <= px + nx - r < MAP_W
+                                               and 0 <= py + ny - r < MAP_H):
+                        break
+                    x, y = nx, ny
+            cost[m] = danger.get((x, y), 0)
+        return cost
+
+
 class Agent:
     """Carrega `policy.pt` e joga uma partida."""
 
@@ -457,6 +586,10 @@ class Agent:
         self.net = self.nets[0]
         # Modo de jogo: amostra com temperatura (0 = argmax).
         self.temperature = float(play.get("temperature", 1.0))
+        # Esquiva: peso (em logits) de cada tiro inimigo que cruza a casa
+        # de destino do movimento. 0 desliga.
+        self.dodge = float(play.get("dodge", 0.0))
+        self.tracker = BulletTracker()
         self._generator = torch.Generator(device="cpu")
         self._generator.manual_seed(0)
 
@@ -472,8 +605,22 @@ class Agent:
             raise ValueError(mode)
 
     def reset(self, seed: int | None = None) -> None:
+        self.tracker.reset()
         if seed is not None:
             self._generator.manual_seed(int(seed) % (2 ** 31))
+
+    def _dodge_cost(self, obs: np.ndarray):
+        """Penalidade `(81,)` das ações cujo movimento entra num tiro."""
+        try:
+            cost = self.tracker.update(obs)
+        except Exception:
+            self.tracker.reset()
+            return None
+        if cost is None or cost.max() <= cost.min():
+            return None
+        # Limitado para nunca passar por cima da máscara da 3ª torre (1e4).
+        cost = np.minimum(cost - cost.min(), 5.0) * min(self.dodge, 1000.0)
+        return torch.from_numpy(np.repeat(cost, 9))
 
     def _logits(self, obs: torch.Tensor) -> torch.Tensor:
         if len(self.nets) == 1:
@@ -492,9 +639,13 @@ class Agent:
     @torch.no_grad()
     def act(self, obs: np.ndarray, greedy: bool | None = None) -> int:
         try:
-            x = torch.as_tensor(np.asarray(obs, dtype=np.float32),
-                                device=self.device).unsqueeze(0)
+            obs = np.asarray(obs, dtype=np.float32)
+            x = torch.as_tensor(obs, device=self.device).unsqueeze(0)
             logits = self._logits(x).squeeze(0).float().cpu()
+            if self.dodge > 0:
+                cost = self._dodge_cost(obs)
+                if cost is not None:
+                    logits = logits - cost
             if self.temperature <= 1e-6:
                 return int(logits.argmax(dim=-1).item())
             probs = torch.softmax(logits / self.temperature, dim=-1)

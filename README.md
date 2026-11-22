@@ -61,8 +61,14 @@ dados gerados por `python -m lab.dashboard`). Em resumo:
 5. **Ciclo de população** (`lab/evolve.py`): variações → conjunto →
    destilação, aceitando a rede nova só se vencer a anterior. A rodada 2
    gerou a rede final.
+6. **Esquiva de tiros** (`BulletTracker` em `agent.py`, sem treino): a
+   observação não informa a direção dos tiros; o agente guarda os tiros do
+   passo anterior, deduz a direção e evita as casas que eles vão cruzar.
 
 ```bash
-# medir a rede final (200 partidas em lote na GPU)
+# medir o agente final pelo adaptador oficial do torneio (200 partidas)
+python scripts/vs_teams.py 200 nos heuristic nos script:teacher
+
+# medir só a rede, sem a esquiva (200 partidas em lote na GPU)
 python -m lab.fastarena 200 ckpt:checkpoints/policy.pt heuristic ckpt:checkpoints/policy.pt script:teacher
 ```

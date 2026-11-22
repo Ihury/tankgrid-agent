@@ -28,7 +28,11 @@
   "file": "stages/07_destilado_1.pt"
  },
  "08_destilado_2": {
-  "source": "runs/evo/r2_dist/snapshots/iter_0012.pt (rede final)",
+  "source": "runs/evo/r2_dist/snapshots/iter_0012.pt",
   "file": "stages/08_destilado_2.pt"
+ },
+ "09_final_esquiva": {
+  "source": "08_destilado_2 + esquiva com rastreio de tiros (play.dodge = 1000) — agente final",
+  "file": "stages/09_final_esquiva.pt"
  }
 }

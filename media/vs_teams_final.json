@@ -1,0 +1,50 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/_zip/viniciussilva010",
+  "n": 200,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 1580.43,
+  "worst": 1082,
+  "score_a": 1581.52,
+  "score_b": 1.09,
+  "steps": 793.65,
+  "by_towers": 0.055,
+  "kills": 5.31,
+  "deaths": 0.0,
+  "ms": 0.9426107894364396
+ },
+ {
+  "a": "nos",
+  "b": "../adversarios/_zip/giovanaalmeida19",
+  "n": 200,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 1581.21,
+  "worst": 1176,
+  "score_a": 1582.54,
+  "score_b": 1.33,
+  "steps": 795.015,
+  "by_towers": 0.06,
+  "kills": 4.975,
+  "deaths": 0.0,
+  "ms": 0.9647066275677263
+ },
+ {
+  "a": "nos",
+  "b": "../adversarios/_zip/FlorenceFrankllin",
+  "n": 200,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 1584.795,
+  "worst": 1026,
+  "score_a": 1585.63,
+  "score_b": 0.835,
+  "steps": 795.91,
+  "by_towers": 0.045,
+  "kills": 5.05,
+  "deaths": 0.0,
+  "ms": 0.9735034258125114
+ }
+]
