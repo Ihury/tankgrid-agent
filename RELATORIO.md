@@ -48,6 +48,38 @@ com o conteúdo dele e o motor original do professor: 12 vitórias em 12
 O que **não** foi medido: qualquer partida contra agentes de outros times,
 e o tempo por ação na máquina do torneio.
 
+## O que o agente faz dentro da partida
+
+Medido com [`scripts/skills.py`](scripts/skills.py), que instrumenta o
+motor sem alterá-lo. 64 partidas por adversário, médias por partida do
+time inteiro. "Linha livre" são os tiros que em algum passo estavam com
+caminho desimpedido até um tanque inimigo dentro do alcance; a coluna diz
+quantos deles acertaram (o resto o alvo evitou).
+
+| Adversário | Time | Dano em tanques | Abates | Mortes | Tiros com linha livre que acertam | Nível final |
+| --- | --- | --- | --- | --- | --- | --- |
+| heurístico | nós | 240 | 9,6 | 0,2 | 70% | 14,9 |
+| | eles | 109 | 0,2 | 9,6 | 45% | 5,1 |
+| professor programado | nós | 134 | 2,4 | 5,2 | 40% | 14,6 |
+| | eles | 253 | 5,2 | 2,4 | 54% | 15,0 |
+| melhor rede só de PPO | nós | 271 | 9,3 | 4,0 | 57% | 15,0 |
+| | eles | 209 | 4,0 | 9,3 | 60% | 13,7 |
+
+- **Classes e atributos não são decisão do agente.** No torneio o upgrade
+  é automático: o jogo distribui os pontos numa ordem fixa e sorteia a
+  classe. O agente enxerga a própria classe e a dos tanques na janela e
+  joga com o que recebe. Nas 192 partidas ele terminou com as 8 classes de
+  nível 10 que o sorteio entrega (o Esmagador nunca sai no modo
+  automático).
+- **Vence pelo objetivo, não pelo duelo.** Contra o professor programado
+  ele perde em dano e em abates e mesmo assim vence 84% dessas partidas.
+- **Classes de tiro lateral rendem menos.** Quádruplo, Duplo-flanco e
+  Tri-Ângulo causaram menos dano que Caçador e Destruidor nos três
+  confrontos. A medida não separa o que é da classe do que é do agente.
+
+O mapa do torneio é um só: muros, torres e bases são fixos. O que muda
+com a semente são as formas, os invasores e as classes sorteadas.
+
 ## Como a rede foi treinada
 
 | Etapa | Onde | O que faz | Volume |

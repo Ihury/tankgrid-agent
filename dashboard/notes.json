@@ -191,6 +191,12 @@
    "when": "22/11, 04h20",
    "finding": "Contra adversários fracos, 2 em cada 3 partidas acabam cedo: o adversário toma a torre neutra, nós a retomamos em uns 10 passos, ficamos com as 3 e a partida termina 100 passos depois. Testei não retomar essa torre antes do passo 700 quando o saldo mostra domínio. Os fins antecipados caem, mas enquanto o adversário tem uma torre o saldo cresce 1 ponto por passo em vez de 2, e contra adversários médios (que retomam torres, então ter 3 não encerra nada) a regra só perde. Descartada; o agent.py voltou à versão validada.",
    "evidence": "64 partidas rastreadas contra o heurístico: 40 acabam por torres (saldo +1170) e 24 vão até o fim (+1567). Com a regra, em 200 partidas: heurístico +1301 → +1332, heurístico que farma menos +1076 → +1164; mas professor +598 → +554, deathball +855 → +772, PPO 1 +519 → +467. Com limiar mais frouxo as perdas dobram."
+  },
+  {
+   "title": "O que o agente faz dentro da partida",
+   "when": "22/11, 10h08",
+   "finding": "Instrumentei o motor para contar tiros, acertos, esquivas e o desempenho por classe. O agente vence pelo objetivo e pela evolução, não só pela mira: farma formas duas vezes mais que o heurístico e chega ao nível máximo, joga bem com as 8 classes de nível 10 que o sorteio entrega e desvia melhor que o heurístico. Contra o professor programado ele perde o duelo de tiros e mesmo assim vence 84% das partidas, pelas torres. Classes e atributos não são escolha do agente: no torneio o jogo sorteia.",
+   "evidence": "64 partidas por adversário. Heurístico: nós 240 de dano e 9,6 abates contra 109 e 0,2; dos tiros com linha livre até um tanque, 70% dos nossos acertam e 45% dos deles. Professor programado: 134 de dano e 2,4 abates contra 253 e 5,2, com 84% de vitórias. Melhor rede só de PPO: 271 de dano e 9,3 abates contra 209 e 4,0. Dados em media/skills_*.json, script scripts/skills.py."
   }
  ],
  "results": [

@@ -1,0 +1,92 @@
+{
+ "opp": "script:teacher",
+ "n": 64,
+ "sides": {
+  "nos": {
+   "tiros": 1802.203125,
+   "em_tanque": 0.02930441040046471,
+   "em_forma": 0.28613415871199316,
+   "em_torre": 0.21224889674963804,
+   "ameacas": 132.390625,
+   "ameaca_vira_acerto": 0.3989141980408356,
+   "dano": 134.26328125,
+   "abates": 2.421875,
+   "mortes": 5.21875,
+   "nivel_final": 14.552083333333334
+  },
+  "eles": {
+   "tiros": 1671.359375,
+   "em_tanque": 0.05746632138883955,
+   "em_forma": 0.2791515140183421,
+   "em_torre": 0.20396944852150664,
+   "ameacas": 179.421875,
+   "ameaca_vira_acerto": 0.5353130714969956,
+   "dano": 253.4296875,
+   "abates": 5.21875,
+   "mortes": 2.4375,
+   "nivel_final": 15.0
+  }
+ },
+ "classes": {
+  "Quádruplo": {
+   "n": 30,
+   "dano": 34.18,
+   "abates": 0.2,
+   "mortes": 1.4666666666666666
+  },
+  "Duplo-flanco": {
+   "n": 27,
+   "dano": 39.55185185185186,
+   "abates": 0.2222222222222222,
+   "mortes": 1.5185185185185186
+  },
+  "Caçador": {
+   "n": 26,
+   "dano": 52.22115384615385,
+   "abates": 1.3461538461538463,
+   "mortes": 1.6923076923076923
+  },
+  "Assassino": {
+   "n": 25,
+   "dano": 45.72,
+   "abates": 1.12,
+   "mortes": 1.92
+  },
+  "Artilheiro": {
+   "n": 25,
+   "dano": 62.28,
+   "abates": 0.96,
+   "mortes": 2.12
+  },
+  "Destruidor": {
+   "n": 24,
+   "dano": 63.33958333333334,
+   "abates": 2.0,
+   "mortes": 1.4166666666666667
+  },
+  "Tri-Ângulo": {
+   "n": 22,
+   "dano": 19.50227272727273,
+   "abates": 0.13636363636363635,
+   "mortes": 2.090909090909091
+  },
+  "Triplo": {
+   "n": 10,
+   "dano": 36.25,
+   "abates": 0.5,
+   "mortes": 1.6
+  },
+  "Atirador": {
+   "n": 2,
+   "dano": 47.5,
+   "abates": 0.0,
+   "mortes": 3.0
+  },
+  "Duplo": {
+   "n": 1,
+   "dano": 35.099999999999994,
+   "abates": 0.0,
+   "mortes": 2.0
+  }
+ }
+}
