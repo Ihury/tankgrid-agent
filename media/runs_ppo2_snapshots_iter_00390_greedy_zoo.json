@@ -1,0 +1,150 @@
+{
+ "ckpt": "runs/ppo2/snapshots/iter_00390.pt",
+ "mode": "greedy",
+ "rows": [
+  {
+   "opp": "random",
+   "n": 40,
+   "win": 1.0,
+   "draw": 0.0,
+   "margin": 1583.675,
+   "steps": 800.0
+  },
+  {
+   "opp": "idle",
+   "n": 40,
+   "win": 1.0,
+   "draw": 0.0,
+   "margin": 1583.675,
+   "steps": 800.0
+  },
+  {
+   "opp": "heuristic",
+   "n": 40,
+   "win": 1.0,
+   "draw": 0.0,
+   "margin": 1262.075,
+   "steps": 636.15
+  },
+  {
+   "opp": "heuristic:farm=1",
+   "n": 40,
+   "win": 1.0,
+   "draw": 0.0,
+   "margin": 1006.95,
+   "steps": 507.95
+  },
+  {
+   "opp": "heuristic:farm=3",
+   "n": 40,
+   "win": 1.0,
+   "draw": 0.0,
+   "margin": 1037.75,
+   "steps": 525.2
+  },
+  {
+   "opp": "heuristic:farm=10",
+   "n": 40,
+   "win": 1.0,
+   "draw": 0.0,
+   "margin": 1292.6,
+   "steps": 653.675
+  },
+  {
+   "opp": "heuristic:farm=6,retreat=0.65",
+   "n": 40,
+   "win": 1.0,
+   "draw": 0.0,
+   "margin": 1230.65,
+   "steps": 610.4
+  },
+  {
+   "opp": "script:teacher",
+   "n": 40,
+   "win": 0.725,
+   "draw": 0.0,
+   "margin": 329.575,
+   "steps": 774.175
+  },
+  {
+   "opp": "script:rush",
+   "n": 40,
+   "win": 0.725,
+   "draw": 0.0,
+   "margin": 361.875,
+   "steps": 800.0
+  },
+  {
+   "opp": "script:brawler",
+   "n": 40,
+   "win": 0.675,
+   "draw": 0.0,
+   "margin": 199.25,
+   "steps": 757.85
+  },
+  {
+   "opp": "script:stack",
+   "n": 40,
+   "win": 0.75,
+   "draw": 0.0,
+   "margin": 251.3,
+   "steps": 797.025
+  },
+  {
+   "opp": "script:farm6",
+   "n": 40,
+   "win": 0.725,
+   "draw": 0.0,
+   "margin": 415.15,
+   "steps": 800.0
+  },
+  {
+   "opp": "script:farm9",
+   "n": 40,
+   "win": 0.825,
+   "draw": 0.0,
+   "margin": 505.075,
+   "steps": 800.0
+  },
+  {
+   "opp": "script:coward",
+   "n": 40,
+   "win": 0.8,
+   "draw": 0.0,
+   "margin": 524.5,
+   "steps": 800.0
+  },
+  {
+   "opp": "script:noisy",
+   "n": 40,
+   "win": 0.9,
+   "draw": 0.0,
+   "margin": 543.525,
+   "steps": 800.0
+  },
+  {
+   "opp": "script:saldo0",
+   "n": 40,
+   "win": 0.725,
+   "draw": 0.0,
+   "margin": 336.7,
+   "steps": 774.175
+  },
+  {
+   "opp": "ckpt:runs/bc1/snapshots/iter_00120.pt@greedy",
+   "n": 40,
+   "win": 0.9,
+   "draw": 0.0,
+   "margin": 483.7,
+   "steps": 787.15
+  },
+  {
+   "opp": "ckpt:runs/ppo1/snapshots/iter_00070.pt@greedy",
+   "n": 40,
+   "win": 0.725,
+   "draw": 0.0,
+   "margin": 304.075,
+   "steps": 800.0
+  }
+ ]
+}

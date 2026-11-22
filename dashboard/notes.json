@@ -31,14 +31,19 @@
       "text": "Uma cópia do agente treinou só contra o agente congelado e não conseguiu superá-lo em 70 iterações. O limite estava no sinal de aprendizado, não em ciclos de self-play."
     },
     {
-      "name": "PPO em liga, estágio 3",
+      "name": "Crédito individual (estágios 3 e 4)",
+      "state": "descartado",
+      "text": "Recompensa própria de cada tanque por XP, dano, abates e mortes. Dobrou os abates mas não as vitórias, e piorou contra os bots. Ramo abandonado."
+    },
+    {
+      "name": "PPO em liga, estágio 5",
       "state": "rodando",
-      "text": "Crédito individual: cada tanque recebe a recompensa do time mais a sua própria (XP, dano causado e sofrido, abates, mortes), com um valor esperado por tanque no crítico."
+      "text": "Volta ao melhor checkpoint do estágio 2 com a política afiada (logits ÷ 0,5) e quase sem bônus de entropia, porque jogar em modo guloso rende mais."
     },
     {
       "name": "Escolha do checkpoint final",
       "state": "pendente",
-      "text": "Todos contra todos entre os melhores estágios, medida de temperatura de jogo e empacotamento."
+      "text": "Todos contra todos em modo guloso entre os melhores estágios e empacotamento."
     }
   ],
   "decisions": [
@@ -88,7 +93,19 @@
       "title": "Crédito individual por tanque",
       "when": "21/11, 20h50",
       "finding": "Com a recompensa só do time, a ação de um tanque se perde no ruído dos outros cinco. No estágio 3 cada tanque soma à recompensa do time a sua própria, com 30% de espírito de equipe, e o crítico estima um valor por tanque.",
-      "evidence": "Ainda sem medida: o estágio 3 começou às 20h50. O teste é o confronto direto contra o último checkpoint do estágio 2."
+      "evidence": "Estágio 3 (it. 150) × estágio 2: 48,8% em 80 partidas, com 7,7 abates contra 3,5. Contra o professor caiu para 52,5%. O estágio 4, com 70% de espírito de equipe, ficou em 53% × estágio 2 e 55% × professor (100 partidas cada). Ramo descartado."
+    },
+    {
+      "title": "Jogar em modo guloso",
+      "when": "21/11, 21h20",
+      "finding": "O checkpoint final do estágio 2 rende mais quanto menos aleatório joga. O agente final usa argmax, e o estágio 5 treina com a política afiada.",
+      "evidence": "Contra o professor, 100 partidas por modo: 60% amostrando, 70% com temperatura 0,5 e 78% em argmax (saldo +409)."
+    },
+    {
+      "title": "Robustez em modo guloso",
+      "when": "21/11, 21h30",
+      "finding": "O aviso do professor é que argmax pode travar em laços. Em 18 adversários diferentes não apareceu nenhum caso.",
+      "evidence": "40 partidas por adversário: 100% contra aleatório, parado e cinco variações do heurístico (saldo de +1007 a +1584); de 67,5% a 90% contra bots programados e checkpoints antigos."
     }
   ],
   "results": [
@@ -151,6 +168,30 @@
       "n": 60,
       "win": "56,7%",
       "margin": "+27"
+    },
+    {
+      "match": "PPO 3 (it. 150) × PPO 2 (it. 390)",
+      "n": 80,
+      "win": "48,8%",
+      "margin": "0"
+    },
+    {
+      "match": "PPO 4 (it. 120) × PPO 2 (it. 390), ambos em argmax",
+      "n": 100,
+      "win": "53,0%",
+      "margin": "+69"
+    },
+    {
+      "match": "PPO 2 (it. 390) em argmax × professor",
+      "n": 100,
+      "win": "78,0%",
+      "margin": "+409"
+    },
+    {
+      "match": "PPO 4 (it. 120) em argmax × professor",
+      "n": 100,
+      "win": "55,0%",
+      "margin": "+127"
     }
   ],
   "videos": [
@@ -185,11 +226,11 @@
     },
     {
       "who": "treino",
-      "text": "Confirmar em confronto direto que o estágio 3 supera o estágio 2."
+      "text": "Confirmar em confronto direto se o estágio 5 supera o estágio 2."
     },
     {
       "who": "treino",
-      "text": "Escada de Elo entre os estágios, temperatura de jogo e vídeo de evolução."
+      "text": "Escada de Elo em modo guloso entre os estágios e vídeo de evolução."
     }
   ]
 }

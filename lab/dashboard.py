@@ -15,8 +15,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# Linhagem do agente principal (os ramos descartados ficam em notes.json).
 MAIN_RUNS = (("bc1", "Imitação"), ("ppo1", "PPO 1"), ("ppo2", "PPO 2"),
-             ("ppo3", "PPO 3"))
+             ("ppo5", "PPO 5"))
 OPPONENTS = (("heuristic", "Heurístico"), ("script:teacher", "Professor"),
              ("script:rush", "Rush"), ("script:brawler", "Brawler"),
              ("random", "Aleatório"))
@@ -90,7 +91,7 @@ def build() -> dict:
                 continue
             gauntlet.append({
                 "x": round(x / 1e6, 3), "run": run, "iter": g["iter"],
-                "n": g.get("n", 24),
+                "n": g.get("n", 24), "mode": g.get("mode", "sample"),
                 "win": {k: g.get(f"win/{k}") for k, _ in OPPONENTS},
                 "margin": {k: g.get(f"margin/{k}") for k, _ in OPPONENTS}})
     gauntlet.sort(key=lambda g: g["x"])
@@ -133,6 +134,11 @@ def build() -> dict:
         else []
 
     notes = json.loads((ROOT / "dashboard" / "notes.json").read_text())
+    zoo = None
+    zoos = sorted((ROOT / "media").glob("*_zoo.json"),
+                  key=lambda f: f.stat().st_mtime)
+    if zoos:
+        zoo = json.loads(zoos[-1].read_text())
     ladder = None
     ladder_path = ROOT / "media" / "ladder.json"
     if ladder_path.exists():
@@ -147,7 +153,7 @@ def build() -> dict:
                    "hours": round(seconds / 3600, 1)},
         "phases": phases, "gauntlet": gauntlet, "training": training,
         "opponents": [{"key": k, "label": lab} for k, lab in OPPONENTS],
-        "exploiters": exploiters, "ladder": ladder, **notes,
+        "exploiters": exploiters, "ladder": ladder, "zoo": zoo, **notes,
     }
 
 
