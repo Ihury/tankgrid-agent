@@ -1,0 +1,10 @@
+adversário                                                  base               1.5:300               1.0:300
+heuristic                                   100.0%  +1301 t 66%  100.0%  +1332 t 20%  100.0%  +1328 t 16%
+heuristic:farm=3                            100.0%  +1076 t 76%  100.0%  +1164 t 36%  100.0%  +1168 t 22%
+random                                      100.0%  +1583 t  4%  100.0%  +1589 t  0%  100.0%  +1589 t  0%
+ckpt:runs/bc1/snapshots/iter_00120.pt        92.5%   +638 t  0%   92.0%   +576 t  0%   92.0%   +481 t  0%
+ckpt:runs/ppo1/snapshots/iter_00070.pt       88.0%   +519 t  0%   88.0%   +467 t  0%   87.5%   +392 t  0%
+script:farm9                                 90.5%   +622 t  2%   91.5%   +571 t  1%   91.5%   +479 t  1%
+script:deathball                             96.5%   +855 t  0%   96.5%   +772 t  0%   97.0%   +641 t  0%
+script:turtle                                91.5%   +629 t  2%   91.5%   +576 t  2%   91.5%   +476 t  2%
+script:teacher                               88.5%   +598 t  1%   88.5%   +554 t  1%   88.0%   +454 t  1%

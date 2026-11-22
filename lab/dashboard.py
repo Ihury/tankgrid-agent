@@ -155,7 +155,23 @@ def build() -> dict:
         ladder = sorted(({"spec": s, "elo": round(e)} for s, e in
                          zip(res["specs"], res["elo"])),
                         key=lambda r: -r["elo"])
+    evo = []
+    for r in read_jsonl(ROOT / "runs" / "evo" / "log.jsonl"):
+        d = r.get("dist_vs_base") or {}
+        e = r.get("ensemble_vs_base") or {}
+        t = r.get("dist_vs_teacher") or {}
+        evo.append({"round": r["round"], "accepted": r["accepted"],
+                    "branches": [b["win"] for b in r["branches"]],
+                    "ensemble": e.get("win"), "dist": d.get("win"),
+                    "dist_margin": d.get("margin"), "n": d.get("n"),
+                    "teacher": t.get("win"), "minutes": r["minutes"]})
+    running_evo = subprocess.run(["pgrep", "-f", "lab.evolve"],
+                                 capture_output=True, text=True).stdout
+    if running_evo.strip():
+        status.update(running=True, kind="evo", run="evo",
+                      iter=len(evo) + 2)
     return {
+        "evo": evo,
         "updated": time.strftime("%d/%m/%Y %H:%M"),
         "status": status,
         "totals": {"samples": round(offset / 1e6, 1), "games": games,

@@ -17,3 +17,8 @@ runs/*/snapshots/
 runs/*/policy.pt
 runs/bc0b_no_rays_aborted/
 runs/ppo0_soft_kickstart_aborted/
+runs/evo/*/snapshots/
+runs/evo/*/state.pt
+runs/evo/*/latest.pt
+runs/evo/*/latest.tmp
+runs/evo/*/policy.pt

@@ -1,288 +1,459 @@
 {
-  "project": {
-    "title": "TankGrid",
-    "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
-    "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo."
+ "project": {
+  "title": "TankGrid",
+  "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
+  "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo.",
+  "done": "rede final escolhida em 22/11, 04h10"
+ },
+ "pipeline": [
+  {
+   "name": "Professor programado",
+   "state": "feito",
+   "text": "Bot de regras com acesso ao estado do jogo. Vence o heurístico de referência em 100% de 200 partidas."
   },
-  "pipeline": [
-    {
-      "name": "Professor programado",
-      "state": "feito",
-      "text": "Bot de regras com acesso ao estado do jogo. Vence o heurístico de referência em 100% de 200 partidas."
-    },
-    {
-      "name": "Imitação (DAgger)",
-      "state": "feito",
-      "text": "O aluno joga, o professor dá nota aos 9 movimentos de cada estado visitado. 120 iterações, 14 milhões de amostras."
-    },
-    {
-      "name": "PPO em liga, estágio 1",
-      "state": "feito",
-      "text": "PPO + GAE com crítico centralizado, contra si mesmo, versões passadas e bots. 70 iterações."
-    },
-    {
-      "name": "PPO em liga, estágio 2",
-      "state": "feito",
-      "text": "Com a regra de segurar a 3ª torre. 390 iterações; melhorou nas primeiras 30 e depois estacionou, como mostrou o confronto direto entre checkpoints."
-    },
-    {
-      "name": "Explorador (diagnóstico)",
-      "state": "feito",
-      "text": "Uma cópia do agente treinou só contra o agente congelado e não conseguiu superá-lo em 70 iterações. O limite estava no sinal de aprendizado, não em ciclos de self-play."
-    },
-    {
-      "name": "Crédito individual (estágios 3 e 4)",
-      "state": "descartado",
-      "text": "Recompensa própria de cada tanque por XP, dano, abates e mortes. Dobrou os abates mas não as vitórias, e piorou contra os bots. Ramo abandonado."
-    },
-    {
-      "name": "PPO afiado (estágio 5)",
-      "state": "descartado",
-      "text": "Política afiada e quase sem bônus de entropia a partir do melhor checkpoint do estágio 2. Não superou o estágio 2 em confronto direto."
-    },
-    {
-      "name": "Sondagem de estilos",
-      "state": "feito",
-      "text": "Seis adversários programados com estilos novos (grupo coeso, caçadores, defensivo, fogo concentrado). O agente venceu todos, de 75% a 97,5%."
-    },
-    {
-      "name": "Busca à frente e destilação",
-      "state": "rodando",
-      "text": "No treino, simular 32 passos para cada uma das 5 ações preferidas e escolher a melhor. A busca venceu a rede sozinha em 40 de 40 partidas; agora a rede é treinada para imitar a busca (expert iteration, como no AlphaZero)."
-    },
-    {
-      "name": "Escolha do checkpoint final",
-      "state": "pendente",
-      "text": "Todos contra todos em modo guloso entre os melhores estágios e empacotamento."
-    }
-  ],
-  "decisions": [
-    {
-      "title": "Atributos de raio na entrada da rede",
-      "when": "21/11, 16h",
-      "finding": "Tiros só andam em 8 direções, então a rede recebe pronto o que há primeiro em cada linha de tiro, a partir da casa atual e das 8 vizinhas.",
-      "evidence": "Em 400 passos sobre as mesmas 209 mil amostras do professor, a perda de validação acima do piso caiu de 1,82 para 1,67. O tamanho da rede quase não mudou o resultado, então ficou a menor."
-    },
-    {
-      "title": "Jogar com temperatura baixa",
-      "when": "21/11, 16h50",
-      "finding": "A imitação com rótulos suaves deixa a política aleatória demais. O PPO passou a partir da política afiada (logits ÷ 0,5) e sem o termo de imitação.",
-      "evidence": "A mesma rede passa de 22,5% para 57,5% de vitórias contra o professor só trocando amostragem por argmax (40 partidas cada)."
-    },
-    {
-      "title": "Coleta síncrona no PPO",
-      "when": "21/11, 17h",
-      "finding": "Coletar o lote seguinte enquanto o anterior é otimizado dobra a divergência entre a política que coletou e a que é atualizada; metade dos lotes era descartada pela parada por KL.",
-      "evidence": "Com coleta síncrona o KL por atualização ficou em 0,012 e todo lote é aproveitado."
-    },
-    {
-      "title": "Segurar a 3ª torre",
-      "when": "21/11, 17h30",
-      "finding": "Dominar as 3 torres por 100 passos encerra a partida com cerca de +375 de saldo. Com 2 torres nossas, nenhuma do adversário e placar à frente, o agente não atira na torre que falta até o passo 700.",
-      "evidence": "Contra o heurístico o saldo médio foi de +419 para +1218 com 100% de vitórias nos dois casos (30 partidas cada). Nos bots programados a regra não mudou o resultado contra adversários do mesmo nível (51% × 53%, 100 partidas cada). A máscara foi conferida no motor: 0 violações em 6000 testes."
-    },
-    {
-      "title": "Fonte de energia",
-      "when": "21/11, 17h40",
-      "finding": "O treino rodou cerca de 2,5 h numa fonte de 8 W; a bateria caiu a 5% e o macOS reduziu o desempenho em cerca de 3×. O treino foi pausado e retomado numa fonte de 65 W.",
-      "evidence": "De 2,8 mil para 12 mil amostras por segundo depois da troca da fonte."
-    },
-    {
-      "title": "Coleta e otimização em paralelo",
-      "when": "21/11, 19h50",
-      "finding": "Com coleta síncrona a GPU ficava ociosa enquanto os workers jogavam e a CPU ociosa durante a atualização. Agora as duas rodam juntas; a defasagem de uma atualização é corrigida com peso de importância e a referência do PPO passa a ser a política atual.",
-      "evidence": "De 8,5 para 11,6 mil amostras por segundo com 8 workers de 30 partidas. Inferência na CPU (7,9 mil) e lotes maiores (10,4 a 10,8 mil) foram piores."
-    },
-    {
-      "title": "O estágio 2 estacionou",
-      "when": "21/11, 20h30",
-      "finding": "A bateria contra bots ficou em torno de 70% por 300 iterações. Em confronto direto, o checkpoint 340 empatou com o 30. Um explorador treinado só contra o agente congelado também não saiu de 50%.",
-      "evidence": "340 × 30: 48,3% de vitórias em 60 partidas. Explorador: 48% nas iterações 1 a 10, 44% nas 61 a 70 (449 partidas)."
-    },
-    {
-      "title": "Crédito individual por tanque",
-      "when": "21/11, 20h50",
-      "finding": "Com a recompensa só do time, a ação de um tanque se perde no ruído dos outros cinco. No estágio 3 cada tanque soma à recompensa do time a sua própria, com 30% de espírito de equipe, e o crítico estima um valor por tanque.",
-      "evidence": "Estágio 3 (it. 150) × estágio 2: 48,8% em 80 partidas, com 7,7 abates contra 3,5. Contra o professor caiu para 52,5%. O estágio 4, com 70% de espírito de equipe, ficou em 53% × estágio 2 e 55% × professor (100 partidas cada). Ramo descartado."
-    },
-    {
-      "title": "Jogar em modo guloso",
-      "when": "21/11, 21h20",
-      "finding": "O checkpoint final do estágio 2 rende mais quanto menos aleatório joga. O agente final usa argmax, e o estágio 5 treina com a política afiada.",
-      "evidence": "Contra o professor, 100 partidas por modo: 60% amostrando, 70% com temperatura 0,5 e 78% em argmax (saldo +409)."
-    },
-    {
-      "title": "Robustez em modo guloso",
-      "when": "21/11, 21h30",
-      "finding": "O aviso do professor é que argmax pode travar em laços. Em 18 adversários diferentes não apareceu nenhum caso.",
-      "evidence": "40 partidas por adversário: 100% contra aleatório, parado e cinco variações do heurístico (saldo de +1007 a +1584); de 67,5% a 90% contra bots programados e checkpoints antigos."
-    },
-    {
-      "title": "O PPO esgotou",
-      "when": "21/11, 22h10",
-      "finding": "Três variações a partir do estágio 2 (continuação, crédito individual, política afiada) não produziram ganho mensurável. Com cerca de 150 partidas por atualização, o sinal de quais ações ajudam a vencer é fraco demais.",
-      "evidence": "Estágio 5 (it. 100) × estágio 2 (it. 390), ambos em argmax: 44% em 100 partidas."
-    },
-    {
-      "title": "Busca à frente com o simulador",
-      "when": "21/11, 22h40",
-      "finding": "A cada decisão, copiar o jogo e simular as 5 ações candidatas por 32 passos, com todos os tanques seguindo a rede, e somar o valor do crítico no fim. As cópias compartilham o estado do gerador aleatório, então a comparação entre ações é pareada.",
-      "evidence": "Busca × rede sozinha: 100% em 40 partidas, saldo +797, 9,6 abates por partida e nenhuma morte. A busca conhece o estado completo e a política do adversário, então a rede destilada não vai chegar a esse nível; a medida que importa é a rede destilada contra o estágio 2."
-    }
-  ],
-  "results": [
-    {
-      "match": "Heurístico que vai direto às torres × heurístico padrão",
-      "n": 200,
-      "win": "63,5%",
-      "margin": "+257"
-    },
-    {
-      "match": "Professor programado × heurístico",
-      "n": 200,
-      "win": "100%",
-      "margin": "+363"
-    },
-    {
-      "match": "Imitação (it. 120), amostrando × professor",
-      "n": 40,
-      "win": "22,5%",
-      "margin": "−521"
-    },
-    {
-      "match": "Imitação (it. 120), argmax × professor",
-      "n": 40,
-      "win": "57,5%",
-      "margin": "+37"
-    },
-    {
-      "match": "PPO 1 (it. 60) × heurístico",
-      "n": 30,
-      "win": "100%",
-      "margin": "+419"
-    },
-    {
-      "match": "PPO 1 (it. 60) + segurar a 3ª torre × heurístico",
-      "n": 30,
-      "win": "100%",
-      "margin": "+1218"
-    },
-    {
-      "match": "Idem, temperatura 0,5",
-      "n": 30,
-      "win": "100%",
-      "margin": "+1370"
-    },
-    {
-      "match": "PPO 2 (it. 340) × PPO 2 (it. 30)",
-      "n": 60,
-      "win": "48,3%",
-      "margin": "+49"
-    },
-    {
-      "match": "PPO 2 (it. 340) × PPO 1 (it. 70)",
-      "n": 60,
-      "win": "65,0%",
-      "margin": "+201"
-    },
-    {
-      "match": "PPO 2 (it. 340) × PPO 2 (it. 30), ambos com temperatura 0,5",
-      "n": 60,
-      "win": "56,7%",
-      "margin": "+27"
-    },
-    {
-      "match": "PPO 3 (it. 150) × PPO 2 (it. 390)",
-      "n": 80,
-      "win": "48,8%",
-      "margin": "0"
-    },
-    {
-      "match": "PPO 4 (it. 120) × PPO 2 (it. 390), ambos em argmax",
-      "n": 100,
-      "win": "53,0%",
-      "margin": "+69"
-    },
-    {
-      "match": "PPO 2 (it. 390) em argmax × professor",
-      "n": 100,
-      "win": "78,0%",
-      "margin": "+409"
-    },
-    {
-      "match": "PPO 4 (it. 120) em argmax × professor",
-      "n": 100,
-      "win": "55,0%",
-      "margin": "+127"
-    },
-    {
-      "match": "PPO 5 (it. 100) × PPO 2 (it. 390), ambos em argmax",
-      "n": 100,
-      "win": "44,0%",
-      "margin": "−133"
-    },
-    {
-      "match": "Agente × grupo coeso (deathball)",
-      "n": 40,
-      "win": "90,0%",
-      "margin": "+645"
-    },
-    {
-      "match": "Agente × caçadores em grupo",
-      "n": 40,
-      "win": "92,5%",
-      "margin": "+633"
-    },
-    {
-      "match": "Agente × defensivo (turtle)",
-      "n": 40,
-      "win": "75,0%",
-      "margin": "+467"
-    },
-    {
-      "match": "Busca à frente × rede sozinha (PPO 2 it. 390)",
-      "n": 40,
-      "win": "100%",
-      "margin": "+797"
-    }
-  ],
-  "videos": [
-    {
-      "file": "candidato_vs_heuristico.mp4",
-      "title": "Candidato × heurístico de referência",
-      "caption": "1570 a 0 em 800 passos. O agente toma duas torres, segura a terceira e farma o placar."
-    },
-    {
-      "file": "candidato_vs_professor.mp4",
-      "title": "Candidato × professor programado",
-      "caption": "1213 a 987. Partida equilibrada até o fim, todos os tanques no nível 15."
-    },
-    {
-      "file": "teacher_vs_heuristic.mp4",
-      "title": "Professor programado × heurístico",
-      "caption": "O bot de regras que serviu de ponto de partida: vence por torres no passo 178."
-    }
-  ],
-  "pending": [
-    {
-      "who": "time",
-      "text": "Nome do time e dados do segundo integrante para completar o equipe.json."
-    },
-    {
-      "who": "time",
-      "text": "Perguntar ao professor como o saldo de placar do desempate é calculado."
-    },
-    {
-      "who": "time",
-      "text": "Publicar o repositório no GitHub com gbc063_submission.zip na raiz."
-    },
-    {
-      "who": "treino",
-      "text": "Medir a rede destilada da busca contra o estágio 2."
-    },
-    {
-      "who": "treino",
-      "text": "Escada de Elo em modo guloso entre os estágios e vídeo de evolução."
-    }
-  ]
+  {
+   "name": "Imitação (DAgger)",
+   "state": "feito",
+   "text": "O aluno joga, o professor dá nota aos 9 movimentos de cada estado visitado. 120 iterações, 14 milhões de amostras."
+  },
+  {
+   "name": "PPO em liga, estágio 1",
+   "state": "feito",
+   "text": "PPO + GAE com crítico centralizado, contra si mesmo, versões passadas e bots. 70 iterações."
+  },
+  {
+   "name": "PPO em liga, estágio 2",
+   "state": "feito",
+   "text": "Com a regra de segurar a 3ª torre. 390 iterações; melhorou nas primeiras 30 e depois estacionou, como mostrou o confronto direto entre checkpoints."
+  },
+  {
+   "name": "Explorador (diagnóstico)",
+   "state": "feito",
+   "text": "Uma cópia do agente treinou só contra o agente congelado e não conseguiu superá-lo em 70 iterações. O limite estava no sinal de aprendizado, não em ciclos de self-play."
+  },
+  {
+   "name": "Crédito individual (estágios 3 e 4)",
+   "state": "descartado",
+   "text": "Recompensa própria de cada tanque por XP, dano, abates e mortes. Dobrou os abates mas não as vitórias, e piorou contra os bots. Ramo abandonado."
+  },
+  {
+   "name": "PPO afiado (estágio 5)",
+   "state": "descartado",
+   "text": "Política afiada e quase sem bônus de entropia a partir do melhor checkpoint do estágio 2. Não superou o estágio 2 em confronto direto."
+  },
+  {
+   "name": "Sondagem de estilos",
+   "state": "feito",
+   "text": "Seis adversários programados com estilos novos (grupo coeso, caçadores, defensivo, fogo concentrado). O agente venceu todos, de 75% a 97,5%."
+  },
+  {
+   "name": "Busca à frente (diagnóstico)",
+   "state": "descartado",
+   "text": "Simular 32 passos para cada ação candidata vence a rede em 40 de 40 partidas, mas os rótulos não são aprendíveis: a vantagem vem de prever o futuro exato. Treinar neles piora a rede."
+  },
+  {
+   "name": "Conjunto de redes",
+   "state": "feito",
+   "text": "Somar as log-probabilidades de 5 redes de ramos diferentes do treino (inclusive os descartados) e jogar o argmax vence a melhor rede sozinha em 71,5%."
+  },
+  {
+   "name": "Destilação do conjunto",
+   "state": "feito",
+   "text": "Uma rede só treinada para imitar o conjunto iguala o conjunto (50,5%) com o custo de uma rede. É a candidata atual."
+  },
+  {
+   "name": "Ciclo de população",
+   "state": "feito",
+   "text": "Três rodadas sem supervisão: quatro variações curtas de PPO a partir da melhor rede, conjunto, destilação. A rodada 2 foi aceita (55,3% de 300 partidas); as rodadas 3 e 4 não passaram de 51% e 52,7%. Ciclo encerrado por saturação."
+  },
+  {
+   "name": "Escolha do checkpoint final",
+   "state": "feito",
+   "text": "A rede destilada da rodada 2 venceu a destilada 1 em 52,4% de 800 partidas novas e ficou igual ou melhor contra 14 adversários. É o agente final (checkpoints/policy.pt)."
+  },
+  {
+   "name": "Empacotamento",
+   "state": "pendente",
+   "text": "O zip foi montado e testado fora do repositório, com o motor original do professor (12 vitórias em 12). Falta só o nome do time e o segundo integrante no equipe.json para gerar o arquivo definitivo."
+  }
+ ],
+ "decisions": [
+  {
+   "title": "Atributos de raio na entrada da rede",
+   "when": "21/11, 16h",
+   "finding": "Tiros só andam em 8 direções, então a rede recebe pronto o que há primeiro em cada linha de tiro, a partir da casa atual e das 8 vizinhas.",
+   "evidence": "Em 400 passos sobre as mesmas 209 mil amostras do professor, a perda de validação acima do piso caiu de 1,82 para 1,67. O tamanho da rede quase não mudou o resultado, então ficou a menor."
+  },
+  {
+   "title": "Jogar com temperatura baixa",
+   "when": "21/11, 16h50",
+   "finding": "A imitação com rótulos suaves deixa a política aleatória demais. O PPO passou a partir da política afiada (logits ÷ 0,5) e sem o termo de imitação.",
+   "evidence": "A mesma rede passa de 22,5% para 57,5% de vitórias contra o professor só trocando amostragem por argmax (40 partidas cada)."
+  },
+  {
+   "title": "Coleta síncrona no PPO",
+   "when": "21/11, 17h",
+   "finding": "Coletar o lote seguinte enquanto o anterior é otimizado dobra a divergência entre a política que coletou e a que é atualizada; metade dos lotes era descartada pela parada por KL.",
+   "evidence": "Com coleta síncrona o KL por atualização ficou em 0,012 e todo lote é aproveitado."
+  },
+  {
+   "title": "Segurar a 3ª torre",
+   "when": "21/11, 17h30",
+   "finding": "Dominar as 3 torres por 100 passos encerra a partida com cerca de +375 de saldo. Com 2 torres nossas, nenhuma do adversário e placar à frente, o agente não atira na torre que falta até o passo 700.",
+   "evidence": "Contra o heurístico o saldo médio foi de +419 para +1218 com 100% de vitórias nos dois casos (30 partidas cada). Nos bots programados a regra não mudou o resultado contra adversários do mesmo nível (51% × 53%, 100 partidas cada). A máscara foi conferida no motor: 0 violações em 6000 testes."
+  },
+  {
+   "title": "Fonte de energia",
+   "when": "21/11, 17h40",
+   "finding": "O treino rodou cerca de 2,5 h numa fonte de 8 W; a bateria caiu a 5% e o macOS reduziu o desempenho em cerca de 3×. O treino foi pausado e retomado numa fonte de 65 W.",
+   "evidence": "De 2,8 mil para 12 mil amostras por segundo depois da troca da fonte."
+  },
+  {
+   "title": "Coleta e otimização em paralelo",
+   "when": "21/11, 19h50",
+   "finding": "Com coleta síncrona a GPU ficava ociosa enquanto os workers jogavam e a CPU ociosa durante a atualização. Agora as duas rodam juntas; a defasagem de uma atualização é corrigida com peso de importância e a referência do PPO passa a ser a política atual.",
+   "evidence": "De 8,5 para 11,6 mil amostras por segundo com 8 workers de 30 partidas. Inferência na CPU (7,9 mil) e lotes maiores (10,4 a 10,8 mil) foram piores."
+  },
+  {
+   "title": "O estágio 2 estacionou",
+   "when": "21/11, 20h30",
+   "finding": "A bateria contra bots ficou em torno de 70% por 300 iterações. Em confronto direto, o checkpoint 340 empatou com o 30. Um explorador treinado só contra o agente congelado também não saiu de 50%.",
+   "evidence": "340 × 30: 48,3% de vitórias em 60 partidas. Explorador: 48% nas iterações 1 a 10, 44% nas 61 a 70 (449 partidas)."
+  },
+  {
+   "title": "Crédito individual por tanque",
+   "when": "21/11, 20h50",
+   "finding": "Com a recompensa só do time, a ação de um tanque se perde no ruído dos outros cinco. No estágio 3 cada tanque soma à recompensa do time a sua própria, com 30% de espírito de equipe, e o crítico estima um valor por tanque.",
+   "evidence": "Estágio 3 (it. 150) × estágio 2: 48,8% em 80 partidas, com 7,7 abates contra 3,5. Contra o professor caiu para 52,5%. O estágio 4, com 70% de espírito de equipe, ficou em 53% × estágio 2 e 55% × professor (100 partidas cada). Ramo descartado."
+  },
+  {
+   "title": "Jogar em modo guloso",
+   "when": "21/11, 21h20",
+   "finding": "O checkpoint final do estágio 2 rende mais quanto menos aleatório joga. O agente final usa argmax, e o estágio 5 treina com a política afiada.",
+   "evidence": "Contra o professor, 100 partidas por modo: 60% amostrando, 70% com temperatura 0,5 e 78% em argmax (saldo +409)."
+  },
+  {
+   "title": "Robustez em modo guloso",
+   "when": "21/11, 21h30",
+   "finding": "O aviso do professor é que argmax pode travar em laços. Em 18 adversários diferentes não apareceu nenhum caso.",
+   "evidence": "40 partidas por adversário: 100% contra aleatório, parado e cinco variações do heurístico (saldo de +1007 a +1584); de 67,5% a 90% contra bots programados e checkpoints antigos."
+  },
+  {
+   "title": "O PPO esgotou",
+   "when": "21/11, 22h10",
+   "finding": "Três variações a partir do estágio 2 (continuação, crédito individual, política afiada) não produziram ganho mensurável. Com cerca de 150 partidas por atualização, o sinal de quais ações ajudam a vencer é fraco demais.",
+   "evidence": "Estágio 5 (it. 100) × estágio 2 (it. 390), ambos em argmax: 44% em 100 partidas."
+  },
+  {
+   "title": "Busca à frente com o simulador",
+   "when": "21/11, 22h40",
+   "finding": "A cada decisão, copiar o jogo e simular as 5 ações candidatas por 32 passos, com todos os tanques seguindo a rede, e somar o valor do crítico no fim. As cópias compartilham o estado do gerador aleatório, então a comparação entre ações é pareada.",
+   "evidence": "Busca × rede sozinha: 100% em 40 partidas, saldo +797, 9,6 abates por partida e nenhuma morte. A busca conhece o estado completo e a política do adversário, então a rede destilada não vai chegar a esse nível; a medida que importa é a rede destilada contra o estágio 2."
+  },
+  {
+   "title": "Rótulos da busca não são aprendíveis",
+   "when": "21/11, 23h15",
+   "finding": "A rede treinada para prever a escolha da busca piora em estados novos. A busca vence porque simula exatamente o que o adversário e o sorteio do jogo vão fazer, e isso não está na observação.",
+   "evidence": "Em 4 mil estados separados, a concordância com a busca caiu de 63% para 46% ao longo de 12 épocas e o retorno da ação escolhida ficou abaixo do da ação original."
+  },
+  {
+   "title": "Conjunto de redes diversas",
+   "when": "22/11, 00h20",
+   "finding": "Cada checkpoint erra em lugares diferentes. Somar as log-probabilidades de várias redes tira esse ruído. Redes de ramos diferentes do treino ajudam mais do que checkpoints do mesmo ramo, e 5 bastam.",
+   "evidence": "Em 200 partidas cada: conjunto de 5 redes diversas × melhor rede sozinha 71,5%; 8 redes × 5 redes 48,5%. Média dos pesos numa rede só não funciona (49% a 57%)."
+  },
+  {
+   "title": "Destilar o conjunto numa rede",
+   "when": "22/11, 00h45",
+   "finding": "Professor e aluno enxergam a mesma observação, então o alvo é aprendível. Doze iterações de 250 mil amostras (7 minutos) bastam.",
+   "evidence": "Rede destilada × conjunto: 50,5%. Rede destilada × melhor rede anterior: 69% (saldo +266). Contra o professor programado: 86,5% (era 78%). 200 partidas cada."
+  },
+  {
+   "title": "Arena em lote na GPU",
+   "when": "22/11, 00h40",
+   "finding": "As avaliações em CPU levavam minutos por confronto e limitavam a 40 a 100 partidas. Jogar dezenas de partidas ao mesmo tempo com inferência em lote permite 200 a 300 partidas por medida.",
+   "evidence": "400 partidas em 51 segundos; o confronto de controle (melhor rede × professor) repetiu os 78% medidos antes."
+  },
+  {
+   "title": "O ciclo de população saturou",
+   "when": "22/11, 03h50",
+   "finding": "Variações curtas a partir da mesma rede saem parecidas demais entre si e um pouco piores que a base; o conjunto delas deixa de ganhar. Juntar todas as redes destiladas, ou voltar a incluir as redes antigas do PPO, também não ajuda. O ganho do conjunto vinha de redes fortes e diferentes, e não há mais redes assim para somar.",
+   "evidence": "Rodadas 3 e 4: variações entre 37% e 52% contra a base, redes destiladas 51,0% e 52,7% (300 partidas cada), rejeitadas. Conjunto das 4 redes destiladas × base: 52,3%. Base + 5 redes do PPO × base: 46,3%. Ciclo interrompido no começo da rodada 5."
+  },
+  {
+   "title": "Rede final",
+   "when": "22/11, 04h10",
+   "finding": "A rede destilada da rodada 2 é a escolhida. A vantagem sobre a destilada 1 é pequena, mas apareceu em duas medidas independentes e ela não é pior contra nenhum grupo de adversários. O zip foi montado e jogado fora do repositório, só com o conteúdo dele e o motor original do professor.",
+   "evidence": "Rodada 2 × destilada 1: 52,4% em 800 partidas com sementes novas (saldo +49); antes, 55,3% em 300. Contra 14 adversários (200 partidas cada): média de 88,0% de vitórias e saldo +704, contra 87,2% e +680 da destilada 1. 0,35 ms por ação em CPU. Teste com o zip: 12 vitórias em 12 contra heurístico, aleatório e parado."
+  },
+  {
+   "title": "Deixar a 3ª torre com o adversário",
+   "when": "22/11, 04h20",
+   "finding": "Contra adversários fracos, 2 em cada 3 partidas acabam cedo: o adversário toma a torre neutra, nós a retomamos em uns 10 passos, ficamos com as 3 e a partida termina 100 passos depois. Testei não retomar essa torre antes do passo 700 quando o saldo mostra domínio. Os fins antecipados caem, mas enquanto o adversário tem uma torre o saldo cresce 1 ponto por passo em vez de 2, e contra adversários médios (que retomam torres, então ter 3 não encerra nada) a regra só perde. Descartada; o agent.py voltou à versão validada.",
+   "evidence": "64 partidas rastreadas contra o heurístico: 40 acabam por torres (saldo +1170) e 24 vão até o fim (+1567). Com a regra, em 200 partidas: heurístico +1301 → +1332, heurístico que farma menos +1076 → +1164; mas professor +598 → +554, deathball +855 → +772, PPO 1 +519 → +467. Com limiar mais frouxo as perdas dobram."
+  }
+ ],
+ "results": [
+  {
+   "match": "Heurístico que vai direto às torres × heurístico padrão",
+   "n": 200,
+   "win": "63,5%",
+   "margin": "+257"
+  },
+  {
+   "match": "Professor programado × heurístico",
+   "n": 200,
+   "win": "100%",
+   "margin": "+363"
+  },
+  {
+   "match": "Imitação (it. 120), amostrando × professor",
+   "n": 40,
+   "win": "22,5%",
+   "margin": "−521"
+  },
+  {
+   "match": "Imitação (it. 120), argmax × professor",
+   "n": 40,
+   "win": "57,5%",
+   "margin": "+37"
+  },
+  {
+   "match": "PPO 1 (it. 60) × heurístico",
+   "n": 30,
+   "win": "100%",
+   "margin": "+419"
+  },
+  {
+   "match": "PPO 1 (it. 60) + segurar a 3ª torre × heurístico",
+   "n": 30,
+   "win": "100%",
+   "margin": "+1218"
+  },
+  {
+   "match": "Idem, temperatura 0,5",
+   "n": 30,
+   "win": "100%",
+   "margin": "+1370"
+  },
+  {
+   "match": "PPO 2 (it. 340) × PPO 2 (it. 30)",
+   "n": 60,
+   "win": "48,3%",
+   "margin": "+49"
+  },
+  {
+   "match": "PPO 2 (it. 340) × PPO 1 (it. 70)",
+   "n": 60,
+   "win": "65,0%",
+   "margin": "+201"
+  },
+  {
+   "match": "PPO 2 (it. 340) × PPO 2 (it. 30), ambos com temperatura 0,5",
+   "n": 60,
+   "win": "56,7%",
+   "margin": "+27"
+  },
+  {
+   "match": "PPO 3 (it. 150) × PPO 2 (it. 390)",
+   "n": 80,
+   "win": "48,8%",
+   "margin": "0"
+  },
+  {
+   "match": "PPO 4 (it. 120) × PPO 2 (it. 390), ambos em argmax",
+   "n": 100,
+   "win": "53,0%",
+   "margin": "+69"
+  },
+  {
+   "match": "PPO 2 (it. 390) em argmax × professor",
+   "n": 100,
+   "win": "78,0%",
+   "margin": "+409"
+  },
+  {
+   "match": "PPO 4 (it. 120) em argmax × professor",
+   "n": 100,
+   "win": "55,0%",
+   "margin": "+127"
+  },
+  {
+   "match": "PPO 5 (it. 100) × PPO 2 (it. 390), ambos em argmax",
+   "n": 100,
+   "win": "44,0%",
+   "margin": "−133"
+  },
+  {
+   "match": "Agente × grupo coeso (deathball)",
+   "n": 40,
+   "win": "90,0%",
+   "margin": "+645"
+  },
+  {
+   "match": "Agente × caçadores em grupo",
+   "n": 40,
+   "win": "92,5%",
+   "margin": "+633"
+  },
+  {
+   "match": "Agente × defensivo (turtle)",
+   "n": 40,
+   "win": "75,0%",
+   "margin": "+467"
+  },
+  {
+   "match": "Busca à frente × rede sozinha (PPO 2 it. 390)",
+   "n": 40,
+   "win": "100%",
+   "margin": "+797"
+  },
+  {
+   "match": "Conjunto de 3 redes do PPO 2 × melhor rede sozinha",
+   "n": 100,
+   "win": "64,0%",
+   "margin": "+171"
+  },
+  {
+   "match": "Conjunto de 5 redes diversas × melhor rede sozinha",
+   "n": 200,
+   "win": "71,5%",
+   "margin": "+327"
+  },
+  {
+   "match": "Rede destilada × conjunto de 5 redes diversas",
+   "n": 200,
+   "win": "50,5%",
+   "margin": "−14"
+  },
+  {
+   "match": "Rede destilada × melhor rede anterior (PPO 2 it. 390)",
+   "n": 200,
+   "win": "69,0%",
+   "margin": "+266"
+  },
+  {
+   "match": "Rede destilada × professor",
+   "n": 200,
+   "win": "86,5%",
+   "margin": "+536"
+  },
+  {
+   "match": "Rede destilada × heurístico",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1318"
+  },
+  {
+   "match": "Rede final × rede destilada 1",
+   "n": 800,
+   "win": "52,4%",
+   "margin": "+49"
+  },
+  {
+   "match": "Rede final × professor",
+   "n": 200,
+   "win": "88,5%",
+   "margin": "+598"
+  },
+  {
+   "match": "Rede final × brawler",
+   "n": 200,
+   "win": "90,0%",
+   "margin": "+537"
+  },
+  {
+   "match": "Rede final × rush",
+   "n": 200,
+   "win": "89,0%",
+   "margin": "+575"
+  },
+  {
+   "match": "Rede final × heurístico",
+   "n": 200,
+   "win": "100,0%",
+   "margin": "+1301"
+  },
+  {
+   "match": "Rede final × aleatório",
+   "n": 200,
+   "win": "100,0%",
+   "margin": "+1583"
+  },
+  {
+   "match": "Rede final × melhor rede do PPO (PPO 2 it. 390)",
+   "n": 200,
+   "win": "64,5%",
+   "margin": "+246"
+  },
+  {
+   "match": "Rede final × PPO 2 it. 150 (maior Elo da escada)",
+   "n": 200,
+   "win": "74,5%",
+   "margin": "+326"
+  }
+ ],
+ "videos": [
+  {
+   "file": "final_vs_heuristico.mp4",
+   "title": "Agente final × heurístico de referência",
+   "caption": "1688 a 90, vitória por torres no passo 738. Média em 200 partidas: 100% de vitórias, saldo +1301."
+  },
+  {
+   "file": "final_vs_professor.mp4",
+   "title": "Agente final × professor programado",
+   "caption": "1365 a 785 em 800 passos. Partida típica: a média em 200 partidas é 88,5% de vitórias e saldo +598."
+  },
+  {
+   "file": "evolucao_vs_heuristico.mp4",
+   "title": "Evolução contra o heurístico",
+   "caption": "Quatro estágios jogam a mesma partida (mesma semente): imitação inicial 393 a 0, imitação final 404 a 48, PPO 1 785 a 51, PPO 2 com a regra de segurar a 3ª torre 1600 a 59."
+  },
+  {
+   "file": "candidato_vs_heuristico.mp4",
+   "title": "PPO 1 × heurístico de referência",
+   "caption": "1570 a 0 em 800 passos. O agente toma duas torres, segura a terceira e farma o placar."
+  },
+  {
+   "file": "candidato_vs_professor.mp4",
+   "title": "PPO 1 × professor programado",
+   "caption": "1213 a 987. Partida equilibrada até o fim, todos os tanques no nível 15."
+  },
+  {
+   "file": "teacher_vs_heuristic.mp4",
+   "title": "Professor programado × heurístico",
+   "caption": "O bot de regras que serviu de ponto de partida: vence por torres no passo 178."
+  }
+ ],
+ "pending": [
+  {
+   "who": "time",
+   "text": "Nome do time e dados do segundo integrante para completar o equipe.json e gerar o zip definitivo."
+  },
+  {
+   "who": "time",
+   "text": "Perguntar ao professor como o saldo de placar do desempate é calculado."
+  },
+  {
+   "who": "time",
+   "text": "Publicar o repositório no GitHub com gbc063_submission.zip na raiz."
+  }
+ ],
+ "headline": [
+  {
+   "k": "Vitórias contra o heurístico de referência",
+   "v": "100%",
+   "s": "rede final · 200 partidas"
+  },
+  {
+   "k": "Vitórias contra o professor programado",
+   "v": "88,5%",
+   "s": "rede final · 200 partidas"
+  },
+  {
+   "k": "Saldo médio contra o heurístico",
+   "v": "+1.301",
+   "s": "rede final · 200 partidas"
+  }
+ ]
 }

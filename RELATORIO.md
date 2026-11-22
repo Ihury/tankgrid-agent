@@ -1,133 +1,161 @@
 # Relatório — agente TankGrid
 
-Estado em 21/11/2026, 17h40. O treino foi **interrompido na iteração 70 do
-PPO** porque o MacBook estava numa fonte de 8 W e a bateria caiu a 5% (o
-macOS reduziu o desempenho em ~3×). O candidato atual já está validado no
-contrato do torneio; a continuação do treino está descrita no fim.
+Estado em 22/11/2026, 04h30. **A rede final está escolhida e validada no
+contrato do torneio.** Para gerar o `gbc063_submission.zip` definitivo
+falta só completar o `equipe.json` (nome do time e segundo integrante).
+
+O painel com gráficos, vídeos e todas as decisões está em
+[`dashboard/index.html`](dashboard/index.html) (dados gerados por
+`python -m lab.dashboard`).
 
 ## O jogo, em uma frase
 
 Quem segura mais torres por mais tempo vence; segurar as 3 por 100 passos
-encerra a partida. O heurístico de referência farma até o nível 6 e só
-então vai às torres, e as partidas dele acabam por volta do passo 300.
+encerra a partida. O desempate do torneio é o saldo de placar.
 
-## O que foi construído
+## Resultado
 
-| Peça | Onde | O que faz |
-| --- | --- | --- |
-| Rede do agente | [`agent.py`](agent.py) | CNN residual sobre a janela 15 × 15 + três grupos de atributos calculados só da observação: campos de distância (BFS) até torres e base, "primeiro obstáculo" em cada uma das 8 linhas de tiro a partir da casa atual e das 8 vizinhas, e torres na linha de tiro além da janela. 2,9 M de parâmetros, 0,4 ms por ação em CPU. |
-| Professor programado | [`lab/bots.py`](lab/bots.py) | Bot de regras com acesso ao estado (só no treino): avalia os 9 movimentos por valor do melhor tiro, perigo e objetivo. |
-| Imitação (DAgger) | [`lab/learner.py`](lab/learner.py) | O aluno joga, o professor rotula cada estado com a nota dos 9 movimentos (rótulos suaves). |
-| PPO em liga | [`lab/learner.py`](lab/learner.py), [`lab/worker.py`](lab/worker.py) | PPO + GAE, crítico centralizado (estado global, só no treino), recompensa de soma zero; adversários: a própria política, versões passadas (PFSP) e 8–9 bots. 240 partidas simultâneas em 10 processos. |
-| Segurar a 3ª torre | [`agent.py`](agent.py) (`hold_mask`) | Máscara de ações dentro da rede; ver abaixo. |
-| Avaliação | [`lab/arena.py`](lab/arena.py), [`lab/gauntlet.py`](lab/gauntlet.py), [`lab/ladder.py`](lab/ladder.py) | Partidas em paralelo, bateria fixa por snapshot, Elo. |
-| Lastro | [`lab/replay.py`](lab/replay.py), [`lab/showcase.py`](lab/showcase.py), [`lab/plots.py`](lab/plots.py), [`lab/stages.py`](lab/stages.py) | Vídeos, gráficos e checkpoints de estágios. |
-
-## Resultados medidos
+Agente final: `checkpoints/policy.pt` (cópia em
+`stages/08_destilado_2.pt`). Uma rede de 2,9 M de parâmetros, 11,8 MB,
+0,35 ms por ação em CPU, jogando sempre a ação mais provável.
 
 Todas as partidas são metade de cada lado do mapa. "Saldo" é a média de
-(nossos pontos − pontos deles).
+(nossos pontos − pontos deles). 200 partidas por linha, salvo indicação.
 
-| Confronto | Partidas | Vitórias | Saldo |
+| Adversário | Vitórias | Saldo |
+| --- | --- | --- |
+| aleatório | 100% | +1583 |
+| heurístico de referência | 100% | +1301 |
+| heurístico que farma menos (`farm=3`) | 100% | +1076 |
+| bots programados: deathball / turtle / farm9 | 96,5% / 91,5% / 90,5% | +855 / +629 / +622 |
+| bots programados: brawler / rush | 90,0% / 89,0% | +537 / +575 |
+| professor programado (ponto de partida do treino) | 88,5% | +598 |
+| PPO 1, iteração 70 (primeiro candidato) | 88,0% | +519 |
+| PPO 2, iteração 150 (maior Elo da escada do PPO) | 74,5% | +326 |
+| PPO 4, iteração 120 (ramo de crédito individual) | 71,0% | +388 |
+| PPO 2, iteração 390 (melhor rede só de PPO) | 64,5% | +246 |
+| rede destilada 1 (candidata anterior), 800 partidas | 52,4% | +49 |
+
+Dados brutos: [`media/final_pick.json`](media/final_pick.json). Vídeos:
+[final × heurístico](media/final_vs_heuristico.mp4) (1688–90),
+[final × professor](media/final_vs_professor.mp4) (1365–785),
+[evolução contra o heurístico](media/evolucao_vs_heuristico.mp4).
+
+O zip foi montado com o `submit.py` e jogado **fora do repositório**, só
+com o conteúdo dele e o motor original do professor: 12 vitórias em 12
+(heurístico, aleatório e parado, dos dois lados).
+
+O que **não** foi medido: qualquer partida contra agentes de outros times,
+e o tempo por ação na máquina do torneio.
+
+## Como a rede foi treinada
+
+| Etapa | Onde | O que faz | Volume |
 | --- | --- | --- | --- |
-| heurístico `farm=1` (vai direto às torres) × heurístico padrão | 200 | 63,5% | +257 |
-| professor programado × heurístico | 200 | 100% | +363 |
-| imitação, iteração 120, amostrando × professor | 40 | 22,5% | −521 |
-| imitação, iteração 120, argmax × professor | 40 | 57,5% | +37 |
-| PPO iteração 60 × heurístico | 30 | 100% | +419 |
-| PPO iteração 60 + segurar a 3ª torre × heurístico | 30 | 100% | +1218 |
-| idem, temperatura 0,5 | 30 | 100% | +1370 |
+| Professor programado | [`lab/bots.py`](lab/bots.py) | Bot de regras com acesso ao estado (só no treino): dá nota aos 9 movimentos por valor do melhor tiro, perigo e objetivo. Vence o heurístico em 100%. | — |
+| Imitação (DAgger) | [`lab/learner.py`](lab/learner.py) | O aluno joga, o professor rotula cada estado com a nota dos 9 movimentos (rótulos suaves). | 120 iterações, 14,0 M amostras |
+| PPO em liga, estágios 1 e 2 | [`lab/learner.py`](lab/learner.py), [`lab/worker.py`](lab/worker.py) | PPO + GAE, crítico centralizado (estado global, só no treino), recompensa de soma zero; adversários: a própria política, versões passadas (PFSP) e 8–9 bots. 240 partidas simultâneas. | 70 + 391 iterações, 58,5 M amostras |
+| Ramos alternativos de PPO | `runs/ppo3`, `ppo4`, `ppo5` | Crédito individual por tanque e PPO "afiado". Nenhum superou o estágio 2, mas serviram de membros do conjunto. | 451 iterações, 55,1 M amostras |
+| Conjunto de redes | [`lab/nets.py`](lab/nets.py), [`lab/fastarena.py`](lab/fastarena.py) | Soma das log-probabilidades de 5 redes de ramos diferentes, argmax. | — |
+| Destilação | [`lab/distill.py`](lab/distill.py) | Uma rede só aprende a imitar o conjunto (KL sobre as 81 ações, com DAgger). | 12 iterações de 250 mil amostras, 7 min |
+| Ciclo de população | [`lab/evolve.py`](lab/evolve.py) | Quatro variações curtas de PPO a partir da melhor rede → conjunto → destilação → aceita se vencer a base em 55% de 300 partidas. | 3 rodadas, 1 aceita; 116 M amostras |
 
-Bateria fixa por snapshot (24 partidas por adversário, política amostrando;
-amostra pequena, serve para ver a tendência — [gráfico](media/gauntlet.png)):
+A rede ([`agent.py`](agent.py)) é uma CNN residual sobre a janela 15 × 15
+mais três grupos de atributos calculados só da observação: campos de
+distância (BFS) até torres e base, "primeiro obstáculo" em cada uma das 8
+linhas de tiro a partir da casa atual e das 8 vizinhas, e torres na linha
+de tiro além da janela.
 
-| Estágio | heurístico | professor | rush | brawler |
-| --- | --- | --- | --- | --- |
-| imitação it. 20 | 100% | 12% | 12% | 33% |
-| imitação it. 120 | 100% | 33% | 25% | 12% |
-| PPO it. 10 | 100% | 62% | 58% | 38% |
-| PPO it. 60 | 100% | 67% | 71% | 67% |
-
-Curvas do treino: [media/treino.png](media/treino.png). Vídeos:
-[candidato × heurístico](media/candidato_vs_heuristico.mp4) (1570–0),
-[candidato × professor](media/candidato_vs_professor.mp4) (1213–987),
-[professor × heurístico](media/teacher_vs_heuristic.mp4).
-
-### Três achados que mudaram o treino
+## O que funcionou
 
 1. **Atributos de raio.** A CNN pura aprendia devagar a mirar. Num teste
-   offline (400 passos, mesmo conjunto de 209 mil amostras do professor),
-   dar à rede "o que há primeiro em cada linha de tiro" baixou a perda de
-   validação acima do piso de 1,82 para 1,67; subir a taxa de aprendizado
-   de 7e-4 para 2e-3 já tinha baixado de 1,97 para 1,82. Tamanho da rede
-   quase não importou, então ficou a menor (mais amostras por segundo).
-2. **Temperatura.** A imitação com rótulos suaves deixa a política
-   aleatória demais para jogar: a mesma rede passa de 22% para 57% de
-   vitórias contra o professor só trocando amostragem por argmax. O PPO
-   parte da política "afiada" (logits ÷ 0,5) e sem o termo de imitação, que
-   empurrava a entropia de volta para cima.
-3. **Saldo de placar.** Vencer cedo por torres rende ~+375; o desempate do
-   torneio é o saldo. Com 2 torres nossas, nenhuma do adversário e placar à
-   frente, o agente não atira na torre que falta até o passo 700 (depois
-   disso a captura não encerra o jogo antes do tempo). Nos bots
-   programados a regra levou o saldo contra o heurístico de +375 para +884
-   sem mudar o resultado contra adversários do mesmo nível (51% × 53%, 100
-   partidas cada, dentro do ruído); na rede, de +419 para +1218. A máscara
-   foi conferida no motor: em 6000 testes aleatórios com todas as classes,
-   nenhuma ação permitida feriu a torre.
+   offline (mesmas 209 mil amostras do professor), dar à rede "o que há
+   primeiro em cada linha de tiro" baixou a perda de validação de 1,82
+   para 1,67. O tamanho da rede quase não importou, então ficou a menor.
+2. **Jogar a ação mais provável.** A mesma rede (PPO 2 it. 390) vence o
+   professor em 78% jogando o argmax e em 60% amostrando. O argmax não
+   travou em laços contra nenhum de 18 adversários.
+3. **Segurar a 3ª torre.** Vencer cedo por torres rende cerca de +375; o
+   desempate é o saldo. Com 2 torres nossas, a outra neutra e placar à
+   frente, uma máscara dentro da rede proíbe os tiros que podem atingir a
+   torre que falta até o passo 700. Saldo contra o heurístico: +419 →
+   +1218. Conferida no motor: em 6000 testes aleatórios com todas as
+   classes, nenhuma ação permitida feriu a torre.
+4. **Conjunto de redes diferentes.** Cada checkpoint erra em lugares
+   diferentes. Cinco redes de ramos distintos do treino (inclusive os
+   descartados) venceram a melhor rede sozinha em 71,5% de 200 partidas.
+5. **Destilar o conjunto.** Como professor e aluno enxergam a mesma
+   observação, o alvo é aprendível: a rede destilada empata com o conjunto
+   (50,5%) pelo custo de uma rede, e vence a melhor rede do PPO em 69%.
 
-## Candidato atual
+## O que não funcionou
 
-`stages/05_candidato_segura_torre.pt` (= `checkpoints/policy.pt`): imitação
-(120 iterações, 14,0 M amostras) + PPO (70 iterações, 8,8 M amostras), com
-segurar a 3ª torre ligado e temperatura 0,5. Passa no teste de fumaça do
-`submit.py` (versões, carga dos pesos, ações válidas).
+| Tentativa | Resultado |
+| --- | --- |
+| Continuar o PPO (estágio 2, 391 iterações) | Estacionou: a iteração 340 fez 48,3% contra a iteração 30. Elo da escada: it. 150 = 1236, it. 390 = 1203. |
+| Crédito individual por tanque (PPO 3 e 4) | 48,8% e 53% contra o estágio 2; pior contra o professor. |
+| PPO "afiado", entropia baixa (PPO 5) | 44% contra o estágio 2. |
+| Explorador treinado só contra a rede principal | Não passou de 50%: não achou fraqueza explorável. |
+| Busca à frente com o simulador + imitação da busca | A busca com estado privilegiado vence 40 de 40, mas os rótulos não são aprendíveis da observação (concordância em dados novos caiu de 63% para 46%). |
+| Média dos pesos de vários checkpoints | 49% a 57%, dentro do ruído. |
+| Mais rodadas do ciclo de população | Rodadas 3 e 4: 51,0% e 52,7%, rejeitadas. Conjunto de todas as redes destiladas: 52,3%. Saturou. |
+| Deixar a 3ª torre com o adversário quando ele a toma | +30 a +90 de saldo contra o heurístico, −45 a −85 contra adversários médios. Descartada ([dados](media/hold_variants_parcial.txt)). |
 
-O que **não** foi medido ainda: o candidato com temperatura 0,5 contra os
-bots programados (só contra o heurístico), a escada de Elo entre estágios e
-qualquer comparação com agentes de outros times.
+O último item veio de um rastreamento
+([`scripts/tower_flips.py`](scripts/tower_flips.py)): em 40 de 64 partidas
+contra o heurístico ele toma a torre neutra, nós a retomamos em uns 10
+passos e a partida acaba 100 passos depois (saldo +1170, contra +1567
+quando vai até o fim). Uma torre nunca volta a ser neutra, então não há
+como recuperar o estado "2 nossas, 1 neutra"; é um teto do saldo contra
+adversários fracos que a rede atual não contorna.
 
-## Para continuar
+## Lastro
 
-Com o MacBook numa fonte adequada (o treino usa ~10 processos + GPU):
+- `runs/<treino>/metrics.jsonl`: uma linha por iteração de cada treino;
+  `runs/<treino>/gauntlet.jsonl`: bateria fixa por snapshot.
+- `runs/evo/log.jsonl`: cada rodada do ciclo de população.
+- `stages/`: 8 checkpoints, da imitação inicial à rede final. Qualquer um
+  joga com `python -m lab.replay --blue ckpt:stages/<arquivo>.pt`.
+- `media/`: vídeos, escada de Elo (`ladder.json`), comparação final.
+- `dashboard/notes.json`: decisões com data, achado e evidência.
 
-```bash
-# estágio 2: continua o PPO já com "segurar a 3ª torre" no treino
-python train.py --run runs/ppo2 --init runs/ppo1/state.pt --hold-until 700 \
-    --iters 600 --worker-device mps --lr 2e-4 --lr-final 8e-5 \
-    --ent 0.003 --ent-final 0.001 --target-kl 0.02 \
-    --extra-ckpts "runs/ppo1/snapshots/*.pt,runs/bc1/snapshots/iter_00120.pt" \
-    --bots "heuristic,heuristic:farm=3,random,script:teacher,script:rush,script:brawler,script:farm6,script:stack,script:noisy"
-
-# acompanha a bateria fixa enquanto treina
-python -m lab.gauntlet runs/ppo2 --n 24 --procs 3 --every 3 --watch
-```
-
-Depois: escolher o checkpoint final por todos-contra-todos
-(`lab.roundrobin`), medir temperatura (`lab.modes`), gerar o vídeo de
-evolução (`lab.showcase stages/*.pt`) e empacotar (`submit.py`).
-
-Pendências que dependem do time:
-
-- `equipe.json` (nome do time, integrantes e matrículas) — sem ele o
-  `submit.py` não gera o zip.
-- Confirmar com o professor como o "saldo de placar" do desempate é
-  calculado. Se for a soma de (pontos pró − pontos contra), segurar a 3ª
-  torre vale muito; se não for, a regra pode ser desligada com
-  `hold_until = 0` no checkpoint, sem retreinar.
-- O repositório precisa ser público no GitHub com o zip na raiz.
-
-## Reprodução do que já rodou
+## Reprodução
 
 ```bash
+# imitação
 python train.py --run runs/bc1 --iters 120 --worker-device mps \
     --width 32 --hidden 512 --blocks 1 --teacher script:teacher \
     --c-ppo 0 --c-bc 1 --beta 0.6 --beta-final 0 --p-self 0.25 --p-past 0 \
     --minibatch 2048 --lr 2e-3 --lr-final 4e-4 --snapshot-every 20 --sync 0
 
+# PPO em liga, estágio 1 (parado na iteração 70) e estágio 2
 python train.py --run runs/ppo1 --init runs/bc1/state.pt \
     --init-temperature 0.5 --iters 400 --worker-device mps --c-bc 0 \
     --lr 2e-4 --lr-final 1e-4 --ent 0.003 --ent-final 0.001 --target-kl 0.02
+python train.py --run runs/ppo2 --init runs/ppo1/state.pt --hold-until 700 \
+    --iters 600 --worker-device mps --lr 2e-4 --lr-final 8e-5 \
+    --ent 0.003 --ent-final 0.001 --target-kl 0.02 --sync 0 --offpolicy 1 \
+    --extra-ckpts "runs/ppo1/snapshots/*.pt,runs/bc1/snapshots/iter_00120.pt" \
+    --bots "heuristic,heuristic:farm=3,random,script:teacher,script:rush,script:brawler,script:farm6,script:stack,script:noisy"
+
+# conjunto de 5 redes → rede destilada 1
+python -m lab.distill --run runs/dist1 --init runs/ppo2/snapshots/iter_00390.pt \
+    --teacher runs/ppo2/snapshots/iter_00150.pt,runs/ppo2/snapshots/iter_00390.pt,runs/ppo1/snapshots/iter_00070.pt,runs/ppo5/snapshots/iter_00100.pt,runs/ppo4/snapshots/iter_00120.pt
+
+# ciclo de população (a rodada 2 gerou a rede final)
+python -m lab.evolve --base runs/dist1/snapshots/iter_0012.pt --rounds 7 --first 2
+
+# comparação final e medidas
+python scripts/final_pick.py
+python -m lab.fastarena 200 ckpt:checkpoints/policy.pt heuristic
 ```
 
-(`runs/ppo1` foi parado na iteração 70 de 400.)
+## Pendências que dependem do time
+
+- `equipe.json`: nome do time (hoje está `DEFINIR NOME DO TIME`) e o
+  segundo integrante. Depois, `python submit.py` gera o zip na raiz.
+- Confirmar com o professor como o saldo de placar do desempate é
+  calculado. Se não for a soma de (pontos pró − pontos contra), segurar a
+  3ª torre pode ser desligado com `hold_until = 0` no checkpoint, sem
+  retreinar.
+- O repositório precisa ser público no GitHub com o zip na raiz.

@@ -277,8 +277,8 @@ footer { color: var(--muted); font-size: 13px; }
   D.phases.forEach(function (p) { runLabel0[p.run] = p.label; });
   sbox.appendChild(el("span", { class: "pill" }, [
     el("span", { class: "dot" + (st.running ? " on" : "") }),
-    el("b", { text: st.running ? "Treino rodando" : "Treino parado" }),
-    el("span", { text: st.running ? ((st.kind === "expert" ? "destilação da busca" : (runLabel0[st.run] || st.run)) + " · iteração " + fmt(st.iter + (st.kind === "expert" ? 1 : 0))) : "" })
+    el("b", { text: st.running ? "Treino rodando" : (D.project.done ? "Treino concluído" : "Treino parado") }),
+    el("span", { text: !st.running ? (D.project.done || "") : st.kind === "evo" ? ("ciclo de população · rodada " + fmt(st.iter)) : ((runLabel0[st.run] || st.run) + " · iteração " + fmt(st.iter)) })
   ]));
   if (st.running && st.sps) sbox.appendChild(el("span", { class: "pill" }, [el("b", { text: fmt(st.sps / 1000, 1) + " mil" }), el("span", { text: "amostras por segundo" })]));
   if (st.battery) sbox.appendChild(el("span", { class: "pill" }, [el("span", { text: "Bateria" }), el("b", { text: st.battery })]));
@@ -293,7 +293,9 @@ footer { color: var(--muted); font-size: 13px; }
     $("tiles").appendChild(el("div", { class: "tile" }, [
       el("div", { class: "k", text: k }), el("div", { class: "v", text: v }), el("div", { class: "s", text: s })]));
   }
-  if (last) {
+  if (D.headline && D.headline.length) {
+    D.headline.forEach(function (h) { tile(h.k, h.v, h.s); });
+  } else if (last) {
     tile("Vitórias contra o heurístico de referência", pct(last.win.heuristic), src);
     tile("Vitórias contra o professor programado", pct(last.win["script:teacher"]), src);
     tile("Saldo médio contra o heurístico", signed(last.margin.heuristic), src);
@@ -467,7 +469,16 @@ footer { color: var(--muted); font-size: 13px; }
     tr.appendChild(el("tr", {}, [el("td", { text: "Explorador " + (e.run.match(/\d+/) || [""])[0] }), el("td", { class: "n", text: fmt(e.iters) + " it." }), el("td", { class: "n", text: "vence " + pct(e.win_last) + " do principal" })]));
   });
   run.appendChild(el("div", { class: "tablewrap" }, [tr]));
-  if (D.expert && D.expert.length) {
+  if (D.evo && D.evo.length) {
+    run.appendChild(el("p", { class: "muted", text: "Ciclo de população: cada rodada contra a melhor rede anterior" }));
+    var vt = el("table");
+    vt.appendChild(el("tr", {}, [el("th", { class: "n", text: "Rodada" }), el("th", { class: "n", text: "Variações" }), el("th", { class: "n", text: "Conjunto" }), el("th", { class: "n", text: "Destilada" }), el("th", { text: "Resultado" })]));
+    D.evo.forEach(function (e) {
+      vt.appendChild(el("tr", {}, [el("td", { class: "n", text: fmt(e.round) }), el("td", { class: "n", text: e.branches.map(function (b) { return fmt(100 * b); }).join(" · ") + "%" }), el("td", { class: "n", text: pct(e.ensemble) }), el("td", { class: "n", text: pct(e.dist) }), el("td", { text: e.accepted ? "✓ aceita" : "✕ rejeitada" })]));
+    });
+    run.appendChild(el("div", { class: "tablewrap" }, [vt]));
+  }
+  if (false && D.expert && D.expert.length) {
     run.appendChild(el("p", { class: "muted", text: "Destilação da busca à frente, por iteração" }));
     var et = el("table");
     et.appendChild(el("tr", {}, [el("th", { class: "n", text: "It." }), el("th", { class: "n", text: "Decisões rotuladas" }), el("th", { class: "n", text: "Busca muda a ação" }), el("th", { class: "n", text: "Rede acerta a busca" })]));
