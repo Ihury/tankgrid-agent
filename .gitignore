@@ -22,3 +22,5 @@ runs/evo/*/state.pt
 runs/evo/*/latest.pt
 runs/evo/*/latest.tmp
 runs/evo/*/policy.pt
+media/analise_*.json
+runs/aug/*.pt

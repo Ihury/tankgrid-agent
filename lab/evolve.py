@@ -47,7 +47,25 @@ BRANCHES = (
                 "--ent-final", "0.0005", "--init-temperature", "0.6"]),
     ("explorador", ["--lr", "1.5e-4", "--lr-final", "1.5e-4", "--ent",
                     "0.006", "--ent-final", "0.006", "--gamma", "0.99"]),
+    # Estilos (análise de 22/11: a partida se decide na corrida de nível
+    # dos primeiros 200 passos e em quem mantém mais tiros nas torres).
+    # caçador: prêmio individual por abate e dano causado.
+    ("cacador", ["--lr", "1e-4", "--lr-final", "1e-4", "--ent", "0.003",
+                 "--ent-final", "0.003",
+                 "--ind", "xp=0.001,kill=0.5,death=0.15,dealt=0.03,"
+                          "taken=0.0,spirit=0.5"]),
+    # largada: prêmio individual por experiência (subir de nível cedo).
+    ("largada", ["--lr", "1e-4", "--lr-final", "1e-4", "--ent", "0.003",
+                 "--ent-final", "0.003",
+                 "--ind", "xp=0.01,kill=0.1,death=0.2,dealt=0.0,"
+                          "taken=0.0,spirit=0.5"]),
+    # defensor: pune morrer e levar dano.
+    ("defensor", ["--lr", "1e-4", "--lr-final", "1e-4", "--ent", "0.003",
+                  "--ent-final", "0.003",
+                  "--ind", "xp=0.002,kill=0.05,death=0.5,dealt=0.0,"
+                           "taken=0.03,spirit=0.5"]),
 )
+DEFAULT_BRANCHES = "plano,individual,afiado,explorador"
 FIXED = ["runs/ppo2/snapshots/iter_00390.pt",
          "runs/ppo4/snapshots/iter_00120.pt",
          "runs/ppo1/snapshots/iter_00070.pt"]
@@ -70,7 +88,12 @@ def main(argv=None):
     ap.add_argument("--first", type=int, default=2)
     ap.add_argument("--iters", type=int, default=70)
     ap.add_argument("--accept", type=float, default=0.55)
+    ap.add_argument("--branches", default=DEFAULT_BRANCHES,
+                    help="variações da rodada, por nome, separadas por "
+                         "vírgula")
     args = ap.parse_args(argv)
+    known = dict(BRANCHES)
+    branches = [(name, known[name]) for name in args.branches.split(",")]
     root = Path("runs/evo")
     root.mkdir(parents=True, exist_ok=True)
     log = open(root / "log.jsonl", "a")
@@ -80,7 +103,7 @@ def main(argv=None):
         t0 = time.time()
         members, branch_rows = [base], []
         extra = ",".join(FIXED + bases[-3:])
-        for i, (name, opts) in enumerate(BRANCHES):
+        for i, (name, opts) in enumerate(branches):
             run = root / f"r{r}_{name}"
             final = run / "snapshots" / f"iter_{args.iters:05d}.pt"
             if not final.exists():

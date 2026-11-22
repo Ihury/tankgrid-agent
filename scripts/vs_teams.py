@@ -33,6 +33,20 @@ def make(spec, seed):
         weights = spec[4:] or "checkpoints/policy.pt"
         bot = PolicyBot(Agent(str(ROOT / weights), device="cpu"),
                         view_size=15)
+    elif spec.startswith("aim") or spec.startswith("tac"):
+        # aim<modo>:<pesos> ou tac<t><h><c>:<pesos> — regras de mira
+        # (lab.tower_aim): t = torre, h = caçar tanques, c = tiro à
+        # queima-roupa primeiro. Ex.: tac110:checkpoints/policy.pt
+        from lab.tower_aim import TowerAimAgent
+        head, _, weights = spec.partition(":")
+        if head.startswith("aim"):
+            kw = {"tower": int(head[3:] or 3)}
+        else:
+            kw = {"tower": int(head[3]), "hunt": int(head[4]),
+                  "close": int(head[5])}
+        bot = PolicyBot(TowerAimAgent(
+            str(ROOT / (weights or "checkpoints/policy.pt")), device="cpu",
+            **kw), view_size=15)
     elif Path(spec).is_dir():
         folder = Path(spec).resolve()
         name = "team_" + "".join(c if c.isalnum() else "_"

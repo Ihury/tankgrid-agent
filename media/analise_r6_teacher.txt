@@ -1,0 +1,97 @@
+nos:checkpoints/variants/aug_r6.pt x script:teacher: V 92.5% | saldo +690
+
+== todas: 200 partidas | saldo médio +690 ==
+saldo por bloco de 100 passos: +86 +82 +67 +77 +91 +92 +98 +96
+pontos nossos por bloco:       105 183 183 189 195 196 199 198
+pontos deles por bloco:        20 101 116 111 105 104 101 102
+torre cima : nossa 55% | deles 32% | neutra 13%
+torre meio : nossa 59% | deles 34% | neutra 7%
+torre baixo: nossa 66% | deles 29% | neutra 5%
+[nos] 1ª torre no passo 40, 2ª no 56 | nível médio 50:3.5 100:5.7 150:8.2 200:10.5 300:13.1 400:14.2
+   mortes/partida 1.5 (antes do passo 200: 0.2) | causa tanque 98%, invasor 2%
+   ao morrer: em desvantagem numérica 23%, sozinho 16%, nível menor que o de quem matou 33% | perto de torre propria 44%, inimiga 39%, longe 17%
+   tempo: torre_propria 49%, torre_alheia 36%, resto 11%, base 4%, morto 0% | atira em 99% dos passos, parado em 19%
+   tiros: em posição com linha para torre alheia em 71% dos passos | arma pronta: linha p/ torre 73% (usou 91%), linha p/ tanque 33%, sem alvo 18%, não atirou 1%
+   com torre e tanque na mira: torre 87%, tanque 6% (24% dos tiros prontos) | dano em torres/partida 1017
+   com linha p/ torre e sem usar (7% dos tiros prontos): mirou tanque 20%, forma 59%, nada 18%, não atirou 2% | sem linha p/ torre (27%): tanque 17%, forma 56%; outra casa ao alcance daria linha em 38%
+   só nível 15 (60% dos tiros prontos): linha p/ torre 84% (usou 93%); com linha e sem usar: tanque 26%, forma 54%, nada 18% | sem linha 16%: tanque 27%, forma 48%, outra casa daria linha 52%
+   torre perdida: 1º dano de volta em 3.5 passos
+   tanques por torre (ordenado): 300 39%, 210 37%, 200 10%, 110 6%, 100 3%, 111 2%
+   capturas/partida 67.4 (tomadas do outro time: 65.5; sem defensor a 7 casas: 30%) | retoma torre perdida em 11 passos (64.4/partida)
+[eles] 1ª torre no passo 86, 2ª no 136 | nível médio 50:3.6 100:5.9 150:8.7 200:11.4 300:14.0 400:14.7
+   mortes/partida 2.1 (antes do passo 200: 0.2) | causa tanque 97%, invasor 3%
+   ao morrer: em desvantagem numérica 39%, sozinho 32%, nível menor que o de quem matou 16% | perto de torre inimiga 44%, longe 29%, propria 27%
+   tempo: resto 53%, torre_alheia 25%, torre_propria 21%, base 1%, morto 1% | atira em 99% dos passos, parado em 17%
+   tiros: em posição com linha para torre alheia em 59% dos passos | arma pronta: linha p/ torre 59% (usou 86%), linha p/ tanque 36%, sem alvo 27%, não atirou 2%
+   com torre e tanque na mira: torre 78%, tanque 11% (22% dos tiros prontos) | dano em torres/partida 1009
+   com linha p/ torre e sem usar (8% dos tiros prontos): mirou tanque 30%, forma 61%, nada 9%, não atirou 0% | sem linha p/ torre (41%): tanque 19%, forma 57%; outra casa ao alcance daria linha em 30%
+   só nível 15 (66% dos tiros prontos): linha p/ torre 66% (usou 85%); com linha e sem usar: tanque 31%, forma 60%, nada 9% | sem linha 34%: tanque 23%, forma 51%, outra casa daria linha 36%
+   torre perdida: 1º dano de volta em 6.2 passos
+   tanques por torre (ordenado): 210 37%, 300 14%, 110 14%, 200 12%, 100 12%, 000 6%
+   capturas/partida 66.5 (tomadas do outro time: 65.4; sem defensor a 7 casas: 15%) | retoma torre perdida em 20 passos (63.5/partida)
+
+2 torres nossas e 1 neutra: 42 passos/partida | a terceira torre foi primeiro para: {'eles': 170, 'nos': 29, 'None': 1}
+
+== vitórias: 185 partidas | saldo médio +765 ==
+saldo por bloco de 100 passos: +88 +94 +79 +91 +100 +102 +107 +104
+pontos nossos por bloco:       106 188 189 196 200 201 203 202
+pontos deles por bloco:        18 95 110 104 100 99 97 98
+torre cima : nossa 56% | deles 31% | neutra 13%
+torre meio : nossa 61% | deles 32% | neutra 7%
+torre baixo: nossa 68% | deles 27% | neutra 5%
+[nos] 1ª torre no passo 40, 2ª no 56 | nível médio 50:3.5 100:5.8 150:8.3 200:10.7 300:13.3 400:14.3
+   mortes/partida 1.3 (antes do passo 200: 0.2) | causa tanque 97%, invasor 3%
+   ao morrer: em desvantagem numérica 21%, sozinho 14%, nível menor que o de quem matou 33% | perto de torre propria 47%, inimiga 37%, longe 16%
+   tempo: torre_propria 50%, torre_alheia 35%, resto 10%, base 3%, morto 0% | atira em 99% dos passos, parado em 20%
+   tiros: em posição com linha para torre alheia em 72% dos passos | arma pronta: linha p/ torre 74% (usou 91%), linha p/ tanque 32%, sem alvo 17%, não atirou 1%
+   com torre e tanque na mira: torre 88%, tanque 6% (24% dos tiros prontos) | dano em torres/partida 1028
+   com linha p/ torre e sem usar (7% dos tiros prontos): mirou tanque 20%, forma 61%, nada 18%, não atirou 2% | sem linha p/ torre (26%): tanque 16%, forma 59%; outra casa ao alcance daria linha em 39%
+   só nível 15 (61% dos tiros prontos): linha p/ torre 85% (usou 93%); com linha e sem usar: tanque 26%, forma 55%, nada 17% | sem linha 15%: tanque 28%, forma 50%, outra casa daria linha 53%
+   torre perdida: 1º dano de volta em 3.4 passos
+   tanques por torre (ordenado): 300 41%, 210 38%, 200 9%, 110 5%, 111 3%, 100 2%
+   capturas/partida 68.2 (tomadas do outro time: 66.3; sem defensor a 7 casas: 31%) | retoma torre perdida em 11 passos (65.2/partida)
+[eles] 1ª torre no passo 87, 2ª no 140 | nível médio 50:3.6 100:5.8 150:8.6 200:11.2 300:13.9 400:14.7
+   mortes/partida 2.2 (antes do passo 200: 0.2) | causa tanque 97%, invasor 3%
+   ao morrer: em desvantagem numérica 38%, sozinho 32%, nível menor que o de quem matou 16% | perto de torre inimiga 44%, longe 29%, propria 27%
+   tempo: resto 54%, torre_alheia 25%, torre_propria 19%, base 1%, morto 1% | atira em 99% dos passos, parado em 17%
+   tiros: em posição com linha para torre alheia em 60% dos passos | arma pronta: linha p/ torre 60% (usou 86%), linha p/ tanque 36%, sem alvo 26%, não atirou 2%
+   com torre e tanque na mira: torre 78%, tanque 11% (22% dos tiros prontos) | dano em torres/partida 1021
+   com linha p/ torre e sem usar (8% dos tiros prontos): mirou tanque 31%, forma 61%, nada 8%, não atirou 0% | sem linha p/ torre (40%): tanque 19%, forma 59%; outra casa ao alcance daria linha em 31%
+   só nível 15 (65% dos tiros prontos): linha p/ torre 67% (usou 86%); com linha e sem usar: tanque 32%, forma 60%, nada 8% | sem linha 33%: tanque 24%, forma 55%, outra casa daria linha 38%
+   torre perdida: 1º dano de volta em 6.2 passos
+   tanques por torre (ordenado): 210 38%, 300 14%, 110 14%, 200 12%, 100 11%, 000 6%
+   capturas/partida 67.3 (tomadas do outro time: 66.2; sem defensor a 7 casas: 15%) | retoma torre perdida em 20 passos (64.3/partida)
+
+== derrotas e empates: 15 partidas | saldo médio -230 ==
+saldo por bloco de 100 passos: +63 -57 -81 -91 -30 -30 -8 +4
+pontos nossos por bloco:       99 121 110 104 135 135 146 152
+pontos deles por bloco:        37 178 190 196 165 165 154 148
+torre cima : nossa 40% | deles 50% | neutra 9%
+torre meio : nossa 39% | deles 54% | neutra 7%
+torre baixo: nossa 46% | deles 50% | neutra 4%
+[nos] 1ª torre no passo 39, 2ª no 59 | nível médio 50:3.3 100:5.2 150:7.2 200:8.9 300:11.0 400:11.8
+   mortes/partida 3.8 (antes do passo 200: 0.5) | causa tanque 100%
+   ao morrer: em desvantagem numérica 33%, sozinho 28%, nível menor que o de quem matou 33% | perto de torre inimiga 49%, propria 30%, longe 21%
+   tempo: torre_alheia 39%, torre_propria 26%, resto 18%, base 16%, morto 1% | atira em 98% dos passos, parado em 11%
+   tiros: em posição com linha para torre alheia em 60% dos passos | arma pronta: linha p/ torre 60% (usou 88%), linha p/ tanque 39%, sem alvo 26%, não atirou 4%
+   com torre e tanque na mira: torre 84%, tanque 8% (25% dos tiros prontos) | dano em torres/partida 874
+   com linha p/ torre e sem usar (7% dos tiros prontos): mirou tanque 27%, forma 47%, nada 21%, não atirou 5% | sem linha p/ torre (40%): tanque 21%, forma 33%; outra casa ao alcance daria linha em 26%
+   só nível 15 (44% dos tiros prontos): linha p/ torre 74% (usou 90%); com linha e sem usar: tanque 35%, forma 39%, nada 21% | sem linha 26%: tanque 27%, forma 32%, outra casa daria linha 44%
+   torre perdida: 1º dano de volta em 5.4 passos
+   tanques por torre (ordenado): 210 25%, 200 21%, 300 17%, 110 17%, 100 15%, 000 3%
+   capturas/partida 57.3 (tomadas do outro time: 55.8; sem defensor a 7 casas: 16%) | retoma torre perdida em 22 passos (54.3/partida)
+[eles] 1ª torre no passo 64, 2ª no 89 | nível médio 50:3.9 100:6.8 150:10.2 200:13.1 300:14.5 400:14.8
+   mortes/partida 0.9 (antes do passo 200: 0.1) | causa tanque 92%, invasor 8%
+   ao morrer: em desvantagem numérica 46%, sozinho 38%, nível menor que o de quem matou 15% | perto de torre inimiga 62%, propria 31%, longe 8%
+   tempo: resto 40%, torre_propria 36%, torre_alheia 24%, base 1%, morto 0% | atira em 100% dos passos, parado em 18%
+   tiros: em posição com linha para torre alheia em 49% dos passos | arma pronta: linha p/ torre 47% (usou 84%), linha p/ tanque 38%, sem alvo 35%, não atirou 1%
+   com torre e tanque na mira: torre 77%, tanque 10% (21% dos tiros prontos) | dano em torres/partida 862
+   com linha p/ torre e sem usar (8% dos tiros prontos): mirou tanque 26%, forma 61%, nada 12%, não atirou 0% | sem linha p/ torre (53%): tanque 18%, forma 39%; outra casa ao alcance daria linha em 22%
+   só nível 15 (72% dos tiros prontos): linha p/ torre 47% (usou 83%); com linha e sem usar: tanque 28%, forma 59%, nada 13% | sem linha 53%: tanque 20%, forma 29%, outra casa daria linha 21%
+   torre perdida: 1º dano de volta em 6.6 passos
+   tanques por torre (ordenado): 210 29%, 200 19%, 100 17%, 110 14%, 300 14%, 000 4%
+   capturas/partida 57.3 (tomadas do outro time: 55.8; sem defensor a 7 casas: 15%) | retoma torre perdida em 16 passos (54.3/partida)
+
+piores: [(900014, -595), (900106, -468), (900177, -432), (900071, -401), (900059, -262), (900188, -239)]
+mediana: [(900190, 710), (900125, 712), (900109, 726)]
+melhores: [(900180, 1525), (900063, 1539), (900144, 1564)]

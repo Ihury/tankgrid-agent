@@ -725,20 +725,25 @@ class Agent:
             total = logp if total is None else total + logp
         return total
 
+    def scores(self, obs: np.ndarray) -> torch.Tensor:
+        """Logits `(81,)` já com a esquiva e a regra da 3ª torre."""
+        if self.net.aug:    # a esquiva é aplicada dentro da rede
+            x = augment(obs, self.tracker)
+        else:
+            x = obs
+        x = torch.as_tensor(x, device=self.device).unsqueeze(0)
+        logits = self._logits(x).squeeze(0).float().cpu()
+        if self.dodge > 0 and not self.net.aug:
+            cost = self._dodge_cost(obs)
+            if cost is not None:
+                logits = logits - cost
+        return logits
+
     @torch.no_grad()
     def act(self, obs: np.ndarray, greedy: bool | None = None) -> int:
         try:
             obs = np.asarray(obs, dtype=np.float32)
-            if self.net.aug:    # a esquiva é aplicada dentro da rede
-                x = augment(obs, self.tracker)
-            else:
-                x = obs
-            x = torch.as_tensor(x, device=self.device).unsqueeze(0)
-            logits = self._logits(x).squeeze(0).float().cpu()
-            if self.dodge > 0 and not self.net.aug:
-                cost = self._dodge_cost(obs)
-                if cost is not None:
-                    logits = logits - cost
+            logits = self.scores(obs)
             if self.temperature <= 1e-6:
                 return int(logits.argmax(dim=-1).item())
             probs = torch.softmax(logits / self.temperature, dim=-1)
