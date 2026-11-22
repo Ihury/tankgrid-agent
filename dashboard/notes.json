@@ -77,6 +77,11 @@
    "text": "A observação não informa a direção dos tiros. O agente guarda os tiros vistos no passo anterior, deduz a direção de cada um e evita as casas que eles vão cruzar. Vence a rede sozinha em 55,8% de 400 partidas e melhora o saldo contra os cinco adversários do painel."
   },
   {
+   "name": "Retreino com entradas novas",
+   "state": "rodando",
+   "text": "A rede passou a receber a direção deduzida de cada tiro inimigo e os atributos da classe de cada inimigo (dano, alcance, recarga, canos). Os canais novos entram com peso zero, então o ponto de partida joga exatamente como o agente atual (4793 ações idênticas em 4793). Duas rodadas do ciclo de população (rodadas 6 e 7) a partir daí; a rede nova só entra se vencer o agente atual em 55% de 300 partidas."
+  },
+  {
    "name": "Empacotamento",
    "state": "pendente",
    "text": "O zip foi montado e testado fora do repositório, com o motor original do professor (12 vitórias em 12, repetido com a esquiva). Falta só o nome do time e o segundo integrante no equipe.json para gerar o arquivo definitivo."
@@ -226,6 +231,12 @@
    "when": "22/11, 10h40",
    "finding": "Troquei só a classe do inimigo em observações reais. A ação muda em quase metade delas, mas sempre do mesmo jeito: quanto mais evoluída a classe, mais ele recua. Não há tática por classe. O espaço para isso é pequeno: a janela mostra 7 casas e a classe de menor alcance atira a 8, então todo inimigo visível já alcança o tanque.",
    "evidence": "7175 observações com inimigo na janela: a ação depende da classe em 46%. Aproxima em 33% dos casos contra um Duplo e em 23% contra um Tri-Ângulo; recua em 28% e 38%. Script scripts/class_sensitivity.py."
+  },
+  {
+   "title": "Memória e entradas derivadas valem no torneio?",
+   "when": "22/11, 11h40",
+   "finding": "Sim. O contrato diz que o agente recebe só a observação e proíbe ler o objeto do jogo, o gerador aleatório, arquivos, rede e subprocessos. Guardar as observações já recebidas e calcular coisas a partir delas não usa nada disso, e o próprio contrato prevê estado interno, zerado por reset(seed) a cada partida. A esquiva e as entradas novas usam apenas as observações.",
+   "evidence": "Seção 'Proibições' do README da arena do professor. O teste de fumaça do submit.py e as 12 partidas fora do repositório rodam com a memória ligada."
   }
  ],
  "results": [

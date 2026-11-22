@@ -16,6 +16,7 @@ from tankgrid.classes import MIRROR_DIR
 from tankgrid.observations import ObservationBuilder, decode_action, \
     encode_action
 
+from agent import BulletTracker, augment, split_obs
 from lab.featurize import G_DIM, global_state, opponent_kind
 
 REWARD_DEFAULTS = dict(score=0.005, win=5.0, capture=0.2, xp=0.002,
@@ -74,6 +75,13 @@ class Env:
         self.opp = "self"
         self.opp_kind = 0
         self.teacher = None
+        self.trackers = None    # rastreadores de tiros, um por time
+
+    def observe(self, tank):
+        obs = self.builder.observe(tank.id)
+        if self.trackers is None:
+            return obs
+        return augment(obs, self.trackers[tank.team])
 
     def reset(self, league, teacher_spec, make_player):
         specs, probs = league
@@ -81,6 +89,9 @@ class Env:
         self.opp_kind = opponent_kind(self.opp)
         seed = int(self.rng.integers(1 << 30))
         self.game.reset(seed)
+        if self.trackers is not None:
+            for tracker in self.trackers:
+                tracker.reset()
         for tank in self.game.tanks:
             tank.auto = True
         self.prev = tank_stats(self.game)
@@ -137,6 +148,9 @@ class RolloutWorker:
         payload = torch.load(path, map_location="cpu", weights_only=True)
         if self.actor is None:
             self.actor = build_net(payload["arch"]).eval().to(self.dev)
+            if self.actor.aug:  # observação ampliada para todas as redes
+                for e in self.envs:
+                    e.trackers = [BulletTracker(), BulletTracker()]
             self.critic = Critic(payload.get("critic_hidden", 256)).eval()
         self.actor.load_state_dict(payload["model"])
         self.critic.load_state_dict(payload["critic"])
@@ -190,7 +204,7 @@ class RolloutWorker:
                         continue
                     c = e.ctrl[tank.team]
                     if c == "L":
-                        L_obs.append(e.builder.observe(tank.id))
+                        L_obs.append(e.observe(tank))
                         L_meta.append((k, tank.team, tank.id,
                                        len(g_idx) - 1 - (
                                            1 if (tank.team == 0 and
@@ -205,8 +219,7 @@ class RolloutWorker:
                             L_tsc.append(sc9)
                             L_tsh.append(sh9)
                     elif c == "N":
-                        N_obs.setdefault(e.opp, []).append(
-                            e.builder.observe(tank.id))
+                        N_obs.setdefault(e.opp, []).append(e.observe(tank))
                         N_meta.setdefault(e.opp, []).append((k, tank))
                     else:
                         acts[k][tank.id] = e.bots[tank.team].act(g, tank)
@@ -230,8 +243,9 @@ class RolloutWorker:
                     acts[k][tid] = decode_action(int(execd[i]), team)
                     IDX.append((t, k, team, tid % 3))
                     GS.append(gs[gi])
-                S.append(x[:, :16].astype(np.float16))
-                C.append(x[:, 16:, 0, 0].copy())
+                spatial, scalars = split_obs(x)
+                S.append(spatial.astype(np.float16))
+                C.append(scalars.copy())
                 A.append(execd.astype(np.int16))
                 LP.append(logp.numpy())
                 TE.append(teach)

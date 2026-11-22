@@ -31,12 +31,14 @@ def gen_worker(args):
     torch.set_num_threads(1)
     from tankgrid import TankGridConfig, TankGridGame
     from tankgrid.observations import ObservationBuilder, decode_action
+    from agent import BulletTracker, augment, split_obs
     from lab.arena import make_player
     from lab.nets import load_actor
 
     dev = torch.device("mps")
     teachers = [load_actor(p, dev) for p in teacher_paths]
     student = load_actor(student_path, dev) if student_path else None
+    aug = any(net.aug for net in teachers)
     rng = np.random.default_rng(seed)
     gen = torch.Generator().manual_seed(seed)
 
@@ -48,6 +50,7 @@ def gen_worker(args):
         e.game = TankGridGame(TankGridConfig())
         e.builder = ObservationBuilder(e.game, 15)
         e.need_reset = True
+        e.trackers = [BulletTracker(), BulletTracker()] if aug else None
         envs.append(e)
 
     def reset(e):
@@ -60,6 +63,8 @@ def gen_worker(args):
             e.opp, seed=int(rng.integers(1 << 30)))
         e.by_student = student is not None and rng.random() < beta
         e.need_reset = False
+        for tracker in e.trackers or ():
+            tracker.reset()
 
     S, C, T = [], [], []
     count = 0
@@ -74,7 +79,9 @@ def gen_worker(args):
                 if not tank.alive:
                     continue
                 if e.bot is None or tank.team == e.side:
-                    obs.append(e.builder.observe(tank.id))
+                    o = e.builder.observe(tank.id)
+                    obs.append(augment(o, e.trackers[tank.team]) if aug
+                               else o)
                     meta.append((k, tank))
                 else:
                     acts[k][tank.id] = e.bot.act(g, tank)
@@ -82,13 +89,11 @@ def gen_worker(args):
         with torch.no_grad():
             xt = torch.from_numpy(x).to(dev)
             net0 = teachers[0]
-            spatial, scalars = xt[:, :16], xt[:, 16:, 0, 0]
+            spatial, scalars = split_obs(xt)
             prep = net0.prepare(spatial, scalars)
             total = 0
             for net in teachers:
-                logits = net.pi(net.trunk(*prep))
-                if net.hold_until > 0:
-                    logits = logits.masked_fill(net.hold_mask(scalars), -1e4)
+                logits = net.finish(net.pi(net.trunk(*prep)), scalars)
                 total = total + torch.log_softmax(logits.float(), dim=-1)
             target = torch.log_softmax(total / len(teachers), dim=-1)
             choice = target.argmax(dim=1)
@@ -109,8 +114,9 @@ def gen_worker(args):
             else:
                 a = int(choice[i])
             acts[k][tank.id] = decode_action(a, tank.team)
-        S.append(x[:, :16].astype(np.float16))
-        C.append(x[:, 16:, 0, 0].copy())
+        sp_np, sc_np = split_obs(x)
+        S.append(sp_np.astype(np.float16))
+        C.append(sc_np.copy())
         T.append(target)
         count += len(x)
         for k, e in enumerate(envs):

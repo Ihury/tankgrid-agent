@@ -248,6 +248,50 @@ RAY_STEPS = 8
 RAY_FEATS = 11
 N_RAY = 9 * 8 * RAY_FEATS + 9
 
+# --------------------------------------------------------------------- #
+# Observação ampliada (opcional, `arch["aug"]`): além dos 41 canais do
+# torneio, 8 planos com a direção deduzida de cada tiro inimigo e 9 planos
+# constantes com o custo de cada movimento (tiros que cruzam o destino).
+# Tudo sai do `BulletTracker`, que só usa as observações recebidas.
+# --------------------------------------------------------------------- #
+N_DIR_PLANES = 8
+N_COST = 9
+N_AUG_CHANNELS = N_CHANNELS + N_DIR_PLANES + N_COST
+MAX_COST = 5.0
+# Atributos públicos de cada classe (RULES.md), por índice de classe + 1
+# (0 = casa sem tanque): dano, alcance, intervalo de recarga, nº de canos,
+# atira para trás, canos lado a lado, leque, anda 2 casas.
+CLASS_ATTRS = np.array([
+    (0, 0, 0, 0, 0, 0, 0, 0),
+    (1.0, 8, 1.00, 1, 0, 0, 0, 0),   # Básico
+    (0.8, 8, 1.00, 2, 0, 1, 0, 0),   # Duplo
+    (2.0, 14, 1.50, 1, 0, 0, 0, 0),  # Atirador
+    (0.6, 8, 0.25, 1, 0, 0, 1, 0),   # Metralhadora
+    (1.0, 8, 1.00, 2, 1, 0, 0, 0),   # Flanco
+    (1.0, 8, 1.00, 3, 0, 0, 1, 0),   # Triplo
+    (1.0, 8, 1.25, 4, 1, 0, 1, 0),   # Quádruplo
+    (0.8, 8, 1.00, 4, 1, 1, 0, 0),   # Duplo-flanco
+    (3.0, 20, 2.00, 1, 0, 0, 0, 0),  # Assassino
+    (1.5, 14, 1.50, 1, 0, 0, 0, 0),  # Caçador
+    (3.5, 8, 1.75, 1, 0, 0, 0, 0),   # Destruidor
+    (0.6, 8, 0.25, 2, 0, 1, 0, 0),   # Artilheiro
+    (1.0, 8, 1.00, 3, 1, 0, 0, 1),   # Tri-Ângulo
+    (1.5, 3, 1.50, 0, 0, 0, 0, 0),   # Esmagador
+], np.float32) / np.array((3.5, 20, 2, 4, 1, 1, 1, 1), np.float32)
+N_CLASS_ATTRS = CLASS_ATTRS.shape[1]
+
+
+def split_obs(obs):
+    """`(B, C, 15, 15)` → planos espaciais e escalares, para a observação
+    do torneio (41 canais) ou a ampliada (58). Aceita numpy ou torch."""
+    spatial, scalars = obs[:, :N_SPATIAL], obs[:, N_SPATIAL:N_CHANNELS, 0, 0]
+    if obs.shape[1] > N_CHANNELS:
+        cat = torch.cat if isinstance(obs, torch.Tensor) else np.concatenate
+        split = N_CHANNELS + N_DIR_PLANES
+        spatial = cat([spatial, obs[:, N_CHANNELS:split]], 1)
+        scalars = cat([scalars, obs[:, split:, 0, 0]], 1)
+    return spatial, scalars
+
 
 def ray_index() -> np.ndarray:
     """Índices (na janela achatada; 225 = fora da janela) das casas ao
@@ -283,10 +327,17 @@ class PolicyNet(nn.Module):
     """CNN residual sobre a janela local + MLP dos escalares."""
 
     def __init__(self, n_actions: int = N_ACTIONS, width: int = 64,
-                 hidden: int = 512, blocks: int = 2, hold_until: int = 0):
+                 hidden: int = 512, blocks: int = 2, hold_until: int = 0,
+                 aug: int = 0, dodge: float = 0.0):
         super().__init__()
         self.width, self.hidden, self.blocks = width, hidden, blocks
         self.hold_until = int(hold_until)
+        # `aug`: a rede recebe a direção dos tiros inimigos e os atributos
+        # da classe de cada inimigo. `dodge`: desconto (em logits) do
+        # movimento cujo destino tem o custo máximo.
+        self.aug, self.dodge = int(aug), float(dodge)
+        self.register_buffer("class_attrs", torch.from_numpy(CLASS_ATTRS),
+                             persistent=False)
         # Máscara já expandida por (classe, torre, y, x) → 81 ações: no
         # forward é uma única consulta de tabela.
         shoot, move = hold_tables()
@@ -311,7 +362,8 @@ class PolicyNet(nn.Module):
                              persistent=False)
         self.rays = nn.Sequential(nn.Linear(N_RAY + N_TOWER_RAY, 256),
                                   nn.ReLU())
-        self.stem = nn.Conv2d(N_SPATIAL + N_EXTRA_SPATIAL, width, 3,
+        extra = (N_DIR_PLANES + N_CLASS_ATTRS) if self.aug else 0
+        self.stem = nn.Conv2d(N_SPATIAL + N_EXTRA_SPATIAL + extra, width, 3,
                               padding=1)
         self.res_a = nn.ModuleList(ResBlock(width) for _ in range(blocks))
         self.down = nn.Conv2d(width, 2 * width, 3, stride=2, padding=1)
@@ -371,14 +423,23 @@ class PolicyNet(nn.Module):
             0, MAP_W - 1)
         py = (scalars[:, 9].float() * (MAP_H - 1)).round().long().clamp(
             0, MAP_H - 1)
+        base = spatial[:, :N_SPATIAL]
         rays = torch.cat(
-            [self.ray_features(spatial[:, :N_SPATIAL]),
+            [self.ray_features(base),
              self.map_tower_rays[py, px].to(spatial.dtype)], dim=1)
-        spatial = torch.cat(
-            [spatial, self.map_planes[py, px].to(spatial.dtype)], dim=1)
+        planes = [base, self.map_planes[py, px].to(spatial.dtype)]
+        if self.aug:
+            if spatial.shape[1] >= N_SPATIAL + N_DIR_PLANES:
+                planes.append(spatial[:, N_SPATIAL:N_SPATIAL + N_DIR_PLANES])
+            else:
+                planes.append(torch.zeros_like(base[:, :N_DIR_PLANES]))
+            cls = (base[:, 6].float() * 14.0).round().long().clamp(0, 14)
+            planes.append(self.class_attrs[cls].permute(0, 3, 1, 2).to(
+                spatial.dtype))
         scalars = torch.cat(
-            [scalars, self.map_scalars[py, px].to(scalars.dtype)], dim=1)
-        return spatial, scalars, rays
+            [scalars[:, :N_SCALAR],
+             self.map_scalars[py, px].to(scalars.dtype)], dim=1)
+        return torch.cat(planes, dim=1), scalars, rays
 
     def trunk(self, spatial, scalars, rays) -> torch.Tensor:
         rays = self.rays(rays)
@@ -410,16 +471,21 @@ class PolicyNet(nn.Module):
         idx = ((cls * 3 + third) * MAP_H + py) * MAP_W + px
         return self.hold_table.index_select(0, idx) & active[:, None]
 
-    def forward_parts(self, spatial, scalars) -> torch.Tensor:
-        logits = self.pi(self.features(spatial, scalars))
+    def finish(self, logits, scalars) -> torch.Tensor:
+        """Regras fixas sobre os logits: esquiva e segurar a 3ª torre."""
+        if self.dodge > 0 and scalars.shape[1] >= N_SCALAR + N_COST:
+            cost = scalars[:, N_SCALAR:N_SCALAR + N_COST].to(logits.dtype)
+            logits = logits - self.dodge * cost.repeat_interleave(9, dim=1)
         if self.hold_until > 0:
             logits = logits.masked_fill(self.hold_mask(scalars), -1e4)
         return logits
 
+    def forward_parts(self, spatial, scalars) -> torch.Tensor:
+        return self.finish(self.pi(self.features(spatial, scalars)), scalars)
+
     def forward(self, obs: torch.Tensor) -> torch.Tensor:
-        """`obs`: (B, 41, 15, 15) → logits (B, 81)."""
-        return self.forward_parts(obs[:, :N_SPATIAL],
-                                  obs[:, N_SPATIAL:, 0, 0])
+        """`obs`: (B, 41 ou 58, 15, 15) → logits (B, 81)."""
+        return self.forward_parts(*split_obs(obs))
 
 
 def build_net(arch: dict | None = None) -> PolicyNet:
@@ -427,7 +493,9 @@ def build_net(arch: dict | None = None) -> PolicyNet:
     return PolicyNet(width=int(arch.get("width", 64)),
                      hidden=int(arch.get("hidden", 512)),
                      blocks=int(arch.get("blocks", 2)),
-                     hold_until=int(arch.get("hold_until", 0)))
+                     hold_until=int(arch.get("hold_until", 0)),
+                     aug=int(arch.get("aug", 0)),
+                     dodge=float(arch.get("dodge", 0.0)))
 
 
 DIRS = ((0, 0), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1),
@@ -464,6 +532,7 @@ class BulletTracker:
         self.cur = None
         self.cur_seen = None
         self.danger = {}        # casa da janela → nº de tiros (diagnóstico)
+        self.dirs = np.zeros((N_DIR_PLANES, VIEW_SIZE, VIEW_SIZE), np.float32)
 
     def update(self, obs: np.ndarray):
         r = VIEW_SIZE // 2
@@ -486,6 +555,8 @@ class BulletTracker:
             self.cur_seen = np.zeros(shape, bool)
             self.time = now
         self.danger = danger = {}
+        self.dirs = planes = np.zeros(
+            (N_DIR_PLANES, VIEW_SIZE, VIEW_SIZE), np.float32)
         bullets = obs[11] > 0.5
         if not bullets.any():
             return None
@@ -526,10 +597,14 @@ class BulletTracker:
                     strict |= bit
             dirs = strict or loose
             self.cur[py + by, px + bx] |= dirs
-            if not dirs or max(abs(bx - r), abs(by - r)) > reach:
+            if not dirs:
                 continue
+            close = max(abs(bx - r), abs(by - r)) <= reach
             for d in range(1, 9):
                 if not dirs & (1 << d):
+                    continue
+                planes[d - 1, by, bx] = 1.0
+                if not close:
                     continue
                 dx, dy = DIRS[d]
                 for k in range(1, BULLET_SPEED + 1):
@@ -553,6 +628,22 @@ class BulletTracker:
                     x, y = nx, ny
             cost[m] = danger.get((x, y), 0)
         return cost
+
+
+def augment(obs: np.ndarray, tracker: BulletTracker) -> np.ndarray:
+    """Observação do torneio `(41, 15, 15)` → ampliada `(58, 15, 15)`."""
+    out = np.zeros((N_AUG_CHANNELS, VIEW_SIZE, VIEW_SIZE), np.float32)
+    out[:N_CHANNELS] = obs
+    try:
+        cost = tracker.update(obs)
+    except Exception:
+        tracker.reset()
+        return out
+    out[N_CHANNELS:N_CHANNELS + N_DIR_PLANES] = tracker.dirs
+    if cost is not None and cost.max() > cost.min():
+        cost = np.minimum(cost - cost.min(), MAX_COST) / MAX_COST
+        out[N_CHANNELS + N_DIR_PLANES:] = cost[:, None, None]
+    return out
 
 
 class Agent:
@@ -625,13 +716,11 @@ class Agent:
     def _logits(self, obs: torch.Tensor) -> torch.Tensor:
         if len(self.nets) == 1:
             return self.net(obs)
-        spatial, scalars = obs[:, :N_SPATIAL], obs[:, N_SPATIAL:, 0, 0]
+        spatial, scalars = split_obs(obs)
         prep = self.net.prepare(spatial, scalars)
         total = None
         for net in self.nets:
-            logits = net.pi(net.trunk(*prep))
-            if net.hold_until > 0:
-                logits = logits.masked_fill(net.hold_mask(scalars), -1e4)
+            logits = net.finish(net.pi(net.trunk(*prep)), scalars)
             logp = torch.log_softmax(logits.float(), dim=-1)
             total = logp if total is None else total + logp
         return total
@@ -640,9 +729,13 @@ class Agent:
     def act(self, obs: np.ndarray, greedy: bool | None = None) -> int:
         try:
             obs = np.asarray(obs, dtype=np.float32)
-            x = torch.as_tensor(obs, device=self.device).unsqueeze(0)
+            if self.net.aug:    # a esquiva é aplicada dentro da rede
+                x = augment(obs, self.tracker)
+            else:
+                x = obs
+            x = torch.as_tensor(x, device=self.device).unsqueeze(0)
             logits = self._logits(x).squeeze(0).float().cpu()
-            if self.dodge > 0:
+            if self.dodge > 0 and not self.net.aug:
                 cost = self._dodge_cost(obs)
                 if cost is not None:
                     logits = logits - cost

@@ -168,8 +168,10 @@ def build() -> dict:
     running_evo = subprocess.run(["pgrep", "-f", "lab.evolve"],
                                  capture_output=True, text=True).stdout
     if running_evo.strip():
+        rounds = [int(d.name[1:].split("_")[0])
+                  for d in (ROOT / "runs" / "evo").glob("r*_plano")]
         status.update(running=True, kind="evo", run="evo",
-                      iter=len(evo) + 2)
+                      iter=max(rounds, default=len(evo) + 2))
     return {
         "evo": evo,
         "updated": time.strftime("%d/%m/%Y %H:%M"),

@@ -28,14 +28,13 @@ def _load_side(spec, dev):
 
 @torch.no_grad()
 def _choose(nets, x):
+    from agent import split_obs
     net0 = nets[0]
-    spatial, scalars = x[:, :16], x[:, 16:, 0, 0]
+    spatial, scalars = split_obs(x)
     prep = net0.prepare(spatial, scalars)
     total = 0
     for net in nets:
-        logits = net.pi(net.trunk(*prep))
-        if net.hold_until > 0:
-            logits = logits.masked_fill(net.hold_mask(scalars), -1e4)
+        logits = net.finish(net.pi(net.trunk(*prep)), scalars)
         total = total + (torch.log_softmax(logits.float(), dim=-1)
                          if len(nets) > 1 else logits.float())
     return total.argmax(dim=1).cpu().tolist()
@@ -46,9 +45,14 @@ def _play(job):
     torch.set_num_threads(1)
     from tankgrid import TankGridConfig, TankGridGame
     from tankgrid.observations import ObservationBuilder, decode_action
+    from agent import BulletTracker, augment
     from lab.arena import make_player
     dev = torch.device(device)
     sides = (_load_side(spec_a, dev), _load_side(spec_b, dev))
+    # Redes com observação ampliada recebem a direção dos tiros (e a
+    # esquiva embutida); cada time de cada partida tem o seu rastreador.
+    aug = [side is not None and any(net.aug for net in side)
+           for side in sides]
     specs = (spec_a, spec_b)
 
     class Env:
@@ -61,6 +65,7 @@ def _play(job):
             tank.auto = True
         e.builder = ObservationBuilder(e.game, 15)
         e.a_team = seed % 2             # time do jogador A nesta partida
+        e.trackers = [BulletTracker() if a else None for a in aug]
         e.bots = [None, None]
         for k in (0, 1):
             if sides[k] is None:
@@ -84,7 +89,8 @@ def _play(job):
                 if sides[k] is None:
                     acts[id(e)][tank.id] = e.bots[k].act(g, tank)
                 else:
-                    obs[k].append(e.builder.observe(tank.id))
+                    o = e.builder.observe(tank.id)
+                    obs[k].append(augment(o, e.trackers[k]) if aug[k] else o)
                     meta[k].append((e, tank))
         for k in (0, 1):
             if obs[k]:
