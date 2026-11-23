@@ -27,18 +27,22 @@ OPPONENTS = ("mirror", "mirror", "mirror", "script:teacher", "script:rush",
 
 
 def gen_worker(args):
-    wid, teacher_paths, student_path, n_samples, seed, beta, eps, n_envs = args
+    (wid, teacher_paths, student_path, n_samples, seed, beta, eps, n_envs,
+     rule_spec) = args
     torch.set_num_threads(1)
     from tankgrid import TankGridConfig, TankGridGame
     from tankgrid.observations import ObservationBuilder, decode_action
     from agent import BulletTracker, augment, split_obs
     from lab.arena import make_player
     from lab.nets import load_actor
+    from lab.worker import make_rule
 
+    rule = make_rule(rule_spec)     # regra de mira aplicada à ação jogada
     dev = torch.device("mps")
     teachers = [load_actor(p, dev) for p in teacher_paths]
     student = load_actor(student_path, dev) if student_path else None
     aug = any(net.aug for net in teachers)
+    mem = any(net.mem for net in teachers + ([student] if student else []))
     rng = np.random.default_rng(seed)
     gen = torch.Generator().manual_seed(seed)
 
@@ -50,7 +54,8 @@ def gen_worker(args):
         e.game = TankGridGame(TankGridConfig())
         e.builder = ObservationBuilder(e.game, 15)
         e.need_reset = True
-        e.trackers = [BulletTracker(), BulletTracker()] if aug else None
+        e.trackers = [BulletTracker(mem=mem), BulletTracker(mem=mem)] \
+            if aug else None
         envs.append(e)
 
     def reset(e):
@@ -97,8 +102,10 @@ def gen_worker(args):
                 total = total + torch.log_softmax(logits.float(), dim=-1)
             target = torch.log_softmax(total / len(teachers), dim=-1)
             choice = target.argmax(dim=1)
+            t_logits = target.cpu()
             if student is not None:
-                s_choice = student(xt).float().argmax(dim=1)
+                s_logits = student(xt).float().cpu()
+                s_choice = s_logits.argmax(dim=1)
             explore = torch.multinomial(target.exp().cpu(), 1,
                                         generator=gen).squeeze(1)
             target = target.cpu().numpy().astype(np.float16)
@@ -113,6 +120,9 @@ def gen_worker(args):
                 a = int(s_choice[i])
             else:
                 a = int(choice[i])
+            if rule:
+                lg = s_logits if e.by_student else t_logits
+                a = int(rule(x[i:i + 1], lg[i:i + 1], [a])[0])
             acts[k][tank.id] = decode_action(a, tank.team)
         sp_np, sc_np = split_obs(x)
         S.append(sp_np.astype(np.float16))
@@ -182,6 +192,9 @@ def main(argv=None):
     ap.add_argument("--epochs", type=int, default=2)
     ap.add_argument("--beta", type=float, default=0.6)
     ap.add_argument("--eps", type=float, default=0.05)
+    ap.add_argument("--rule", default="",
+                    help="regra de mira aplicada à ação jogada, ex.: "
+                         "aim_tower=1,aim_hunt=1,aim_step=8")
     args = ap.parse_args(argv)
 
     from lab.nets import export_policy, load_actor
@@ -198,7 +211,8 @@ def main(argv=None):
         t0 = time.time()
         per = args.samples // args.procs
         jobs = [(w, teachers, current, per, 7000 * it + w, args.beta,
-                 args.eps, args.envs) for w in range(args.procs)]
+                 args.eps, args.envs, args.rule or None)
+                for w in range(args.procs)]
         outs = pool.map(gen_worker, jobs)
         data = {k: np.concatenate([o[k] for o in outs]) for k in outs[0]}
         t_gen = time.time() - t0

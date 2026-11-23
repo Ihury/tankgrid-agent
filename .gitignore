@@ -24,3 +24,4 @@ runs/evo/*/latest.tmp
 runs/evo/*/policy.pt
 media/analise_*.json
 runs/aug/*.pt
+runs/mem/*.pt

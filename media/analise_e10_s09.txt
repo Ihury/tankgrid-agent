@@ -1,0 +1,115 @@
+nos x nos:stages/09_final_esquiva.pt: V 75.0% | saldo +290
+
+== todas: 120 partidas | saldo médio +290 ==
+saldo por bloco de 100 passos: +24 +21 +45 +35 +40 +36 +47 +44
+pontos nossos por bloco:       76 142 172 167 170 168 173 172
+pontos deles por bloco:        51 121 127 133 130 132 127 128
+torre cima : nossa 45% | deles 38% | neutra 17%
+torre meio : nossa 55% | deles 40% | neutra 6%
+torre baixo: nossa 55% | deles 41% | neutra 4%
+[nos] 1ª torre no passo 36, 2ª no 65 | nível médio 50:3.2 100:5.4 150:8.3 200:10.6 300:13.3 400:14.2
+   mortes/partida 3.9 (antes do passo 200: 0.7) | causa tanque 97%, invasor 3%, torre 0%
+   ao morrer: em desvantagem numérica 39%, sozinho 23%, nível menor que o de quem matou 32% | perto de torre propria 53%, inimiga 31%, longe 16%
+   tempo: torre_propria 44%, torre_alheia 40%, resto 14%, morto 1%, base 1% | atira em 99% dos passos, parado em 11%
+   tiros: em posição com linha para torre alheia em 79% dos passos | arma pronta: linha p/ torre 79% (usou 98%), linha p/ tanque 46%, sem alvo 11%, não atirou 2%
+   com torre e tanque na mira: torre 97%, tanque 2% (36% dos tiros prontos) | dano em torres/partida 1296
+   com linha p/ torre e sem usar (1% dos tiros prontos): mirou tanque 51%, forma 35%, nada 13%, não atirou 0% | sem linha p/ torre (21%): tanque 30%, forma 45%; outra casa ao alcance daria linha em 24%
+   só nível 15 (61% dos tiros prontos): linha p/ torre 86% (usou 99%); com linha e sem usar: tanque 67%, forma 23%, nada 10% | sem linha 14%: tanque 43%, forma 34%, outra casa daria linha 34%
+   torre perdida: 1º dano de volta em 3.3 passos
+   XP do time nos passos 0-100: total 138 | quadrado 18, triangulo 7, pentagono 14, invasor 6, torre 91, abate 1
+   XP do time nos passos 100-200: total 373 | quadrado 16, triangulo 10, pentagono 112, invasor 16, torre 209, abate 11
+   XP do time nos passos 200-400: total 1054 | quadrado 42, triangulo 28, pentagono 277, invasor 41, torre 580, abate 87
+   tanques por torre (ordenado): 210 50%, 300 27%, 200 7%, 110 7%, 111 5%, 000 2%
+   capturas/partida 85.8 (tomadas do outro time: 84.2; sem defensor a 7 casas: 14%) | retoma torre perdida em 11 passos (82.8/partida)
+[eles] 1ª torre no passo 39, 2ª no 88 | nível médio 50:3.3 100:5.7 150:8.7 200:11.2 300:13.8 400:14.6
+   mortes/partida 1.6 (antes do passo 200: 0.3) | causa tanque 97%, invasor 3%, torre 1%
+   ao morrer: em desvantagem numérica 38%, sozinho 25%, nível menor que o de quem matou 28% | perto de torre inimiga 54%, propria 30%, longe 16%
+   tempo: torre_alheia 45%, torre_propria 33%, resto 20%, base 1%, morto 0% | atira em 99% dos passos, parado em 8%
+   tiros: em posição com linha para torre alheia em 72% dos passos | arma pronta: linha p/ torre 73% (usou 86%), linha p/ tanque 48%, sem alvo 13%, não atirou 1%
+   com torre e tanque na mira: torre 82%, tanque 10% (34% dos tiros prontos) | dano em torres/partida 1287
+   com linha p/ torre e sem usar (10% dos tiros prontos): mirou tanque 32%, forma 46%, nada 21%, não atirou 1% | sem linha p/ torre (27%): tanque 28%, forma 49%; outra casa ao alcance daria linha em 49%
+   só nível 15 (67% dos tiros prontos): linha p/ torre 78% (usou 86%); com linha e sem usar: tanque 35%, forma 41%, nada 22% | sem linha 22%: tanque 34%, forma 43%, outra casa daria linha 60%
+   torre perdida: 1º dano de volta em 4.3 passos
+   XP do time nos passos 0-100: total 146 | quadrado 21, triangulo 10, pentagono 14, invasor 13, torre 86, abate 3
+   XP do time nos passos 100-200: total 409 | quadrado 18, triangulo 11, pentagono 126, invasor 20, torre 205, abate 29
+   XP do time nos passos 200-400: total 1203 | quadrado 47, triangulo 28, pentagono 304, invasor 55, torre 585, abate 184
+   tanques por torre (ordenado): 210 53%, 300 28%, 110 5%, 200 5%, 111 5%, 000 2%
+   capturas/partida 85.3 (tomadas do outro time: 83.9; sem defensor a 7 casas: 12%) | retoma torre perdida em 14 passos (82.3/partida)
+
+2 torres nossas e 1 neutra: 29 passos/partida | a terceira torre foi primeiro para: {'nos': 69, 'eles': 51}
+
+== vitórias: 90 partidas | saldo médio +482 ==
+saldo por bloco de 100 passos: +31 +46 +76 +62 +66 +62 +73 +67
+pontos nossos por bloco:       79 154 188 181 183 181 186 183
+pontos deles por bloco:        48 108 112 119 117 119 114 117
+torre cima : nossa 48% | deles 35% | neutra 17%
+torre meio : nossa 60% | deles 35% | neutra 6%
+torre baixo: nossa 59% | deles 37% | neutra 4%
+[nos] 1ª torre no passo 35, 2ª no 62 | nível médio 50:3.3 100:5.5 150:8.4 200:10.9 300:13.7 400:14.5
+   mortes/partida 3.1 (antes do passo 200: 0.5) | causa tanque 98%, invasor 2%
+   ao morrer: em desvantagem numérica 31%, sozinho 19%, nível menor que o de quem matou 28% | perto de torre propria 59%, inimiga 26%, longe 15%
+   tempo: torre_propria 49%, torre_alheia 39%, resto 11%, morto 1%, base 1% | atira em 99% dos passos, parado em 12%
+   tiros: em posição com linha para torre alheia em 78% dos passos | arma pronta: linha p/ torre 79% (usou 98%), linha p/ tanque 47%, sem alvo 11%, não atirou 1%
+   com torre e tanque na mira: torre 97%, tanque 2% (36% dos tiros prontos) | dano em torres/partida 1297
+   com linha p/ torre e sem usar (1% dos tiros prontos): mirou tanque 47%, forma 38%, nada 14%, não atirou 0% | sem linha p/ torre (21%): tanque 30%, forma 46%; outra casa ao alcance daria linha em 25%
+   só nível 15 (63% dos tiros prontos): linha p/ torre 86% (usou 99%); com linha e sem usar: tanque 63%, forma 27%, nada 11% | sem linha 14%: tanque 43%, forma 34%, outra casa daria linha 35%
+   torre perdida: 1º dano de volta em 3.2 passos
+   XP do time nos passos 0-100: total 142 | quadrado 18, triangulo 7, pentagono 17, invasor 6, torre 92, abate 1
+   XP do time nos passos 100-200: total 387 | quadrado 15, triangulo 9, pentagono 124, invasor 15, torre 210, abate 14
+   XP do time nos passos 200-400: total 1111 | quadrado 38, triangulo 27, pentagono 309, invasor 45, torre 586, abate 107
+   tanques por torre (ordenado): 210 50%, 300 30%, 200 6%, 110 6%, 111 5%, 000 2%
+   capturas/partida 85.9 (tomadas do outro time: 84.2; sem defensor a 7 casas: 15%) | retoma torre perdida em 10 passos (82.9/partida)
+[eles] 1ª torre no passo 40, 2ª no 93 | nível médio 50:3.3 100:5.5 150:8.4 200:10.8 300:13.7 400:14.6
+   mortes/partida 1.8 (antes do passo 200: 0.3) | causa tanque 98%, invasor 2%, torre 1%
+   ao morrer: em desvantagem numérica 39%, sozinho 26%, nível menor que o de quem matou 30% | perto de torre inimiga 56%, propria 28%, longe 16%
+   tempo: torre_alheia 47%, torre_propria 29%, resto 24%, base 1%, morto 1% | atira em 99% dos passos, parado em 7%
+   tiros: em posição com linha para torre alheia em 72% dos passos | arma pronta: linha p/ torre 73% (usou 86%), linha p/ tanque 47%, sem alvo 13%, não atirou 1%
+   com torre e tanque na mira: torre 82%, tanque 10% (33% dos tiros prontos) | dano em torres/partida 1288
+   com linha p/ torre e sem usar (10% dos tiros prontos): mirou tanque 32%, forma 46%, nada 20%, não atirou 2% | sem linha p/ torre (27%): tanque 28%, forma 49%; outra casa ao alcance daria linha em 49%
+   só nível 15 (67% dos tiros prontos): linha p/ torre 78% (usou 86%); com linha e sem usar: tanque 35%, forma 42%, nada 21% | sem linha 22%: tanque 34%, forma 43%, outra casa daria linha 60%
+   torre perdida: 1º dano de volta em 4.4 passos
+   XP do time nos passos 0-100: total 141 | quadrado 20, triangulo 10, pentagono 12, invasor 13, torre 83, abate 2
+   XP do time nos passos 100-200: total 383 | quadrado 18, triangulo 11, pentagono 111, invasor 18, torre 202, abate 22
+   XP do time nos passos 200-400: total 1145 | quadrado 51, triangulo 30, pentagono 266, invasor 53, torre 589, abate 157
+   tanques por torre (ordenado): 210 54%, 300 26%, 110 6%, 200 6%, 111 5%, 000 2%
+   capturas/partida 85.2 (tomadas do outro time: 83.9; sem defensor a 7 casas: 12%) | retoma torre perdida em 15 passos (82.2/partida)
+
+== derrotas e empates: 30 partidas | saldo médio -284 ==
+saldo por bloco de 100 passos: +4 -53 -48 -49 -39 -43 -31 -25
+pontos nossos por bloco:       66 107 126 125 131 129 134 137
+pontos deles por bloco:        61 160 174 175 169 171 166 163
+torre cima : nossa 37% | deles 47% | neutra 16%
+torre meio : nossa 40% | deles 54% | neutra 6%
+torre baixo: nossa 42% | deles 54% | neutra 4%
+[nos] 1ª torre no passo 39, 2ª no 72 | nível médio 50:3.1 100:5.1 150:7.9 200:9.7 300:12.2 400:13.5
+   mortes/partida 6.3 (antes do passo 200: 1.3) | causa tanque 95%, invasor 5%, torre 1%
+   ao morrer: em desvantagem numérica 50%, sozinho 30%, nível menor que o de quem matou 37% | perto de torre propria 43%, inimiga 38%, longe 19%
+   tempo: torre_alheia 45%, torre_propria 31%, resto 22%, morto 2%, base 1% | atira em 98% dos passos, parado em 8%
+   tiros: em posição com linha para torre alheia em 80% dos passos | arma pronta: linha p/ torre 80% (usou 98%), linha p/ tanque 45%, sem alvo 12%, não atirou 2%
+   com torre e tanque na mira: torre 97%, tanque 2% (36% dos tiros prontos) | dano em torres/partida 1296
+   com linha p/ torre e sem usar (1% dos tiros prontos): mirou tanque 66%, forma 25%, nada 8%, não atirou 1% | sem linha p/ torre (20%): tanque 30%, forma 43%; outra casa ao alcance daria linha em 21%
+   só nível 15 (54% dos tiros prontos): linha p/ torre 87% (usou 99%); com linha e sem usar: tanque 82%, forma 12%, nada 6% | sem linha 13%: tanque 45%, forma 34%, outra casa daria linha 31%
+   torre perdida: 1º dano de volta em 3.7 passos
+   XP do time nos passos 0-100: total 127 | quadrado 19, triangulo 7, pentagono 7, invasor 6, torre 88, abate 0
+   XP do time nos passos 100-200: total 333 | quadrado 18, triangulo 11, pentagono 75, invasor 19, torre 208, abate 3
+   XP do time nos passos 200-400: total 882 | quadrado 54, triangulo 29, pentagono 181, invasor 31, torre 560, abate 27
+   tanques por torre (ordenado): 210 49%, 300 20%, 110 11%, 200 9%, 111 7%, 100 2%
+   capturas/partida 85.5 (tomadas do outro time: 84.2; sem defensor a 7 casas: 13%) | retoma torre perdida em 14 passos (82.5/partida)
+[eles] 1ª torre no passo 34, 2ª no 72 | nível médio 50:3.6 100:6.2 150:9.5 200:12.2 300:14.2 400:14.7
+   mortes/partida 0.9 (antes do passo 200: 0.1) | causa tanque 92%, invasor 8%
+   ao morrer: em desvantagem numérica 35%, sozinho 19%, nível menor que o de quem matou 19% | perto de torre propria 42%, inimiga 42%, longe 15%
+   tempo: torre_propria 47%, torre_alheia 41%, resto 11%, base 0%, morto 0% | atira em 100% dos passos, parado em 9%
+   tiros: em posição com linha para torre alheia em 71% dos passos | arma pronta: linha p/ torre 73% (usou 86%), linha p/ tanque 51%, sem alvo 12%, não atirou 0%
+   com torre e tanque na mira: torre 82%, tanque 10% (37% dos tiros prontos) | dano em torres/partida 1287
+   com linha p/ torre e sem usar (11% dos tiros prontos): mirou tanque 33%, forma 44%, nada 22%, não atirou 1% | sem linha p/ torre (27%): tanque 27%, forma 51%; outra casa ao alcance daria linha em 49%
+   só nível 15 (68% dos tiros prontos): linha p/ torre 79% (usou 86%); com linha e sem usar: tanque 36%, forma 40%, nada 23% | sem linha 21%: tanque 34%, forma 45%, outra casa daria linha 60%
+   torre perdida: 1º dano de volta em 4.1 passos
+   XP do time nos passos 0-100: total 163 | quadrado 23, triangulo 10, pentagono 21, invasor 12, torre 92, abate 6
+   XP do time nos passos 100-200: total 485 | quadrado 16, triangulo 11, pentagono 171, invasor 27, torre 212, abate 48
+   XP do time nos passos 200-400: total 1378 | quadrado 35, triangulo 25, pentagono 417, invasor 61, torre 573, abate 267
+   tanques por torre (ordenado): 210 51%, 300 36%, 111 4%, 200 3%, 110 3%, 000 2%
+   capturas/partida 85.6 (tomadas do outro time: 83.9; sem defensor a 7 casas: 14%) | retoma torre perdida em 11 passos (82.6/partida)
+
+piores: [(900112, -941), (900007, -619), (900060, -504), (900084, -492), (900045, -458), (900017, -453)]
+mediana: [(900053, 319), (900074, 319), (900030, 330)]
+melhores: [(900096, 1103), (900010, 1157), (900073, 1202)]

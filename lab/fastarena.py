@@ -53,6 +53,8 @@ def _play(job):
     # esquiva embutida); cada time de cada partida tem o seu rastreador.
     aug = [side is not None and any(net.aug for net in side)
            for side in sides]
+    mem = [side is not None and any(net.mem for net in side)
+           for side in sides]
     specs = (spec_a, spec_b)
 
     class Env:
@@ -65,7 +67,8 @@ def _play(job):
             tank.auto = True
         e.builder = ObservationBuilder(e.game, 15)
         e.a_team = seed % 2             # time do jogador A nesta partida
-        e.trackers = [BulletTracker() if a else None for a in aug]
+        e.trackers = [BulletTracker(mem=m) if a else None
+                      for a, m in zip(aug, mem)]
         e.bots = [None, None]
         for k in (0, 1):
             if sides[k] is None:

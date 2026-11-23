@@ -258,6 +258,11 @@ N_DIR_PLANES = 8
 N_COST = 9
 N_AUG_CHANNELS = N_CHANNELS + N_DIR_PLANES + N_COST
 MAX_COST = 5.0
+# Memória do time (opcional, `arch["mem"]`): mais 11 planos com o que os
+# tanques do time viram nos passos anteriores (`TeamMemory`).
+N_MEM = 11
+N_MEM_CHANNELS = N_AUG_CHANNELS + N_MEM
+MEM_COARSE = (7, 4)     # casas do mapa (x, y) por casa da visão larga
 # Atributos públicos de cada classe (RULES.md), por índice de classe + 1
 # (0 = casa sem tanque): dano, alcance, intervalo de recarga, nº de canos,
 # atira para trás, canos lado a lado, leque, anda 2 casas.
@@ -283,13 +288,17 @@ N_CLASS_ATTRS = CLASS_ATTRS.shape[1]
 
 def split_obs(obs):
     """`(B, C, 15, 15)` → planos espaciais e escalares, para a observação
-    do torneio (41 canais) ou a ampliada (58). Aceita numpy ou torch."""
+    do torneio (41 canais), a ampliada (58) ou a ampliada com memória (69).
+    Aceita numpy ou torch."""
     spatial, scalars = obs[:, :N_SPATIAL], obs[:, N_SPATIAL:N_CHANNELS, 0, 0]
     if obs.shape[1] > N_CHANNELS:
         cat = torch.cat if isinstance(obs, torch.Tensor) else np.concatenate
         split = N_CHANNELS + N_DIR_PLANES
-        spatial = cat([spatial, obs[:, N_CHANNELS:split]], 1)
-        scalars = cat([scalars, obs[:, split:, 0, 0]], 1)
+        parts = [spatial, obs[:, N_CHANNELS:split]]
+        if obs.shape[1] > N_AUG_CHANNELS:
+            parts.append(obs[:, N_AUG_CHANNELS:])
+        spatial = cat(parts, 1)
+        scalars = cat([scalars, obs[:, split:N_AUG_CHANNELS, 0, 0]], 1)
     return spatial, scalars
 
 
@@ -328,7 +337,7 @@ class PolicyNet(nn.Module):
 
     def __init__(self, n_actions: int = N_ACTIONS, width: int = 64,
                  hidden: int = 512, blocks: int = 2, hold_until: int = 0,
-                 aug: int = 0, dodge: float = 0.0):
+                 aug: int = 0, dodge: float = 0.0, mem: int = 0):
         super().__init__()
         self.width, self.hidden, self.blocks = width, hidden, blocks
         self.hold_until = int(hold_until)
@@ -336,6 +345,8 @@ class PolicyNet(nn.Module):
         # da classe de cada inimigo. `dodge`: desconto (em logits) do
         # movimento cujo destino tem o custo máximo.
         self.aug, self.dodge = int(aug), float(dodge)
+        # `mem`: a rede recebe também os planos da memória do time.
+        self.mem = int(mem)
         self.register_buffer("class_attrs", torch.from_numpy(CLASS_ATTRS),
                              persistent=False)
         # Máscara já expandida por (classe, torre, y, x) → 81 ações: no
@@ -363,6 +374,7 @@ class PolicyNet(nn.Module):
         self.rays = nn.Sequential(nn.Linear(N_RAY + N_TOWER_RAY, 256),
                                   nn.ReLU())
         extra = (N_DIR_PLANES + N_CLASS_ATTRS) if self.aug else 0
+        extra += N_MEM if self.mem else 0
         self.stem = nn.Conv2d(N_SPATIAL + N_EXTRA_SPATIAL + extra, width, 3,
                               padding=1)
         self.res_a = nn.ModuleList(ResBlock(width) for _ in range(blocks))
@@ -436,6 +448,12 @@ class PolicyNet(nn.Module):
             cls = (base[:, 6].float() * 14.0).round().long().clamp(0, 14)
             planes.append(self.class_attrs[cls].permute(0, 3, 1, 2).to(
                 spatial.dtype))
+        if self.mem:
+            k = N_SPATIAL + N_DIR_PLANES
+            if spatial.shape[1] >= k + N_MEM:
+                planes.append(spatial[:, k:k + N_MEM])
+            else:
+                planes.append(torch.zeros_like(base[:, :N_MEM]))
         scalars = torch.cat(
             [scalars[:, :N_SCALAR],
              self.map_scalars[py, px].to(scalars.dtype)], dim=1)
@@ -495,7 +513,8 @@ def build_net(arch: dict | None = None) -> PolicyNet:
                      blocks=int(arch.get("blocks", 2)),
                      hold_until=int(arch.get("hold_until", 0)),
                      aug=int(arch.get("aug", 0)),
-                     dodge=float(arch.get("dodge", 0.0)))
+                     dodge=float(arch.get("dodge", 0.0)),
+                     mem=int(arch.get("mem", 0)))
 
 
 DIRS = ((0, 0), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1),
@@ -503,6 +522,99 @@ DIRS = ((0, 0), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1),
 LATERAL_CLASSES = (1, 7, 11)    # Duplo, Duplo-flanco, Artilheiro
 FAST_CLASS = 12                 # Tri-Ângulo anda 2 casas por passo
 BULLET_SPEED = 2
+
+
+class TeamMemory:
+    """O que o time viu nos passos anteriores, só com as observações.
+
+    O mesmo `Agent` atende os 3 tanques do time e cada observação traz a
+    posição absoluta do tanque, então dá para manter mapas do tamanho da
+    arena com o que qualquer um dos três viu: onde havia tanque inimigo
+    nos dois passos anteriores (para onde ele está andando), um rastro que
+    enfraquece com o tempo (última posição conhecida de quem saiu da
+    janela), onde estão os aliados e a última vida vista de cada torre.
+    `update` devolve `N_MEM` planos 15 × 15:
+
+    0, 1  tanque inimigo (fração de vida) na janela em t-1 e t-2;
+    2     rastro de inimigos na janela;
+    3, 4  visão larga centrada no tanque (cada casa = 7 × 4 do mapa, a
+          arena inteira cabe): rastro de inimigos e posição dos aliados;
+    5–7   última vida vista de cada torre (plano constante);
+    8–10  quão recente é essa leitura (1 = agora).
+    """
+
+    DECAY = 0.92            # rastro de inimigos, por passo
+    TOWER_DECAY = 0.97      # idade da leitura da vida das torres
+    PAD_X = (VIEW_SIZE * MEM_COARSE[0]) // 2    # borda dos mapas
+    PAD_Y = (VIEW_SIZE * MEM_COARSE[1]) // 2
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self) -> None:
+        shape = (MAP_H + 2 * self.PAD_Y, MAP_W + 2 * self.PAD_X)
+        self.time = None
+        self.tick = None
+        self.enemy = [np.zeros(shape, np.float32) for _ in range(3)]
+        self.trace = np.zeros(shape, np.float32)
+        self.ally = [np.zeros(shape, np.float32) for _ in range(2)]
+        self.tower_hp = np.zeros(3, np.float32)
+        self.tower_seen = np.zeros(3, np.float32)
+
+    def update(self, obs: np.ndarray) -> np.ndarray:
+        r, v = VIEW_SIZE // 2, VIEW_SIZE
+        sc = obs[N_SPATIAL:, 0, 0]
+        now = float(sc[6])
+        px = min(MAP_W - 1, max(0, int(round(float(sc[8]) * (MAP_W - 1)))))
+        py = min(MAP_H - 1, max(0, int(round(float(sc[9]) * (MAP_H - 1)))))
+        if self.time is None or abs(now - self.time) > 1e-7:
+            gap = None if self.time is None else now - self.time
+            if gap is None or gap <= 0:
+                self.reset()                # partida nova
+            else:
+                self.tick = gap if self.tick is None else min(self.tick, gap)
+                steps = max(1, int(round(gap / self.tick)))
+                cur, prev, old = self.enemy
+                old.fill(0.0)
+                if steps == 1:
+                    self.enemy = [old, cur, prev]
+                else:                       # o time ficou sem tanques
+                    prev.fill(0.0)
+                    cur.fill(0.0)
+                self.trace *= self.DECAY ** steps
+                self.tower_seen *= self.TOWER_DECAY ** steps
+                a_cur, a_prev = self.ally
+                a_prev.fill(0.0)
+                self.ally = [a_prev, a_cur] if steps == 1 else \
+                    [a_prev, np.zeros_like(a_cur)]
+            self.time = now
+        # janela do tanque dentro dos mapas com borda
+        y0, x0 = py + self.PAD_Y - r, px + self.PAD_X - r
+        win = (slice(y0, y0 + v), slice(x0, x0 + v))
+        foe = obs[4]
+        np.maximum(self.enemy[0][win], foe, out=self.enemy[0][win])
+        np.maximum(self.trace[win], (foe > 0).astype(np.float32),
+                   out=self.trace[win])
+        np.maximum(self.ally[0][win], (obs[3] > 0).astype(np.float32),
+                   out=self.ally[0][win])
+        towers = np.maximum(np.maximum(obs[7], obs[8]), obs[9])
+        for i, (tx, ty) in enumerate(TOWER_CORNERS):
+            wx, wy = tx - px + r, ty - py + r
+            if 0 <= wx < v and 0 <= wy < v and towers[wy, wx] > 0:
+                self.tower_hp[i] = towers[wy, wx]
+                self.tower_seen[i] = 1.0
+        out = np.empty((N_MEM, v, v), np.float32)
+        out[0] = self.enemy[1][win]
+        out[1] = self.enemy[2][win]
+        out[2] = self.trace[win]
+        cx, cy = MEM_COARSE
+        wide = (slice(py, py + v * cy), slice(px, px + v * cx))
+        out[3] = self.trace[wide].reshape(v, cy, v, cx).max(axis=(1, 3))
+        allies = np.maximum(self.ally[0][wide], self.ally[1][wide])
+        out[4] = allies.reshape(v, cy, v, cx).max(axis=(1, 3))
+        out[5:8] = self.tower_hp[:, None, None]
+        out[8:11] = self.tower_seen[:, None, None]
+        return out
 
 
 class BulletTracker:
@@ -521,10 +633,15 @@ class BulletTracker:
     passo.
     """
 
-    def __init__(self):
+    def __init__(self, mem: int = 0):
+        # `mem`: guarda também a memória do time (planos extras em
+        # `augment`).
+        self.memory = TeamMemory() if mem else None
         self.reset()
 
     def reset(self) -> None:
+        if self.memory is not None:
+            self.memory.reset()
         self.time = None        # relógio da partida visto por último
         self.tick = None        # menor avanço do relógio já visto (1 passo)
         self.prev = None        # direções possíveis (bits) por casa, t-1
@@ -631,9 +748,17 @@ class BulletTracker:
 
 
 def augment(obs: np.ndarray, tracker: BulletTracker) -> np.ndarray:
-    """Observação do torneio `(41, 15, 15)` → ampliada `(58, 15, 15)`."""
-    out = np.zeros((N_AUG_CHANNELS, VIEW_SIZE, VIEW_SIZE), np.float32)
+    """Observação do torneio `(41, 15, 15)` → ampliada `(58, 15, 15)`, ou
+    `(69, 15, 15)` se o rastreador guarda a memória do time."""
+    memory = getattr(tracker, "memory", None)
+    out = np.zeros((N_MEM_CHANNELS if memory is not None else N_AUG_CHANNELS,
+                    VIEW_SIZE, VIEW_SIZE), np.float32)
     out[:N_CHANNELS] = obs
+    if memory is not None:
+        try:
+            out[N_AUG_CHANNELS:] = memory.update(obs)
+        except Exception:
+            memory.reset()
     try:
         cost = tracker.update(obs)
     except Exception:
@@ -642,7 +767,8 @@ def augment(obs: np.ndarray, tracker: BulletTracker) -> np.ndarray:
     out[N_CHANNELS:N_CHANNELS + N_DIR_PLANES] = tracker.dirs
     if cost is not None and cost.max() > cost.min():
         cost = np.minimum(cost - cost.min(), MAX_COST) / MAX_COST
-        out[N_CHANNELS + N_DIR_PLANES:] = cost[:, None, None]
+        out[N_CHANNELS + N_DIR_PLANES:N_AUG_CHANNELS] = \
+            cost[:, None, None]
     return out
 
 
@@ -816,7 +942,11 @@ class Agent:
         # tiro numa forma que esteja na linha (desligada no agente final:
         # empatou com ele em 1200 partidas diretas).
         self.aim_farm = int(play.get("aim_farm", 0))
-        self.tracker = BulletTracker()
+        # `mem` = 0 apaga a memória do time de uma rede treinada com ela
+        # (só para medir quanto a rede usa a memória).
+        self.mem = int(bool(int(play.get("mem", 1))
+                            and getattr(self.net, "mem", 0)))
+        self.tracker = BulletTracker(mem=self.mem)
         self._generator = torch.Generator(device="cpu")
         self._generator.manual_seed(0)
 
@@ -916,15 +1046,19 @@ class Agent:
     def scores(self, obs: np.ndarray) -> torch.Tensor:
         """Logits `(81,)` já com a esquiva e a regra da 3ª torre."""
         if self.net.aug:    # a esquiva é aplicada dentro da rede
+            if not self.mem:
+                self.tracker.memory = None
             x = augment(obs, self.tracker)
         else:
             x = obs
+        self.obs_last = x       # diagnóstico (scripts/mem_check.py)
         x = torch.as_tensor(x, device=self.device).unsqueeze(0)
         logits = self._logits(x).squeeze(0).float().cpu()
         if self.dodge > 0 and not self.net.aug:
             cost = self._dodge_cost(obs)
             if cost is not None:
                 logits = logits - cost
+        self.scores_last = logits
         return logits
 
     @torch.no_grad()

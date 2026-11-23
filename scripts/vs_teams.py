@@ -1,6 +1,10 @@
 """Partidas contra agentes de outros times, no contrato oficial do torneio.
 
-    python scripts/vs_teams.py [--out=arquivo.json] N A B [A2 B2 ...]
+    python scripts/vs_teams.py [--out=arquivo.json] [--seed=900000] \
+        N A B [A2 B2 ...]
+
+`--seed` troca a primeira semente (as partidas usam seed, seed+1, ...): serve
+para confirmar um resultado em partidas que não foram usadas na escolha.
 
 Cada jogador é:
 
@@ -116,14 +120,17 @@ def main():
     out_name = "vs_teams.json"
     if args[0].startswith("--out="):
         out_name = args.pop(0)[6:]
+    seed0 = 900000
+    if args[0].startswith("--seed="):
+        seed0 = int(args.pop(0)[7:])
     n = int(args[0])
     specs = args[1:]
     out = []
     mean = lambda xs: sum(xs) / max(1, len(xs))
     with mp.get_context("spawn").Pool(8) as pool:
         for a, b in zip(specs[0::2], specs[1::2]):
-            res = pool.map(play, [(a, b, 900000 + i) for i in range(n)])
-            row = {"a": a, "b": b, "n": n,
+            res = pool.map(play, [(a, b, seed0 + i) for i in range(n)])
+            row = {"a": a, "b": b, "n": n, "seed": seed0,
                    "win": mean([r["win"] == 1 for r in res]),
                    "draw": mean([r["win"] == 0.5 for r in res]),
                    "margin": mean([r["margin"] for r in res]),

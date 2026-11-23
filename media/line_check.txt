@@ -1,0 +1,24 @@
+nos x nos:stages/09_final_esquiva.pt (60 partidas)
+passos 0-100: arma pronta 97/partida | com linha para torre alheia 57.4%
+   todas nossas        0.4% dos tiros | tanque 19%, forma 73%, nada 8%, sem tiro 0%
+   segurando          18.6% dos tiros | tanque 35%, forma 56%, nada 8%, sem tiro 1%
+   voltando da base   16.5% dos tiros | tanque 0%, forma 75%, nada 12%, sem tiro 12%
+   trocando de torre   1.2% dos tiros | tanque 31%, forma 32%, nada 30%, sem tiro 7%
+   bloqueada           2.7% dos tiros | tanque 46%, forma 51%, nada 3%, sem tiro 1%
+   a 1 passo           0.2% dos tiros | tanque 30%, forma 60%, nada 10%, sem tiro 0%
+   desalinhado         3.1% dos tiros | tanque 38%, forma 53%, nada 6%, sem tiro 3%
+passos 100-300: arma pronta 215/partida | com linha para torre alheia 69.4%
+   todas nossas       14.3% dos tiros | tanque 41%, forma 49%, nada 9%, sem tiro 0%
+   segurando           4.6% dos tiros | tanque 31%, forma 59%, nada 9%, sem tiro 1%
+   voltando da base    2.4% dos tiros | tanque 5%, forma 39%, nada 26%, sem tiro 30%
+   trocando de torre   4.2% dos tiros | tanque 26%, forma 36%, nada 23%, sem tiro 15%
+   bloqueada           2.0% dos tiros | tanque 57%, forma 42%, nada 0%, sem tiro 0%
+   a 1 passo           0.4% dos tiros | tanque 53%, forma 33%, nada 14%, sem tiro 0%
+   desalinhado         2.7% dos tiros | tanque 29%, forma 49%, nada 20%, sem tiro 3%
+passos 300-800: arma pronta 514/partida | com linha para torre alheia 73.6%
+   todas nossas       16.6% dos tiros | tanque 48%, forma 35%, nada 16%, sem tiro 0%
+   voltando da base    2.1% dos tiros | tanque 2%, forma 38%, nada 23%, sem tiro 38%
+   trocando de torre   2.0% dos tiros | tanque 38%, forma 19%, nada 36%, sem tiro 8%
+   bloqueada           1.7% dos tiros | tanque 68%, forma 32%, nada 0%, sem tiro 0%
+   a 1 passo           0.6% dos tiros | tanque 64%, forma 24%, nada 9%, sem tiro 2%
+   desalinhado         3.4% dos tiros | tanque 38%, forma 35%, nada 23%, sem tiro 3%

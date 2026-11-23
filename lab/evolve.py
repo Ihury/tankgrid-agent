@@ -90,6 +90,23 @@ def matches(pairs, n):
             if line.startswith("JSON ")]
 
 
+def matches_rule(pairs, n, rule):
+    """Como `matches`, mas pelo adaptador oficial (`scripts/vs_teams.py`),
+    com a regra de mira ligada nos dois lados. Checkpoints crus viram
+    `cfg:temperature=0,<regra>:<arquivo>`."""
+    def spec(s):
+        return f"cfg:temperature=0,{rule}:{s[5:]}" if s.startswith("ckpt:") \
+            else s
+    out = Path("media/evo_rule.json")
+    before = len(json.loads(out.read_text())) if out.exists() else 0
+    cmd = [PY, "scripts/vs_teams.py", "--out=evo_rule.json", str(n)]
+    for a, b in pairs:
+        cmd += [spec(a), spec(b)]
+    subprocess.run(cmd, capture_output=True, text=True)
+    rows = json.loads(out.read_text())[before:] if out.exists() else []
+    return rows if len(rows) == len(pairs) else []
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base", required=True)
@@ -100,7 +117,14 @@ def main(argv=None):
     ap.add_argument("--branches", default=DEFAULT_BRANCHES,
                     help="variações da rodada, por nome, separadas por "
                          "vírgula")
+    ap.add_argument("--rule", default="",
+                    help="regra de mira dentro do treino, da destilação e "
+                         "das medições, ex.: aim_tower=1,aim_hunt=1,"
+                         "aim_step=8")
+    ap.add_argument("--games", type=int, default=300,
+                    help="partidas da medição de aceitação")
     args = ap.parse_args(argv)
+    rule_opt = ["--rule", args.rule] if args.rule else []
     known = dict(BRANCHES)
     branches = [(name, known[name]) for name in args.branches.split(",")]
     root = Path("runs/evo")
@@ -122,11 +146,13 @@ def main(argv=None):
                         [PY, "train.py", "--run", str(run), "--init", base,
                          "--iters", str(args.iters), "--seed",
                          str(10 * r + i), "--extra-ckpts", extra]
-                        + COMMON + opts, stdout=f, stderr=subprocess.STDOUT)
+                        + COMMON + opts + rule_opt, stdout=f,
+                        stderr=subprocess.STDOUT)
             if final.exists():
                 members.append(str(final))
-        res = matches([(f"ckpt:{m}", f"ckpt:{base}") for m in members[1:]],
-                      200)
+        pairs = [(f"ckpt:{m}", f"ckpt:{base}") for m in members[1:]]
+        res = matches_rule(pairs, 100, args.rule) if args.rule \
+            else matches(pairs, 200)
         for m, s in zip(members[1:], res):
             branch_rows.append({"member": m, "win": s["win"],
                                 "margin": s["margin"]})
@@ -139,12 +165,21 @@ def main(argv=None):
                 subprocess.run(
                     [PY, "-m", "lab.distill", "--run", str(dist_run),
                      "--init", base, "--teacher", ",".join(members),
-                     "--iters", "12", "--samples", "250000"],
+                     "--iters", "12", "--samples", "250000"] + rule_opt,
                     stdout=f, stderr=subprocess.STDOUT)
-        res = matches([(ens, f"ckpt:{base}"), (f"ckpt:{dist}", f"ckpt:{base}"),
-                       (f"ckpt:{dist}", "script:teacher"),
-                       (f"ckpt:{dist}", "script:brawler"),
-                       (f"ckpt:{dist}", "heuristic")], 300)
+        if args.rule:
+            # (o conjunto não é medido: `vs_teams` não monta conjuntos)
+            res = matches_rule([(f"ckpt:{dist}", f"ckpt:{base}"),
+                                (f"ckpt:{dist}", "script:teacher"),
+                                (f"ckpt:{dist}", "script:brawler")],
+                               args.games, args.rule)
+            res = res[:1] + res     # a posição do conjunto repete a 1ª
+        else:
+            res = matches(
+                [(ens, f"ckpt:{base}"), (f"ckpt:{dist}", f"ckpt:{base}"),
+                 (f"ckpt:{dist}", "script:teacher"),
+                 (f"ckpt:{dist}", "script:brawler"),
+                 (f"ckpt:{dist}", "heuristic")], 300)
         accepted = len(res) >= 2 and res[1]["win"] + 0.5 * res[1]["draw"] \
             >= args.accept
         row = {"round": r, "base": base, "branches": branch_rows,

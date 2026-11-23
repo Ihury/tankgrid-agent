@@ -92,6 +92,8 @@ class Config:
     iw_clip: float = 2.0        # teto do peso de importância
     critic_warmup: int = 0      # iterações iniciais só de crítico
     amp: int = 1                # float16 no ator (MPS): ~1,8× mais rápido
+    rule: str = ""              # regra de mira aplicada no treino, ex.:
+                                # aim_tower=1,aim_hunt=1,aim_step=8
 
 
 def linear(a, b, frac):
@@ -240,6 +242,7 @@ class Learner:
         path = self.save_latest(it)
         hp = {"gamma": cfg.gamma, "lam": cfg.lam, "reward": cfg.reward,
               "ind": cfg.ind,
+              "rule": cfg.rule or None,
               "teacher": cfg.teacher or None,
               "beta": linear(cfg.beta, cfg.beta if cfg.beta_final < 0
                              else cfg.beta_final, frac)}

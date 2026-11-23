@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos:stages/10_final_mira.pt",
+  "b": "script:teacher",
+  "n": 200,
+  "seed": 900000,
+  "win": 0.985,
+  "draw": 0.0,
+  "margin": 838.955,
+  "worst": -232,
+  "score_a": 1527.72,
+  "score_b": 688.765,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 1.455,
+  "deaths": 2.035,
+  "ms": 3.7934539131663336
+ }
+]

@@ -300,6 +300,96 @@ XP cedo vale, mas o que dá para farmar andando é pouco: em 20 passos cada
 tanque dá cerca de 5 tiros, e 3 pontos a mais mexem o resultado dentro do
 ruído. As tentativas de recuperar esse XP estão em "O que não funcionou".
 
+### O agente final contra o anterior: mortes e linha de tiro
+
+Em 23/11 o agente final foi observado contra o estágio 09, o adversário
+que mais tira partidas dele (120 partidas com
+[`scripts/analyze_game.py`](scripts/analyze_game.py), resumo em
+[`media/analise_e10_s09.txt`](media/analise_e10_s09.txt); 75% de vitórias,
+saldo +290).
+
+**De onde vem a vantagem.** Cada time captura 85 torres por partida e o
+dano total em torres é igual (1296 e 1287), porque cada troca custa os
+mesmos 15 de vida. O que muda é a velocidade: com a arma pronta, o agente
+final tem linha para uma torre alheia em 79% dos tiros e usa 98% deles; o
+estágio 09 tem 73% e usa 86%. A razão entre os dois (77 contra 63 tiros
+úteis em cada 100) prevê 55% do tempo de torre e saldo de +240; o medido
+foi +290.
+
+**Onde ele perde.** Morre 2,5 vezes mais (3,9 por partida contra 1,6),
+porque atira na torre mesmo com um tanque inimigo ao lado. Nas 30 derrotas
+foram 6,3 mortes contra 0,9, e o adversário já estava na frente em nível
+no passo 100 (6,2 contra 5,1) e no 200 (12,2 contra 9,7). Quem morre perde
+metade do XP e desce de nível, e quem mata fica com esse XP: a derrota é
+uma bola de neve que começa entre os passos 100 e 300.
+[`scripts/death_check.py`](scripts/death_check.py) (60 partidas) mostra
+que a morte quase nunca é surpresa: em 83% delas o tanque passou uma
+mediana de 10 passos com menos da metade da vida, com o inimigo a 2 casas,
+e só recuou 3 casas ou mais em 36%.
+
+| Passos | Mortes nossas por partida | Nível ao renascer | Mortes deles |
+| --- | --- | --- | --- |
+| 0–100 | 0,15 | 3,3 | 0,05 |
+| 100–200 | 0,48 | 5,7 | 0,18 |
+| 200–300 | 0,60 | 9,4 | 0,23 |
+| 300–500 | 1,27 | 11,8 | 0,37 |
+| 500–800 | 1,58 | 14,1 | 0,62 |
+
+Duas regras tentaram cortar isso, sem ganho (linhas em "O que não
+funcionou"): dar prioridade ao tanque que morre com um ou dois tiros, e
+recuar com pouca vida. O abate tira do adversário uns 30 passos de um
+tanque, e custa os tiros que tomariam uma torre no mesmo tempo.
+
+**Quanto ainda dá para ganhar em posição.**
+[`scripts/line_check.py`](scripts/line_check.py) separa por causa os tiros
+sem linha para torre alheia (60 partidas,
+[`media/line_check.txt`](media/line_check.txt)). Depois do passo 300:
+
+| Situação do tanque com a arma pronta | Fatia dos tiros |
+| --- | --- |
+| Com linha para torre alheia | 73,6% |
+| As 3 torres são nossas (não há alvo) | 16,6% |
+| No alcance, mas a 2 ou mais passos de uma linha | 3,4% |
+| Voltando da base depois de morrer | 2,1% |
+| Trocando de torre | 2,0% |
+| Linha bloqueada por forma ou tanque | 1,7% |
+| Uma casa vizinha daria linha | 0,6% |
+
+Quando existe torre para atacar, o agente tem linha em 88% dos tiros. O
+que sobra para uma regra de posicionamento é pouco; o caminho que resta é
+a rede aprender a se mover já contando com a regra de mira (rodada 11 do
+ciclo de população, a seguir).
+
+### Treino com a regra de mira dentro do jogo (rodada 11)
+
+Até a rodada 10 a rede treinava jogando sozinha e a regra de mira só
+entrava na hora de jogar. Na rodada 11 a regra passou a valer dentro do
+treino: a ação que a rede sorteia é a que entra no cálculo do PPO, mas a
+que o jogo executa é a ação já corrigida pela regra, para os tanques que
+aprendem e para as redes adversárias da liga. A destilação joga do mesmo
+jeito e toda a medição passa pelo agente completo
+(`python -m lab.evolve --rule aim_tower=1,aim_hunt=1,aim_step=8`). O custo
+é a velocidade: 8 a 10 mil amostras por segundo, 17 minutos por ramo de
+70 iterações.
+
+Resultado: a rede destilada da rodada 11 não passou no corte de 55%.
+
+| Medida (agente completo, regra de mira dos dois lados) | Rede da rodada 11 | Rede do agente final |
+| --- | --- | --- |
+| Contra a rede do agente final, 300 partidas | 54,0%, +26 | — |
+| Contra o estágio 09, 400 partidas | 76,2%, +306 | 80,0%, +328 |
+| Contra o professor programado, 300 partidas | 99,3%, +849 | 98,5%, +839 (200 partidas) |
+| Contra o bot brawler, 300 partidas | 98,0%, +844 | 97,5%, +836 (200 partidas) |
+
+Dos três ramos, só o "plano" ficou acima da base (56% em 100 partidas; os
+ramos "individual" e "explorador" fizeram 39% e 42%). Com 300 partidas,
+54% está a menos de dois erros-padrão de 50%, e contra o estágio 09 a rede
+nova não é melhor. Treinar com a regra dentro do jogo não mudou o patamar:
+a rede do agente final já estava no limite do que esse treino acha com a
+informação que ela recebe. Dados: `runs/evo/log.jsonl` (rodada 11),
+[`media/evo_rule.json`](media/evo_rule.json),
+[`media/r11_check.txt`](media/r11_check.txt).
+
 ## Como a rede foi treinada
 
 | Etapa | Onde | O que faz | Volume |
@@ -398,6 +488,9 @@ por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
 | Soltar a regra da 3ª torre quando o adversário começa a atirar nela | 97,5%, +769 contra 96,5%, +783: dentro do ruído. Com a mira nas torres, segurar a 3ª deixou de custar contra adversário forte ([dados](media/exp_hold_release.txt)). |
 | Regra de farm: abaixo do nível 15, tiro que iria no vazio vira tiro na forma da linha que rende mais XP por tiro (`play.aim_farm`) | O agente passa a atirar em 90% das formas na linha (era 75%), o XP dos passos 0–20 sobe de 5,6 para 6,1 e o resultado não muda: 51,4% em 1200 partidas diretas, soma dos saldos em 6 adversários 4467 contra 4450. Ficou no `agent.py`, desligada. Variantes que também trocam o movimento ou trocam uma forma por outra melhor: 50,0% e 51,2% em 400. |
 | Treino com recompensa de XP (rodada 10): prêmio individual pelo XP antes do passo 150, e XP do time com peso 5× | XP dos passos 0–20 igual (5,5 e 5,6); 42,5% e 40,5% contra o agente final; destilada 48,3% contra a base. O ramo "largada" da rodada 8 farmava menos ainda (4,7). |
+| Prioridade ao tanque inimigo que morre com 1 tiro (ou com até 2), acima da torre | 1 tiro: 48,0%, −21 em 400 partidas contra o agente final e 81,5%, +309 contra o estágio 09 (sem a regra: 80,0%, +328). Até 2 tiros: 37,5%, −112, mesmo matando 4,7 por partida em vez de 3,5 ([dados](media/exp_kill.json)). |
+| Recuo com pouca vida: abaixo de 35% da vida e com inimigo a até 6 casas, trocar o movimento pelo que deixa menos inimigos com linha de tiro | 46,2%, −38 em 400 partidas contra o agente final, e as mortes não caem (3,2 por partida contra 3,0 do outro lado). Fugir de um tiro que anda 2 casas por passo não salva o tanque e tira tiros das torres ([dados](media/exp_flee.txt)). |
+| Treinar com a regra de mira dentro do jogo (rodada 11): a rede aprende já contando com a correção da mira | Destilada 54,0%, +26 em 300 partidas contra a base (corte de 55%) e 76,2% contra o estágio 09, que o agente final vence em 80,0%. Ramos: 56%, 39% e 42%. |
 | Deixar a 3ª torre com o adversário quando ele a toma | +30 a +90 de saldo contra o heurístico, −45 a −85 contra adversários médios. Descartada ([dados](media/hold_variants_parcial.txt)). |
 
 O último item veio de um rastreamento

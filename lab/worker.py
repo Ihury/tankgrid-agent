@@ -123,6 +123,33 @@ class Env:
             self.teacher = None
 
 
+def make_rule(spec):
+    """Regra de mira do `agent.Agent` aplicada às ações amostradas no treino
+    (`aim_tower=1,aim_hunt=1,aim_step=8`). A rede é treinada com a ação que
+    ela amostrou; o jogo recebe a ação já corrigida pela regra, como na
+    partida de verdade."""
+    if not spec:
+        return None
+    from types import SimpleNamespace
+    from agent import Agent
+    opts = dict(aim_tower=0, aim_hunt=0, aim_step=0.0, aim_farm=0)
+    for item in spec.split(","):
+        k, v = item.split("=")
+        opts[k] = type(opts[k])(float(v))
+    ns = SimpleNamespace(**opts)
+
+    def apply(obs, logits, actions):
+        out = np.array(actions, copy=True)
+        logits = logits.float()
+        for i in range(len(out)):
+            try:
+                out[i] = Agent._aim(ns, obs[i], logits[i], int(out[i]))
+            except Exception:
+                pass
+        return out
+    return apply
+
+
 def sample_actions(logits: torch.Tensor, gen) -> tuple:
     logp_all = torch.log_softmax(logits, dim=-1)
     a = torch.multinomial(logp_all.exp(), 1, generator=gen).squeeze(1)
@@ -155,7 +182,8 @@ class RolloutWorker:
             self.actor = build_net(payload["arch"]).eval().to(self.dev)
             if self.actor.aug:  # observação ampliada para todas as redes
                 for e in self.envs:
-                    e.trackers = [BulletTracker(), BulletTracker()]
+                    e.trackers = [BulletTracker(mem=self.actor.mem),
+                                  BulletTracker(mem=self.actor.mem)]
             self.critic = Critic(payload.get("critic_hidden", 256)).eval()
         self.actor.load_state_dict(payload["model"])
         self.critic.load_state_dict(payload["critic"])
@@ -182,6 +210,7 @@ class RolloutWorker:
         use_ind = any(wi.get(k) for k in ("xp", "xp_early", "kill", "death", "dealt",
                                       "taken"))
         spirit = wi["spirit"]
+        rule = make_rule(hp.get("rule"))
         if not self.started or hp.get("reset_envs"):
             for e in envs:
                 e.reset(league, teacher_spec, self.make_player)
@@ -234,9 +263,8 @@ class RolloutWorker:
                 val[t, k, team] = vv
             if L_obs:
                 x = np.stack(L_obs)
-                a, logp = sample_actions(
-                    self.actor(torch.from_numpy(x).to(self.dev)).cpu(),
-                    self.gen)
+                lg = self.actor(torch.from_numpy(x).to(self.dev)).cpu()
+                a, logp = sample_actions(lg, self.gen)
                 a = a.numpy()
                 teach = np.asarray(L_teach, np.int16) if L_teach else \
                     np.full(len(a), -1, np.int16)
@@ -244,8 +272,9 @@ class RolloutWorker:
                 if beta > 0 and L_teach:
                     use = self.rng.random(len(a)) < beta
                     execd = np.where(use, teach, a)
+                played = rule(x, lg, execd) if rule else execd
                 for i, (k, team, tid, gi) in enumerate(L_meta):
-                    acts[k][tid] = decode_action(int(execd[i]), team)
+                    acts[k][tid] = decode_action(int(played[i]), team)
                     IDX.append((t, k, team, tid % 3))
                     GS.append(gs[gi])
                 spatial, scalars = split_obs(x)
@@ -259,9 +288,12 @@ class RolloutWorker:
                                        -1e4, 1e4))
                     TSH.append(np.asarray(L_tsh, np.int8))
             for spec, obs in N_obs.items():
-                a, _ = sample_actions(
-                    self.opp_net(spec)(torch.from_numpy(np.stack(obs)).to(
-                        self.dev)).cpu(), self.gen)
+                xo = np.stack(obs)
+                lg = self.opp_net(spec)(torch.from_numpy(xo).to(
+                    self.dev)).cpu()
+                a, _ = sample_actions(lg, self.gen)
+                if rule:
+                    a = torch.from_numpy(rule(xo, lg, a.numpy()))
                 for (k, tank), ai in zip(N_meta[spec], a.tolist()):
                     acts[k][tank.id] = decode_action(ai, tank.team)
             for k, e in enumerate(envs):
