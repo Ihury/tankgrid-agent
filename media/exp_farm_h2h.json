@@ -1,0 +1,34 @@
+[
+ {
+  "a": "cfg:aim_farm=1:stages/10_final_mira.pt",
+  "b": "nos:stages/10_final_mira.pt",
+  "n": 400,
+  "win": 0.555,
+  "draw": 0.0,
+  "margin": 48.96,
+  "worst": -1010,
+  "score_a": 1130.3575,
+  "score_b": 1081.3975,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 3.4025,
+  "deaths": 3.12,
+  "ms": 2.040915277386999
+ },
+ {
+  "a": "cfg:aim_farm=2:stages/10_final_mira.pt",
+  "b": "nos:stages/10_final_mira.pt",
+  "n": 400,
+  "win": 0.5,
+  "draw": 0.0,
+  "margin": 36.345,
+  "worst": -887,
+  "score_a": 1124.3625,
+  "score_b": 1088.0175,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 3.6025,
+  "deaths": 3.33,
+  "ms": 2.068101778669718
+ }
+]

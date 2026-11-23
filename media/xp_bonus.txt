@@ -1,0 +1,4 @@
+nos x nos: +0 XP por tanque no passo 20: V 48.2% | saldo -17 | n 400
+nos x nos: +3 XP por tanque no passo 20: V 49.5% | saldo +35 | n 400
+nos x nos: +10 XP por tanque no passo 20: V 59.8% | saldo +106 | n 400
+nos x nos: +30 XP por tanque no passo 20: V 66.0% | saldo +199 | n 400

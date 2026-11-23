@@ -23,8 +23,11 @@ REWARD_DEFAULTS = dict(score=0.005, win=5.0, capture=0.2, xp=0.002,
                        death=0.1, damage=0.0)
 # Recompensa individual de cada tanque (crédito por tanque) e "espírito de
 # equipe": fração da média do time que entra no lugar da parte individual.
+# `xp_early`: peso extra do XP ganho antes do passo `EARLY_STEPS` (farmar no
+# caminho até as torres).
 IND_DEFAULTS = dict(xp=0.0, kill=0.0, death=0.0, dealt=0.0, taken=0.0,
-                    spirit=0.3)
+                    spirit=0.3, xp_early=0.0)
+EARLY_STEPS = 150
 
 
 def tank_stats(game):
@@ -42,7 +45,9 @@ def individual_rewards(game, prev, w):
         else:
             gain = max(0.0, t.xp - xp)
             taken = max(0.0, hp - t.hp) if (alive and t.alive) else 0.0
-        out.append(w["xp"] * gain + w["kill"] * (t.kills - kills)
+        w_xp = w["xp"] + (w.get("xp_early", 0.0)
+                          if game.step_count <= EARLY_STEPS else 0.0)
+        out.append(w_xp * gain + w["kill"] * (t.kills - kills)
                    - w["death"] * died + w["dealt"] * (t.damage_dealt - dealt)
                    - w["taken"] * taken)
     return out
@@ -174,7 +179,7 @@ class RolloutWorker:
         teacher_spec = hp.get("teacher")
         w = hp["reward"]
         wi = hp.get("ind") or IND_DEFAULTS
-        use_ind = any(wi[k] for k in ("xp", "kill", "death", "dealt",
+        use_ind = any(wi.get(k) for k in ("xp", "xp_early", "kill", "death", "dealt",
                                       "taken"))
         spirit = wi["spirit"]
         if not self.started or hp.get("reset_envs"):

@@ -661,6 +661,11 @@ BARRELS = (
     ((0, -1), (0, 1)), ((0, 0), (3, 0), (5, 0)), ())
 RANGE_BONUS = (0, 0, 6, 0, 0, 0, 0, 0, 12, 6, 0, 0, 0, 0)
 PIERCE_CLASS = 10               # o tiro do Destruidor atravessa formas
+# Dano de cada tiro por classe (multiplica 1 + 0,5 × pontos de dano) e
+# (vida, XP) de quadrado, triângulo, pentágono e invasor (RULES.md).
+CLASS_DAMAGE = (1.0, 0.8, 2.0, 0.6, 1.0, 1.0, 1.0, 0.8, 3.0, 1.5, 3.5, 0.6,
+                1.0, 1.0)
+SHAPE_HP_XP = ((1.0, 2.0), (3.0, 5.0), (10.0, 20.0), (3.0, 8.0))
 
 
 def _aim_tables():
@@ -690,6 +695,20 @@ class AimView:
         self.owner = [int(round(float(v))) for v in sc[10:13]]
         self.reach = 8 + 2 * int(round(float(sc[24]) * 5)) \
             + RANGE_BONUS[self.cls]
+        self.damage = (1.0 + 0.5 * int(round(float(sc[22]) * 5))) \
+            * CLASS_DAMAGE[self.cls]
+
+    def shape_rate(self, x: int, y: int) -> float:
+        """XP por tiro da forma nessa casa (0 se não há): XP dividido pelo
+        número de tiros para destruí-la com o dano atual."""
+        if self.window(2, x, y) > 0:
+            hp, xp = SHAPE_HP_XP[3]
+        else:
+            kind = int(round(self.window(1, x, y) * 3)) - 1
+            if kind < 0:
+                return 0.0
+            hp, xp = SHAPE_HP_XP[min(kind, 2)]
+        return xp / max(1.0, float(np.ceil(hp / self.damage - 1e-6)))
 
     def window(self, channel: int, x: int, y: int) -> float:
         wx, wy = x - self.x + VIEW_SIZE // 2, y - self.y + VIEW_SIZE // 2
@@ -715,9 +734,9 @@ class AimView:
         return x, y
 
     def hits(self, pos, aim: int):
-        """(torre que não é nossa, distância do tanque inimigo ou 0, forma)
-        que essa mira acerta a partir de `pos`."""
-        tower, tank, shape = False, 0, False
+        """(torre que não é nossa, distância do tanque inimigo ou 0, XP por
+        tiro da melhor forma) que essa mira acerta a partir de `pos`."""
+        tower, tank, shape = False, 0, 0.0
         for r, lateral in BARRELS[self.cls]:
             d = (aim - 1 + r) % 8 + 1
             dx, dy = DIRS[d]
@@ -738,8 +757,9 @@ class AimView:
                         tower = True
                         break
                     continue            # o tiro atravessa a nossa torre
-                if self.window(1, x, y) > 0 or self.window(2, x, y) > 0:
-                    shape = True
+                rate = self.shape_rate(x, y)
+                if rate > 0:
+                    shape = max(shape, rate)
                     if self.cls != PIERCE_CLASS:
                         break
                     continue
@@ -792,6 +812,10 @@ class Agent:
         self.aim_tower = int(play.get("aim_tower", 0))
         self.aim_hunt = int(play.get("aim_hunt", 0))
         self.aim_step = float(play.get("aim_step", 0.0))
+        # `aim_farm`: abaixo do nível 15, tiro que não acertaria nada vira
+        # tiro numa forma que esteja na linha (desligada no agente final:
+        # empatou com ele em 1200 partidas diretas).
+        self.aim_farm = int(play.get("aim_farm", 0))
         self.tracker = BulletTracker()
         self._generator = torch.Generator(device="cpu")
         self._generator.manual_seed(0)
@@ -849,13 +873,19 @@ class Agent:
                             aims, key=lambda a: float(table[m, a])))
                 if best:
                     return best[1] * 9 + best[2]
-        if self.aim_hunt and not cur[1]:
-            if cur[2] and view.level < 15:
-                return action           # ainda vale juntar XP nas formas
+        farming = cur[2] and view.level < 15     # XP das formas ainda vale
+        if self.aim_hunt and not cur[1] and not farming:
             tanks = [a for a, h in opts.items() if h[1]]
             if tanks:
                 return move * 9 + min(tanks, key=lambda a: (
                     opts[a][1], -float(table[move, a])))
+        if self.aim_farm and view.level < 15 and not any(cur):
+            # Abaixo do nível 15, tiro que não acertaria nada (ou tiro
+            # nenhum) vira tiro na forma da linha que rende mais XP por tiro.
+            shapes = [a for a, h in opts.items() if h[2]]
+            if shapes:
+                return move * 9 + max(shapes, key=lambda a: (
+                    opts[a][2], float(table[move, a])))
         return action
 
     def _dodge_cost(self, obs: np.ndarray):
@@ -904,16 +934,19 @@ class Agent:
             logits = self.scores(obs)
             if self.temperature <= 1e-6:
                 action = int(logits.argmax(dim=-1).item())
-                if self.aim_tower or self.aim_hunt:
+                if self.aim_tower or self.aim_hunt or self.aim_farm:
                     try:
                         action = self._aim(obs, logits, action)
                     except Exception:
                         pass
-                return min(N_ACTIONS - 1, max(0, int(action)))
+                self.last_action = min(N_ACTIONS - 1, max(0, int(action)))
+                return self.last_action
             probs = torch.softmax(logits / self.temperature, dim=-1)
             action = torch.multinomial(probs, num_samples=1,
                                        generator=self._generator)
-            return min(N_ACTIONS - 1, max(0, int(action.item())))
+            self.last_action = min(N_ACTIONS - 1, max(0, int(action.item())))
+            return self.last_action
         except Exception:
             # Nunca derruba a partida: na dúvida, fica parado sem atirar.
+            self.last_action = 0
             return 0

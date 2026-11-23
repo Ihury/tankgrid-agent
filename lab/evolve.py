@@ -59,6 +59,15 @@ BRANCHES = (
                  "--ent-final", "0.003",
                  "--ind", "xp=0.01,kill=0.1,death=0.2,dealt=0.0,"
                           "taken=0.0,spirit=0.5"]),
+    # farm: prêmio individual pelo XP ganho antes do passo 150 (farmar no
+    # caminho até as torres).
+    ("farm", ["--lr", "1e-4", "--lr-final", "1e-4", "--ent", "0.003",
+              "--ent-final", "0.003",
+              "--ind", "xp=0.002,xp_early=0.03,kill=0.0,death=0.1,dealt=0.0,"
+                       "taken=0.0,spirit=0.5"]),
+    # xptime: XP do time com peso 5× na recompensa de soma zero.
+    ("xptime", ["--lr", "1e-4", "--lr-final", "1e-4", "--ent", "0.003",
+                "--ent-final", "0.003", "--reward", "xp=0.01"]),
     # defensor: pune morrer e levar dano.
     ("defensor", ["--lr", "1e-4", "--lr-final", "1e-4", "--ent", "0.003",
                   "--ent-final", "0.003",

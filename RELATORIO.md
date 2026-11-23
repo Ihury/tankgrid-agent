@@ -21,8 +21,8 @@ encerra a partida. O desempate do torneio é o saldo de placar.
 Agente final: `checkpoints/policy.pt` (cópia em
 `stages/10_final_mira.pt`). Uma rede de 2,9 M de parâmetros, 11,8 MB,
 jogando sempre a ação mais provável, mais a esquiva de tiros e a regra de
-mira descritas abaixo. 0,54 ms por ação em CPU (99% das ações em até
-0,98 ms; pior caso medido: 1,5 ms).
+mira descritas abaixo. 0,58 ms por ação em CPU (99% das ações em até
+1,1 ms; pior caso medido: 1,9 ms).
 
 ### Agente final contra 13 adversários
 
@@ -265,6 +265,41 @@ Os dois últimos itens viraram regras por cima da rede, descritas em "O que
 funcionou". Os três primeiros são do treino: as rodadas 8 e 9 do ciclo de
 população testaram ramos com recompensa voltada a eles.
 
+### Farm no caminho até as torres
+
+Observação de quem assistiu ao vídeo: na saída da base os tanques passam
+por formas sem atirar. [`scripts/farm_check.py`](scripts/farm_check.py)
+mediu isso em 64 partidas contra o professor programado
+([`media/farm_check.json`](media/farm_check.json)):
+
+| Passos | XP de formas por tanque (nós) | Professor programado | Nível médio (nós / ele) |
+| --- | --- | --- | --- |
+| 0–20 | 5,6 | 8,3 | 1,9 / 2,3 |
+| 20–40 | 0,5 (mais 7,7 de torre) | 6,6 | 2,9 / 3,2 |
+| 40–80 | 13,1 (mais 9,6 de torre) | 12,3 | 4,8 / 4,8 |
+| 80–150 | 39,6 (mais 27,6 de torre) | 33,3 (mais 29,6) | 8,6 / 8,5 |
+
+Nos primeiros 20 passos, com a arma pronta há forma na linha em 90% das
+vezes e o agente atira nela em 75%; em 12% não atira e em 10% atira no
+vazio. Depois ele larga as formas e toma a primeira torre no passo 40 (o
+professor programado, que fica farmando, só no 86), e aos 80 passos os
+níveis já são iguais.
+
+Quanto vale esse XP: [`scripts/xp_bonus.py`](scripts/xp_bonus.py) joga o
+agente final contra ele mesmo dando XP de graça a um dos lados no passo 20
+(400 partidas por linha, [`media/xp_bonus.txt`](media/xp_bonus.txt)).
+
+| XP extra por tanque | Vitórias | Saldo |
+| --- | --- | --- |
+| 0 | 48,2% | −17 |
+| +3 (a distância para o professor programado) | 49,5% | +35 |
+| +10 | 59,8% | +106 |
+| +30 | 66,0% | +199 |
+
+XP cedo vale, mas o que dá para farmar andando é pouco: em 20 passos cada
+tanque dá cerca de 5 tiros, e 3 pontos a mais mexem o resultado dentro do
+ruído. As tentativas de recuperar esse XP estão em "O que não funcionou".
+
 ## Como a rede foi treinada
 
 | Etapa | Onde | O que faz | Volume |
@@ -275,7 +310,7 @@ população testaram ramos com recompensa voltada a eles.
 | Ramos alternativos de PPO | `runs/ppo3`, `ppo4`, `ppo5` | Crédito individual por tanque e PPO "afiado". Nenhum superou o estágio 2, mas serviram de membros do conjunto. | 451 iterações, 55,1 M amostras |
 | Conjunto de redes | [`lab/nets.py`](lab/nets.py), [`lab/fastarena.py`](lab/fastarena.py) | Soma das log-probabilidades de 5 redes de ramos diferentes, argmax. | — |
 | Destilação | [`lab/distill.py`](lab/distill.py) | Uma rede só aprende a imitar o conjunto (KL sobre as 81 ações, com DAgger). | 12 iterações de 250 mil amostras, 7 min |
-| Ciclo de população | [`lab/evolve.py`](lab/evolve.py) | Quatro variações curtas de PPO a partir da melhor rede → conjunto → destilação → aceita se vencer a base em 55% de 300 partidas. | 6 rodadas, 2 aceitas (a 2 e a 6) |
+| Ciclo de população | [`lab/evolve.py`](lab/evolve.py) | Quatro variações curtas de PPO a partir da melhor rede → conjunto → destilação → aceita se vencer a base em 55% de 300 partidas. | 7 rodadas, 2 aceitas (a 2 e a 6) |
 | Entradas novas + retreino | [`lab/upgrade.py`](lab/upgrade.py), `runs/aug`, `runs/evo/r6_*` | A rede passa a receber a direção deduzida de cada tiro, o custo de cada movimento e os atributos da classe de cada inimigo. Os canais novos entram com peso zero (o ponto de partida joga igual ao estágio 09) e a rede segue pelo ciclo de população. | rodada 6 aceita; 7 e 8 rejeitadas |
 | Regra de mira e reposicionamento | [`agent.py`](agent.py) (`AimView`, `Agent._aim`), experimentos em [`lab/tower_aim.py`](lab/tower_aim.py) | Sem treino: por cima da ação da rede, troca a mira para a torre e, se preciso, o movimento para uma casa com linha. Ligada por `play.aim_*` no arquivo de pesos. | 30 confrontos de 200 a 800 partidas |
 
@@ -361,6 +396,8 @@ por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
 | Tiro à queima-roupa em tanque com prioridade sobre a torre | 91,0%, +649 contra o professor programado; a regra de mira sem isso faz 96,5%, +767. |
 | Com as torres dominadas, trocar tiros em formas por tiros em tanques | Igual ou pior em 3 de 4 adversários (+802 contra +860 no professor programado). O XP das formas ainda vale mais. |
 | Soltar a regra da 3ª torre quando o adversário começa a atirar nela | 97,5%, +769 contra 96,5%, +783: dentro do ruído. Com a mira nas torres, segurar a 3ª deixou de custar contra adversário forte ([dados](media/exp_hold_release.txt)). |
+| Regra de farm: abaixo do nível 15, tiro que iria no vazio vira tiro na forma da linha que rende mais XP por tiro (`play.aim_farm`) | O agente passa a atirar em 90% das formas na linha (era 75%), o XP dos passos 0–20 sobe de 5,6 para 6,1 e o resultado não muda: 51,4% em 1200 partidas diretas, soma dos saldos em 6 adversários 4467 contra 4450. Ficou no `agent.py`, desligada. Variantes que também trocam o movimento ou trocam uma forma por outra melhor: 50,0% e 51,2% em 400. |
+| Treino com recompensa de XP (rodada 10): prêmio individual pelo XP antes do passo 150, e XP do time com peso 5× | XP dos passos 0–20 igual (5,5 e 5,6); 42,5% e 40,5% contra o agente final; destilada 48,3% contra a base. O ramo "largada" da rodada 8 farmava menos ainda (4,7). |
 | Deixar a 3ª torre com o adversário quando ele a toma | +30 a +90 de saldo contra o heurístico, −45 a −85 contra adversários médios. Descartada ([dados](media/hold_variants_parcial.txt)). |
 
 O último item veio de um rastreamento
@@ -428,6 +465,11 @@ python scripts/vs_teams.py 200 nos <pasta com agent.py e policy.pt>
 python scripts/analyze_game.py 200 nos script:teacher
 python scripts/vs_teams.py 200 cfg:aim_step=0:stages/10_final_mira.pt script:teacher   # sem reposicionar
 python scripts/hold_check.py checkpoints/policy.pt 40 heuristic
+
+# farm na largada: medida, regra, treino (rodada 10) e teto
+python scripts/farm_check.py --n=64 nos script:teacher cfg:aim_farm=1:stages/10_final_mira.pt script:teacher
+python -m lab.evolve --base runs/evo/r6_dist/snapshots/iter_0012.pt --rounds 1 --first 10 --branches farm,xptime
+python scripts/xp_bonus.py 400 0,3,10,30 20
 ```
 
 ## Pendências que dependem do time

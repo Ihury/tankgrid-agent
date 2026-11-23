@@ -102,9 +102,14 @@
    "text": "Rede da rodada 6 + esquiva + regra de mira. Vence o agente final anterior em 80,0% de 200 partidas e o professor programado em 98,5%. A regra de mira nunca feriu a torre que a regra da 3ª torre manda segurar (88 partidas conferidas no motor)."
   },
   {
+   "name": "Farm na largada",
+   "state": "descartado",
+   "text": "Nos primeiros 20 passos o agente tira 5,6 de XP por tanque das formas, contra 8,3 do professor programado. Uma regra de farm levou a 6,1 sem mudar o resultado (51,4% em 1200 partidas diretas) e ficou desligada. Dois ramos de treino com recompensa de XP (rodada 10) não mudaram o XP e perderam para o agente final."
+  },
+  {
    "name": "Empacotamento",
    "state": "pendente",
-   "text": "O zip foi montado e testado fora do repositório, com o motor original do professor (12 vitórias em 12, repetido com o agente final; 0,54 ms por ação). Falta só o nome do time e o segundo integrante no equipe.json para gerar o arquivo definitivo."
+   "text": "O zip foi montado e testado fora do repositório, com o motor original do professor (12 vitórias em 12, repetido com o agente final; 0,58 ms por ação). Falta só o nome do time e o segundo integrante no equipe.json para gerar o arquivo definitivo."
   }
  ],
  "decisions": [
@@ -281,9 +286,27 @@
    "when": "22/11, 17h",
    "finding": "Não nos formatos testados. Por treino (ramos caçador, largada e defensor) a rede piorou. Por regra, três variantes empataram ou perderam: caçar tanques quando as torres estão dominadas (empate exato em 800 partidas diretas), andar até uma posição de tiro (50,7% em 400) e soltar a 3ª torre quando o adversário a disputa (dentro do ruído). Diferenças de até 8 pontos percentuais em 200 partidas apareceram e sumiram com mais partidas.",
    "evidence": "runs/evo/log.jsonl (rodada 8); media/exp_h2h_hunt2.json, media/exp_h2h_final.json, media/exp_seek.json, media/exp_hunt2.json, media/exp_hold_release.txt."
+  },
+  {
+   "title": "Vale farmar mais no caminho até as torres?",
+   "when": "22/11, 23h",
+   "finding": "Pouco. XP cedo vale (10 pontos a mais por tanque no passo 20 rendem cerca de 12 pontos percentuais de vitória), mas a distância para quem fica farmando é de 3 pontos, o que mexe o resultado dentro do ruído, e andando só dá para recuperar meio ponto. O agente troca esse XP pela primeira torre no passo 40, e aos 80 passos os níveis já são iguais.",
+   "evidence": "scripts/farm_check.py (64 partidas), scripts/xp_bonus.py (400 partidas por valor: +3 XP → 49,5%, +10 → 59,8%, +30 → 66,0%; referência 48,2%). Regra de farm × agente final: 51,4% em 1200 partidas. Rodada 10 do ciclo de população: ramos 44% e 32% contra a base."
   }
  ],
  "results": [
+  {
+   "match": "Com regra de farm × agente final (descartada)",
+   "n": 1200,
+   "win": "51,4%",
+   "margin": "+13"
+  },
+  {
+   "match": "Ramo treinado com prêmio por XP na largada × agente final",
+   "n": 200,
+   "win": "42,5%",
+   "margin": "−80"
+  },
   {
    "match": "Agente final (estágio 10) × aleatório",
    "n": 200,
