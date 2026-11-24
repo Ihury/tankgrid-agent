@@ -31,3 +31,4 @@ runs/memab*/*/state.pt
 runs/memab*/*/latest.pt
 runs/memab*/*/latest.tmp
 runs/memab*/*/policy.pt
+replays/

@@ -1,12 +1,18 @@
 # Relatório — agente TankGrid
 
-Estado em 24/11/2026, 9h40. **O agente final está escolhido e validado no
+Estado em 24/11/2026, 12h. **O agente final está escolhido e validado no
 contrato do torneio**: uma rede com memória do time, destilada de um
 conjunto de redes treinadas de forma independente, mais a esquiva de
 tiros, a regra de mira e reposicionamento voltada às torres e a regra da
 3ª torre. É o estágio 11; o anterior (estágio 10, de 22/11) continua em
 `stages/10_final_mira.pt`. O `gbc063_submission.zip` definitivo, do time
-Fazueli, foi gerado em 24/11, 9h40, e está na raiz do repositório.
+Fazueli, está na raiz do repositório; foi gerado de novo em 24/11, 11h50,
+com as regras do `agent.py` ajustadas ao motor que o professor atualizou
+(seção seguinte).
+
+**Todos os números deste relatório, fora os da seção "Motor atualizado
+pelo professor", foram medidos no motor antigo.** A rede ainda não foi
+retreinada no motor novo.
 
 As seções de análise mais abaixo foram escritas até 23/11: nelas, "agente
 final" é o estágio 10, salvo quando o texto diz estágio 11.
@@ -14,6 +20,61 @@ final" é o estágio 10, salvo quando o texto diz estágio 11.
 O painel com gráficos, vídeos e todas as decisões está em
 [`dashboard/index.html`](dashboard/index.html) (dados gerados por
 `python -m lab.dashboard`).
+
+## Motor atualizado pelo professor
+
+Em 22/11 o professor publicou correções no motor (`arena/tankgrid/`, PRs
+#1 e #2 do repositório dele); vimos em 24/11. O contrato do agente, o
+`submit.py` e as versões obrigatórias não mudaram. O que mudou no jogo:
+
+| Mudança | Antes | Agora |
+| --- | --- | --- |
+| Canos lado a lado (Duplo, Duplo-flanco, Artilheiro) | cada tiro nascia numa casa vizinha ao tanque e os dois passavam ao lado de um alvo alinhado | todo tiro nasce na casa do tanque |
+| Escalar "recarga pronta" da observação | 1 só com a recarga zerada (um passo atrasado) | 1 no passo em que o tiro sairia |
+| Torre | atirava a cada 4 passos | a cada 3, como diz o `RULES.md` |
+| Renascimento | 7 decisões fora | 8 |
+| Crédito de abate | qualquer dano anterior, sem prazo | só dano dos últimos 30 passos |
+| `env.reset()` sem seed | repetia a mesma partida | joga a partida seguinte |
+
+Também entraram replays (`tankgrid/replay.py`, `play.py --save-replay`) e
+testes do motor (`tests/`). Copiamos tudo para este repositório.
+
+**O que ajustamos no agente.** Duas regras do `agent.py` supunham o tiro
+nascendo ao lado do tanque: a regra de mira (`BARRELS`) e o rastreador de
+tiros da esquiva (`LATERAL_CLASSES`). As duas passaram a usar a casa do
+tanque. A rede é a mesma do estágio 11. Os bots programados de `lab/bots.py`
+tinham a mesma suposição e também foram corrigidos, então ficaram mais
+fortes.
+
+| No motor novo, 200 partidas por linha (semente 900000) | Zip de 9h40, sem ajuste | Com o ajuste |
+| --- | --- | --- |
+| heurístico | 100%, +1286 | 100%, +1251 |
+| aleatório | 100%, +1602 | 100%, +1601 |
+| professor programado (corrigido na 2ª coluna) | 100%, +1137 | 98,5%, +889 |
+| bot hunter (idem) | 100%, +1303 | 99,0%, +1147 |
+| bot brawler (idem) | 99,5%, +1048 | 96,0%, +862 |
+| estágio 10 (com o mesmo código do agente) | 63,0%, +102 | 51,0%, +37 |
+
+As colunas não se comparam linha a linha, porque na segunda os bots
+programados e o estágio 10 também receberam a correção. A comparação
+direta é o agente ajustado contra o agente do zip de 9h40, mesma rede:
+**68,2% de 400 partidas, saldo +247**
+([dados](media/motor2_ab_canos.json)). O zip anterior perderia cerca de 2
+em cada 3 partidas para o atual.
+
+Conferido no motor novo: regra da 3ª torre (88 partidas, 47 mil passos
+segurando, nenhum tiro nosso na torre); rastreador de tiros (96,4% das
+casas perigosas marcadas, 14,9% de alarme falso; com a suposição antiga,
+95,9% e 18,7%); memória do time; zip jogado fora do repositório com o
+motor novo (12 vitórias em 12, 0,59 ms por ação).
+
+O que **não** foi feito: retreinar a rede no motor novo. Ela aprendeu a
+jogar com o escalar de recarga antigo, com a torre mais lenta e com os
+canos lado a lado errando alvos alinhados. O próximo passo é uma rodada do
+ciclo de população partindo da rede do estágio 11
+(`python -m lab.evolve --base runs/evo/r14_dist/snapshots/iter_0012.pt
+--workers 6`), aceita se vencer a base em 55% ou mais no motor novo. O
+painel completo de 12 adversários também não foi refeito.
 
 ## O jogo, em uma frase
 

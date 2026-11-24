@@ -22,7 +22,7 @@ def main():
     from lab.arena import make_player
     opp = sys.argv[1] if len(sys.argv) > 1 else "script:teacher"
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 6
-    agent = Agent("checkpoints/variants/dodge_hard.pt", device="cpu")
+    agent = Agent("checkpoints/policy.pt", device="cpu")
     tp = fp = fn = 0
     for g in range(n):
         seed = 830000 + g

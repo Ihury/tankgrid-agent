@@ -6,16 +6,8 @@ Dois times de 3 tanques numa arena 48 × 30. Os tanques destroem formas para
 ganhar XP, sobem de nível, evoluem de classe e disputam 3 torres no centro.
 Ganha quem tiver mais pontos ao fim de 800 passos ou quem segurar as 3
 torres por 100 passos seguidos. As regras completas estão em
-[RULES.md](RULES.md).
-
-### Checklist de submissão
-
-- [ ] Modifiquei `agent.py` e o algoritmo de treino.
-- [ ] `equipe.json` tem o nome do time e **todos** os integrantes.
-- [ ] `python submit.py` passa sem erros (versões, agente, zip).
-- [ ] `gbc063_submission.zip` está na raiz do repositório e foi commitado.
-- [ ] O repositório é **público** no GitHub e foi enviado ao professor.
-- [ ] Não modifiquei `tankgrid/`.
+[RULES.md](RULES.md). Antes de entregar, confira o
+[checklist de submissão](#checklist-de-submissão).
 
 ### Orientações 
 
@@ -83,7 +75,7 @@ python train.py --episodes 200 --opponent random --device cpu
 | --- | --- |
 | `agent.py` | **seu agente**: modelo mínimo (média + linear) + `Agent.act(obs)`. Modifique. |
 | `train.py` | template REINFORCE sem baseline. Modifique à vontade. |
-| `play.py` | assiste seu agente contra um bot de referência. |
+| `play.py` | assiste seu agente contra um bot de referência; grava e reproduz replays. |
 | `submit.py` | valida o contrato e gera o zip da submissão. |
 | `equipe.json` | nome do time e integrantes (criado por você). |
 | `tankgrid/` | motor da arena. **Não modifique.** |
@@ -109,6 +101,34 @@ O agente comanda os **3 tanques azuis** com parâmetros compartilhados
   mudá-la no seu `train.py` (o torneio avalia vitória/placar).
 
 O ambiente é um `gymnasium.Env`; exemplos de uso estão em `train.py`.
+
+## Replays
+
+Um replay guarda a config, a seed e as ações de cada passo (alguns KB por
+partida). Como o motor é determinístico, a partida inteira é re-simulada na
+hora de assistir.
+
+```bash
+python play.py --weights checkpoints/policy.pt --save-replay replays/p.npz
+python play.py --replay replays/p.npz          # não precisa dos pesos
+python play.py --replay replays/p.npz --fps 4  # mais devagar; espaço pausa
+```
+
+Para gravar partidas do treino ou da avaliação, ligue um `Recorder` ao
+jogo do ambiente. Cada `reset` começa uma gravação nova, e `save` guarda a
+partida atual:
+
+```python
+from tankgrid.replay import Recorder
+
+rec = Recorder(env.game)
+obs, _ = env.reset(seed=3)
+...                          # joga até o fim
+rec.save("replays/derrota_seed3.npz")
+```
+
+`tankgrid.replay.replay_game(arquivo)` devolve o estado do jogo a cada
+passo, para analisar a partida em código.
 
 ## Contrato de execução
 
@@ -222,6 +242,15 @@ time.
 - Avalie com `play.py` contra `random` e `heuristic` em várias seeds.
 - Não use bibliotecas fora de `requirements.txt`: apenas as dependências
   do projeto estão disponíveis.
+
+## Testes do motor
+
+`tests/` tem testes das regras e do ambiente (sem tela e sem torch):
+
+```bash
+pip install pytest
+pytest tests
+```
 
 ## Pacote auto-contido
 

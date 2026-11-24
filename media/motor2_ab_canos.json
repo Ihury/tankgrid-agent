@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "/private/tmp/claude-502/-Users-aora-workspace-Ihury-inteligencia-artificial-ufu/69660938-6f21-4859-a81e-3546cb25931c/scratchpad/agente_modelo_antigo",
+  "n": 400,
+  "seed": 910000,
+  "win": 0.6825,
+  "draw": 0.0025,
+  "margin": 247.095,
+  "worst": -1086,
+  "score_a": 1247.255,
+  "score_b": 1000.16,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 5.06,
+  "deaths": 4.555,
+  "ms": 1.3749703576907768
+ }
+]

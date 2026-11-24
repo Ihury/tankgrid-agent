@@ -3,7 +3,7 @@
   "title": "TankGrid",
   "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
   "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo.",
-  "done": "agente final (rede com memória do time, destilada de treinos independentes + esquiva + mira nas torres + reserva da 3ª torre) definido em 24/11, 8h"
+  "done": "agente final (estágio 11) definido em 24/11, 8h; regras de mira e esquiva ajustadas ao motor que o professor atualizou em 22/11; a rede ainda não foi retreinada no motor novo"
  },
  "pipeline": [
   {
@@ -129,7 +129,12 @@
   {
    "name": "Empacotamento",
    "state": "feito",
-   "text": "gbc063_submission.zip definitivo do time Fazueli gerado em 24/11 (10,5 MB: equipe.json, policy.pt e agent.py). Jogado fora do repositório, só com o motor original do professor: 12 vitórias em 12, 0,61 ms por ação. O repositório está no GitHub, ainda privado."
+   "text": "gbc063_submission.zip do time Fazueli gerado de novo em 24/11, 11h50, com o agent.py ajustado ao motor novo (10,5 MB: equipe.json, policy.pt e agent.py). Jogado fora do repositório com o motor novo do professor: 12 vitórias em 12, 0,59 ms por ação. O repositório está no GitHub, ainda privado."
+  },
+  {
+   "name": "Motor atualizado pelo professor",
+   "state": "pendente",
+   "text": "Em 22/11 o professor corrigiu o motor: canos lado a lado atiram da casa do tanque, torre atira a cada 3 passos, escalar de recarga da observação corrigido, renascimento em 8 passos. A regra de mira e o rastreador de tiros do agent.py foram ajustados: o agente ajustado vence o do zip anterior em 68,2% de 400 partidas no motor novo. Falta retreinar a rede no motor novo e refazer o painel completo."
   }
  ],
  "decisions": [
@@ -342,6 +347,12 @@
    "when": "24/11, 8h",
    "finding": "Sim. O critério estava fixado antes: 55% ou mais contra o estágio 10 em 400 partidas inéditas e painel sem piorar na soma. A rede da rodada 14 fez 55,3% em 1600 partidas (55,7% nas 600 inéditas). O painel mostrou um defeito, saldo 60 pontos menor contra o aleatório e o heurístico, causado pelas três torres caindo juntas; a reserva antecipada da 3ª torre corrigiu (heurístico +1324, aleatório +1600) sem custo no confronto direto (56,8% nas mesmas 600 partidas). A diferença para o estágio 10 é pequena, mas aparece em quatro conjuntos de sementes.",
    "evidence": "media/r14_final.json, media/r14_painel.json, media/r14_he15_painel.json, media/hold_early.json, scripts/hold_check.py, scripts/mem_check.py."
+  },
+  {
+   "title": "O motor mudou: precisa mexer no agente?",
+   "when": "24/11, 12h",
+   "finding": "Sim, nas regras; a rede segue a mesma por enquanto. Sem nenhum ajuste o agente continua vencendo o heurístico (+1286) e o aleatório (+1602) em 100% das partidas no motor novo. Mas a regra de mira e o rastreador de tiros supunham o tiro dos canos lado a lado nascendo ao lado do tanque; corrigidos, o agente vence a versão anterior em 68,2% de 400 partidas (+247). Todos os outros números do painel são do motor antigo. O retreino da rede no motor novo é o próximo passo.",
+   "evidence": "media/motor2_como_esta.json, media/motor2_ajustado.json, media/motor2_ab_canos.json, scripts/hold_check.py, scripts/tracker_check.py."
   }
  ],
  "results": [
@@ -839,12 +850,20 @@
  ],
  "pending": [
   {
+   "who": "nós",
+   "text": "Retreinar a rede no motor novo (uma rodada do ciclo de população, cerca de 2 h com o computador na tomada) e refazer o painel de 12 adversários."
+  },
+  {
    "who": "time",
    "text": "Perguntar ao professor como o saldo de placar do desempate é calculado."
   },
   {
    "who": "time",
    "text": "Tornar público o repositório do GitHub (hoje privado) antes do prazo; o gbc063_submission.zip já está na raiz."
+  },
+  {
+   "who": "time",
+   "text": "Confirmar de qual repositório o professor baixa o zip: o repos.txt dele lista williancasagrandi/gbckvcache-rl e nenhum repositório do Ihury."
   }
  ],
  "headline": [

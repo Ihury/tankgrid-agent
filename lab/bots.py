@@ -185,11 +185,6 @@ class ScriptBot:
             for rot, lateral, mult in klass.barrels:
                 d = rotate_dir(aim, rot)
                 sx, sy = px, py
-                if lateral:
-                    qx, qy = perpendicular(d)
-                    lx, ly = sx + lateral * qx, sy + lateral * qy
-                    if 0 <= lx < W and 0 <= ly < H and not self._solid[ly][lx]:
-                        sx, sy = lx, ly
                 v += self._ray(game, tank, sx, sy, d, reach, dmg * mult,
                                klass.pierce, tower_w)
             if v > best_v:

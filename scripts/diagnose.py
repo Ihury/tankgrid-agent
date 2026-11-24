@@ -89,11 +89,6 @@ def play(job):
             d = rotate_dir(aim, rot)
             dx, dy = DIRS[d]
             x, y = tank.x, tank.y
-            if lateral:
-                px, py = perpendicular(d)
-                lx, ly = x + lateral * px, y + lateral * py
-                if 0 <= lx < W and 0 <= ly < H and not game.solid[ly, lx]:
-                    x, y = lx, ly
             for k in range(1, reach + 1):
                 x, y = x + dx, y + dy
                 if not (0 <= x < W and 0 <= y < H) or game.walls[y, x]:

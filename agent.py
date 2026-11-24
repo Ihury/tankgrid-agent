@@ -520,7 +520,9 @@ def build_net(arch: dict | None = None) -> PolicyNet:
 
 DIRS = ((0, 0), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1),
         (1, 1))
-LATERAL_CLASSES = (1, 7, 11)    # Duplo, Duplo-flanco, Artilheiro
+# Classes cujo tiro nasce numa casa vizinha ao tanque. Desde o motor de
+# 22/11 (PR #1 do professor) todo cano atira da casa do tanque: nenhuma.
+LATERAL_CLASSES = ()
 FAST_CLASS = 12                 # Tri-Ângulo anda 2 casas por passo
 BULLET_SPEED = 2
 
@@ -780,12 +782,14 @@ def augment(obs: np.ndarray, tracker: BulletTracker) -> np.ndarray:
 # fica com ela). Tudo sai da observação: posição, classe, alcance, dono das
 # torres (escalares) e o que está na janela.
 # (rotação em passos de 45°, deslocamento lateral) de cada cano, por classe.
+# O deslocamento é 0 para todos: no motor de 22/11 os canos lado a lado
+# (Duplo, Duplo-flanco, Artilheiro) também atiram da casa do tanque.
 # --------------------------------------------------------------------- #
 BARRELS = (
-    ((0, 0),), ((0, -1), (0, 1)), ((0, 0),), ((0, 0),), ((0, 0), (4, 0)),
+    ((0, 0),), ((0, 0),), ((0, 0),), ((0, 0),), ((0, 0), (4, 0)),
     ((0, 0), (1, 0), (-1, 0)), ((0, 0), (2, 0), (4, 0), (6, 0)),
-    ((0, -1), (0, 1), (4, -1), (4, 1)), ((0, 0),), ((0, 0),), ((0, 0),),
-    ((0, -1), (0, 1)), ((0, 0), (3, 0), (5, 0)), ())
+    ((0, 0), (4, 0)), ((0, 0),), ((0, 0),), ((0, 0),),
+    ((0, 0),), ((0, 0), (3, 0), (5, 0)), ())
 RANGE_BONUS = (0, 0, 6, 0, 0, 0, 0, 0, 12, 6, 0, 0, 0, 0)
 PIERCE_CLASS = 10               # o tiro do Destruidor atravessa formas
 # Dano de cada tiro por classe (multiplica 1 + 0,5 × pontos de dano) e
