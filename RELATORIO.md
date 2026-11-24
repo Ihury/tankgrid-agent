@@ -866,5 +866,6 @@ zero) e as medições rodam com o treino parado.
   calculado. Se não for a soma de (pontos pró − pontos contra), segurar a
   3ª torre pode ser desligado com `hold_until = 0` no checkpoint, sem
   retreinar.
-- O repositório precisa ser público no GitHub com o zip na raiz (o zip já
-  está no commit local; nada foi enviado ao GitHub).
+- O repositório precisa ser público no GitHub com o zip na raiz. Desde
+  24/11 ele está em `github.com/Ihury/tankgrid-agent`, **privado**: falta
+  torná-lo público antes do prazo, senão a avaliação não encontra o zip.

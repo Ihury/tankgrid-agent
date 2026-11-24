@@ -129,7 +129,7 @@
   {
    "name": "Empacotamento",
    "state": "feito",
-   "text": "gbc063_submission.zip definitivo do time Fazueli gerado em 24/11 (10,5 MB: equipe.json, policy.pt e agent.py). Jogado fora do repositório, só com o motor original do professor: 12 vitórias em 12, 0,61 ms por ação. Falta publicar o repositório no GitHub."
+   "text": "gbc063_submission.zip definitivo do time Fazueli gerado em 24/11 (10,5 MB: equipe.json, policy.pt e agent.py). Jogado fora do repositório, só com o motor original do professor: 12 vitórias em 12, 0,61 ms por ação. O repositório está no GitHub, ainda privado."
   }
  ],
  "decisions": [
@@ -844,7 +844,7 @@
   },
   {
    "who": "time",
-   "text": "Publicar o repositório no GitHub com gbc063_submission.zip na raiz."
+   "text": "Tornar público o repositório do GitHub (hoje privado) antes do prazo; o gbc063_submission.zip já está na raiz."
   }
  ],
  "headline": [
