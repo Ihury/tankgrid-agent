@@ -1,11 +1,15 @@
 # Relatório — agente TankGrid
 
-Estado em 22/11/2026, 17h30. **O agente final está escolhido e validado no
-contrato do torneio**: a rede retreinada (com a direção dos tiros e a
-classe do inimigo como entrada), a esquiva de tiros e uma regra de mira e
-reposicionamento voltada às torres. Para gerar o `gbc063_submission.zip`
-definitivo falta só completar o `equipe.json` (nome do time e segundo
-integrante).
+Estado em 24/11/2026, 8h. **O agente final está escolhido e validado no
+contrato do torneio**: uma rede com memória do time, destilada de um
+conjunto de redes treinadas de forma independente, mais a esquiva de
+tiros, a regra de mira e reposicionamento voltada às torres e a regra da
+3ª torre. É o estágio 11; o anterior (estágio 10, de 22/11) continua em
+`stages/10_final_mira.pt`. Para gerar o `gbc063_submission.zip` definitivo
+falta só completar o `equipe.json` (nome do time e segundo integrante).
+
+As seções de análise mais abaixo foram escritas até 23/11: nelas, "agente
+final" é o estágio 10, salvo quando o texto diz estágio 11.
 
 O painel com gráficos, vídeos e todas as decisões está em
 [`dashboard/index.html`](dashboard/index.html) (dados gerados por
@@ -19,50 +23,63 @@ encerra a partida. O desempate do torneio é o saldo de placar.
 ## Resultado
 
 Agente final: `checkpoints/policy.pt` (cópia em
-`stages/10_final_mira.pt`). Uma rede de 2,9 M de parâmetros, 11,8 MB,
-jogando sempre a ação mais provável, mais a esquiva de tiros e a regra de
-mira descritas abaixo. 0,58 ms por ação em CPU (99% das ações em até
-1,1 ms; pior caso medido: 1,9 ms).
+`stages/11_final_mistura.pt`). Uma rede de 2,9 M de parâmetros, 11,8 MB,
+jogando sempre a ação mais provável, mais a memória do time, a esquiva de
+tiros, a regra de mira e a reserva antecipada da 3ª torre, descritas
+abaixo. 0,58 ms por ação em CPU (99% das ações em até 0,8 ms; pior caso
+medido: 3,4 ms).
 
 ### Agente final contra 13 adversários
 
 Pelo adaptador oficial do torneio, 200 partidas por linha, metade de cada
-lado do mapa. "Saldo" é a média de (nossos pontos − pontos deles). A
-coluna do meio é o agente final anterior (estágio 09), nas linhas em que
-ele foi medido contra o mesmo adversário. Dados:
+lado do mapa, nas mesmas sementes para os dois agentes. "Saldo" é a média
+de (nossos pontos − pontos deles). A coluna do meio é o agente final
+anterior (estágio 10). O confronto direto tem 600 partidas em sementes
+que nenhum dos dois tinha visto. Dados:
+[`media/r14_he15_painel.json`](media/r14_he15_painel.json),
+[`media/hold_early.json`](media/hold_early.json),
+[`media/r14_final.json`](media/r14_final.json),
 [`media/final10_painel.json`](media/final10_painel.json),
 [`media/exp_step8_painel.json`](media/exp_step8_painel.json).
 
-| Adversário | Estágio 09 | Agente final (estágio 10) |
+| Adversário | Estágio 10 | Agente final (estágio 11) |
 | --- | --- | --- |
-| aleatório | — | 100%, +1603 |
-| heurístico de referência | 100%, +1273 | 100%, +1261 |
-| bot hunter | — | 100%, +1203 |
-| bot deathball | 98,5%, +886 | 99,0%, +953 |
-| bot turtle | — | 99,5%, +936 |
-| bot rush | — | 97,5%, +871 |
-| professor programado | 92,5%, +670 | 98,5%, +839 |
-| bot brawler | 89,0%, +598 | 97,5%, +836 |
-| melhor rede só de PPO, amostrando | 88,0%, +630 | 96,5%, +873 |
-| melhor rede só de PPO, modo guloso | 77,0%, +346 | 94,0%, +680 |
-| rede destilada 1 (estágio 07) | 69,5%, +217 | 89,0%, +506 |
-| agente final anterior (estágio 09) | — | 80,0%, +328 |
-| a mesma rede, sem a regra de mira | — | 74,0%, +263 |
+| aleatório | 100%, +1603 | 100%, +1600 |
+| heurístico de referência | 100%, +1261 | 100%, +1324 |
+| bot hunter | 100%, +1203 | 100%, +1202 |
+| bot deathball | 99,0%, +953 | 100%, +1008 |
+| bot turtle | 99,5%, +936 | 99,5%, +972 |
+| bot rush | 97,5%, +871 | 98,5%, +904 |
+| professor programado | 98,5%, +839 | 100%, +917 |
+| bot brawler | 97,5%, +836 | 99,5%, +904 |
+| melhor rede só de PPO, amostrando | 96,5%, +873 | 99,5%, +886 |
+| melhor rede só de PPO, modo guloso | 94,0%, +680 | 96,5%, +721 |
+| rede destilada 1 (estágio 07) | 89,0%, +506 | 86,5%, +468 |
+| estágio 09 | 80,0%, +328 | 76,5%, +339 |
+| agente final anterior (estágio 10), 600 partidas | — | 56,8%, +44 |
 
-Vídeos: [final × professor programado](media/estagio10_vs_programado.mp4)
-(1654–574), [final × estágio 09](media/estagio10_vs_estagio09.mp4)
-(1446–679) e [uma derrota para o estágio 09](media/estagio10_vs_estagio09_derrota.mp4)
-(1064–1164).
+O estágio 11 vence mais ou empata em 10 das 12 linhas do painel, soma 356
+pontos de saldo a mais e ganha o confronto direto. As duas linhas em que
+fica abaixo (estágios 07 e 09) estão dentro do ruído de 200 partidas. A
+diferença entre os dois agentes é pequena: contra tudo o que não é ele
+mesmo, o estágio 10 já vencia mais de 94%.
+
+Vídeos: [estágio 11 × estágio 10](media/estagio11_vs_estagio10.mp4)
+(1338–902), [estágio 10 × professor programado](media/estagio10_vs_programado.mp4)
+(1654–574), [estágio 10 × estágio 09](media/estagio10_vs_estagio09.mp4)
+(1446–679).
 
 O zip foi montado com o `submit.py` e jogado **fora do repositório**, só
 com o conteúdo dele e o motor original do professor: 12 vitórias em 12
-(heurístico, aleatório e parado, dos dois lados), com a regra de mira
-ligada. [`scripts/hold_check.py`](scripts/hold_check.py) conferiu no motor
-que a regra de mira respeita a regra da 3ª torre: em 88 partidas, 32 mil
-passos segurando a torre, nenhum tiro nosso a feriu.
+(heurístico, aleatório e parado, dos dois lados; metade das partidas sem
+chamar `reset()`, para conferir que a memória se limpa sozinha quando a
+partida recomeça). [`scripts/hold_check.py`](scripts/hold_check.py)
+conferiu no motor a regra da 3ª torre: em 88 partidas, 49 mil passos
+segurando a torre, nenhum tiro nosso a feriu.
+[`scripts/mem_check.py`](scripts/mem_check.py) conferiu a memória.
 
 Contra os três zips públicos de outros times a medida é do estágio 09
-(tabela mais abaixo); não foi repetida com o estágio 10.
+(tabela mais abaixo); não foi repetida com os estágios 10 e 11.
 
 ### Estágio 09 (rede + esquiva) contra a rede sozinha
 
@@ -463,7 +480,7 @@ Ao fim do PPO 2, cada braço contra as mesmas referências (200 partidas):
 | --- | --- | --- |
 | Professor programado | 92,0%, +681 | 93,5%, +653 |
 | Rede original na mesma fase (`runs/ppo2`, iteração 150) | 80,0%, +297 | 76,0%, +328 |
-| Agente final (os dois lados com a regra de mira) | 42,5%, −57 | 44,0%, −84 |
+| Estágio 10 (os dois lados com a regra de mira) | 42,5%, −57 | 44,0%, −84 |
 | A própria rede B com a memória desligada | — | 85,5%, +542 |
 
 Três leituras:
@@ -476,7 +493,7 @@ Três leituras:
    adversários os dois braços empatam. A vantagem cresceu de fase em fase
    (40,5% → 52,5% → 56,5%), mas não dá para afirmar mais que isso.
 3. **A receita nova é muito mais rápida que a original.** Com 1h40 de
-   treino, os dois braços já fazem 42% a 44% contra o agente final; a
+   treino, os dois braços já fazem 42% a 44% contra o estágio 10; a
    rede original na mesma fase faz 23,5%. A direção dos tiros e a esquiva
    como entrada desde o primeiro passo valem mais que a memória.
 
@@ -485,6 +502,111 @@ Dados: [`media/memab_1.json`](media/memab_1.json),
 [`media/memab_1_painel.json`](media/memab_1_painel.json),
 [`media/memab_1_final.json`](media/memab_1_final.json), treinos em
 `runs/memab/` e `logs/memab_1_*.log`.
+
+### Misturar treinos independentes
+
+A rede com memória treinada do zero (braço B) passou por uma rodada do
+ciclo de população, a rodada 13, com a rede do estágio 10 entre os
+adversários da liga. Não saiu do lugar: a destilada fez 53,7% contra a
+própria base e 42,0% (saldo −104) contra o estágio 10, em 300 partidas
+cada. Rejeitada.
+
+O que deu resultado foi juntar as duas linhagens em uma rede só. O
+`lab.distill` passou a aceitar professores com entradas diferentes: a rede
+do estágio 10 (sem memória) e a destilada da rodada 13 (com memória)
+formam um conjunto, o conjunto joga, e uma rede com memória aprende a
+repetir a decisão dele. As duas redes vieram de pesos iniciais e de
+históricos de treino diferentes, então erram em lugares diferentes.
+
+Contra o estágio 10, com a regra de mira dos dois lados e jogando a
+ação mais provável:
+
+| Rede | Professores do conjunto | Sementes 950000, 300 partidas | Sementes 960000, 400 partidas | Total |
+| --- | --- | --- | --- | --- |
+| Braço A do zero, semente 1 | — | — | — | 42,5%, −57 (200) |
+| Braço A do zero, semente 2 | — | 40,7%, −117 | — | 40,7% (300) |
+| Destilada da rodada 13 | — | — | — | 42,0%, −104 (300) |
+| x1: 12 iterações de destilação | estágio 10 + rodada 13 | 54,0%, +31 | — | 54,0% (300) |
+| x2: x1 + 24 iterações | estágio 10 + rodada 13 | 56,3%, +75 | 53,5%, +53 | 54,7%, +62 (700) |
+| x3: x2 + 24 iterações | os dois + braço A das sementes 1 e 2 | 52,0%, +23 | 55,5%, +51 | 54,0%, +39 (700) |
+
+Nenhuma rede sozinha passava de 44% contra o estágio 10; a mistura de
+duas linhagens passa de 50% e o resultado se repete em sementes novas
+(54,7% em 700 partidas fica 2,5 erros-padrão acima de 50%). Acrescentar
+mais duas linhagens do zero, mais fracas, não somou: x2 e x3 empatam.
+
+A rede x2 contra o painel, 200 partidas por linha, nas mesmas sementes do
+estágio 10:
+
+| Adversário | Estágio 10 | x2 com a regra de mira |
+| --- | --- | --- |
+| Professor programado | 98,5%, +839 | 100%, +873 |
+| Bot brawler | 97,5%, +836 | 98,5%, +892 |
+| Estágio 09 | 80,0%, +328 | 82,5%, +447 |
+| Heurístico de referência | 100%, +1261 | 100%, +1145 |
+
+A x2 é um pouco melhor contra os adversários fortes e tem saldo menor
+contra o heurístico: ela toma as três torres mais cedo (565 passos em
+média, contra 622) e a partida acaba antes.
+
+Dados: [`media/evo_x.json`](media/evo_x.json),
+[`media/evo_x_painel.json`](media/evo_x_painel.json), `runs/evo/log.jsonl`
+(rodada 13), treinos em `runs/evo/x1_dist`, `x2_dist`, `x3_dist` e
+`runs/memab_s2/`.
+
+### Rodada 14 e a troca do agente final
+
+A rodada 14 do ciclo de população partiu da x2: quatro ramos curtos de
+PPO, e o conjunto destilado recebeu também a rede do estágio 10 e a x3
+(opção `--mix` do `lab.evolve`). A destilada empata com a x2 (51,0% em 300
+partidas, então pelo critério do ciclo a rodada conta como rejeitada), mas
+contra o estágio 10 é a melhor das três:
+
+| Sementes | Partidas | Rodada 14 × estágio 10 |
+| --- | --- | --- |
+| 900000 | 300 | 57,7%, +73 |
+| 950000 | 300 | 57,0%, +83 |
+| 960000 | 400 | 51,5%, +14 |
+| 970000, arquivo já no formato de submissão | 600 | 55,7%, +43 |
+| Total | 1600 | 55,3%, +49 |
+
+O critério para trocar o agente final estava fixado antes de medir: vencer
+o estágio 10 em 55% ou mais de 400 partidas inéditas e não piorar a soma
+dos saldos do painel. O confronto passou. O painel mostrou um problema: a
+rede nova ganhava saldo contra os adversários fortes e perdia uns 60
+pontos contra o aleatório e o heurístico.
+
+### Reserva antecipada da 3ª torre
+
+A causa estava em 10% das partidas contra o aleatório, que acabavam cedo
+por torres (a pior no passo 185, com 330 a 0). Os três tanques da rede
+nova batem nas três torres ao mesmo tempo. A regra da 3ª torre só liga
+quando já temos duas; quando a segunda cai, um tiro que já está no ar
+derruba a terceira um passo depois, e a partida acaba 100 passos adiante.
+
+A correção fica no `agent.py` (`Agent._hold_early`, ligada por
+`play.hold_early` no arquivo de pesos): com 1 torre nossa, as outras duas
+neutras e placar à frente, o agente reserva a neutra mais inteira e proíbe
+os tiros que podem atingi-la, com a mesma tabela da regra da 3ª torre. A
+vida de cada torre vem do que os tanques veem. Com o limiar em 15 a
+reserva vale desde a primeira torre; com 4, só quando a outra neutra está
+a 4 de vida ou menos.
+
+| Rede da rodada 14, 200 partidas | Aleatório | Heurístico |
+| --- | --- | --- |
+| Sem a reserva | +1540, 10% acabam cedo | +1196 |
+| Reserva com limiar 4 | +1580, 8% acabam cedo | +1252 |
+| Reserva com limiar 15 | +1600, nenhuma acaba cedo | +1324 |
+| Estágio 10, para comparar | +1603 | +1261 |
+
+Contra adversário forte a reserva quase não entra em ação, porque ela
+desliga assim que o adversário tem uma torre: nas mesmas 600 partidas
+contra o estágio 10, 56,8% (+44) com a reserva e 55,7% (+43) sem. O painel
+completo com a reserva é a tabela do início deste relatório; o painel sem
+ela está em [`media/r14_painel.json`](media/r14_painel.json).
+
+Com isso a rede da rodada 14, a regra de mira e a reserva com limiar 15
+viraram o estágio 11.
 
 ## Como a rede foi treinada
 
@@ -496,9 +618,11 @@ Dados: [`media/memab_1.json`](media/memab_1.json),
 | Ramos alternativos de PPO | `runs/ppo3`, `ppo4`, `ppo5` | Crédito individual por tanque e PPO "afiado". Nenhum superou o estágio 2, mas serviram de membros do conjunto. | 451 iterações, 55,1 M amostras |
 | Conjunto de redes | [`lab/nets.py`](lab/nets.py), [`lab/fastarena.py`](lab/fastarena.py) | Soma das log-probabilidades de 5 redes de ramos diferentes, argmax. | — |
 | Destilação | [`lab/distill.py`](lab/distill.py) | Uma rede só aprende a imitar o conjunto (KL sobre as 81 ações, com DAgger). | 12 iterações de 250 mil amostras, 7 min |
-| Ciclo de população | [`lab/evolve.py`](lab/evolve.py) | Quatro variações curtas de PPO a partir da melhor rede → conjunto → destilação → aceita se vencer a base em 55% de 300 partidas. | 7 rodadas, 2 aceitas (a 2 e a 6) |
+| Ciclo de população | [`lab/evolve.py`](lab/evolve.py) | Quatro variações curtas de PPO a partir da melhor rede → conjunto → destilação → aceita se vencer a base em 55% de 300 partidas. | 13 rodadas, 2 aceitas (a 2 e a 6); a 14 deu a rede do agente final |
 | Entradas novas + retreino | [`lab/upgrade.py`](lab/upgrade.py), `runs/aug`, `runs/evo/r6_*` | A rede passa a receber a direção deduzida de cada tiro, o custo de cada movimento e os atributos da classe de cada inimigo. Os canais novos entram com peso zero (o ponto de partida joga igual ao estágio 09) e a rede segue pelo ciclo de população. | rodada 6 aceita; 7 e 8 rejeitadas |
 | Regra de mira e reposicionamento | [`agent.py`](agent.py) (`AimView`, `Agent._aim`), experimentos em [`lab/tower_aim.py`](lab/tower_aim.py) | Sem treino: por cima da ação da rede, troca a mira para a torre e, se preciso, o movimento para uma casa com linha. Ligada por `play.aim_*` no arquivo de pesos. | 30 confrontos de 200 a 800 partidas |
+| Memória do time + treino do zero | [`agent.py`](agent.py) (`TeamMemory`), [`lab/fresh.py`](lab/fresh.py), [`scripts/mem_ab.sh`](scripts/mem_ab.sh) | A rede recebe 11 planos com o que os três tanques viram nos passos anteriores. Três redes treinadas do zero (duas sem memória, uma com). | 1h15 a 1h40 por rede |
+| Mistura de linhagens | [`lab/distill.py`](lab/distill.py), `runs/evo/x*_dist`, `runs/evo/r14_*` | Conjunto com a rede do estágio 10 e as redes treinadas do zero, destilado em uma rede com memória; depois uma rodada do ciclo de população. | 60 iterações de destilação + rodada 14 (98 min) |
 
 A rede ([`agent.py`](agent.py)) é uma CNN residual sobre a janela 15 × 15
 mais três grupos de atributos calculados só da observação: campos de
@@ -550,6 +674,16 @@ de tiro além da janela.
    rede não o considere muito pior (folga de 8 nos logits; a esquiva pesa
    5000, então a troca nunca entra num tiro). Foi o maior ganho isolado
    desta fase.
+
+10. **Misturar treinos independentes.** Redes que vêm de pesos iniciais
+   e históricos de treino diferentes erram em lugares diferentes. Nenhuma
+   rede treinada do zero passava de 44% contra o estágio 10; o conjunto
+   dela com a rede do estágio 10, destilado em uma rede só, faz 55%. Foi
+   a única coisa que moveu o confronto direto desde a rodada 6.
+11. **Reserva antecipada da 3ª torre.** Com 1 torre nossa e duas neutras,
+   poupar a neutra mais inteira evita que as três caiam juntas. Saldo
+   contra o heurístico: +1196 → +1324; contra o aleatório, nenhuma partida
+   acaba cedo.
 
 Itens 8 e 9 juntos, sobre a mesma rede e nas mesmas sementes (200 partidas
 por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
@@ -603,7 +737,7 @@ adversários fracos que a rede atual não contorna.
 - `runs/<treino>/metrics.jsonl`: uma linha por iteração de cada treino;
   `runs/<treino>/gauntlet.jsonl`: bateria fixa por snapshot.
 - `runs/evo/log.jsonl`: cada rodada do ciclo de população.
-- `stages/`: 10 checkpoints, da imitação inicial ao agente final. Qualquer um
+- `stages/`: 11 checkpoints, da imitação inicial ao agente final. Qualquer um
   joga com `python -m lab.replay --blue ckpt:stages/<arquivo>.pt`.
 - `media/`: vídeos, escada de Elo (`ladder.json`), comparação final.
 - `dashboard/notes.json`: decisões com data, achado e evidência.
@@ -680,6 +814,36 @@ zsh scripts/mem_ab.sh 1
 python scripts/vs_teams.py --out=memab_1_ppo.json --seed=920000 400 \
     cfg:temperature=0:runs/memab/b_ppo2/snapshots/iter_00150.pt \
     cfg:temperature=0:runs/memab/a_ppo2/snapshots/iter_00150.pt
+
+# rodada 13 sobre a rede com memória do zero, com o agente final na liga
+R=aim_tower=1,aim_hunt=1,aim_step=8
+python -m lab.evolve --base runs/memab/b_ppo2/snapshots/iter_00150.pt --rounds 1 \
+    --first 13 --rule ${R} --ref nos --workers 6 \
+    --league runs/evo/r6_dist/snapshots/iter_0012.pt,runs/memab/a_ppo2/snapshots/iter_00150.pt
+
+# mistura de linhagens: conjunto (agente final + rodada 13) destilado em uma rede
+python -m lab.distill --run runs/evo/x1_dist --rule ${R} --iters 12 --samples 250000 \
+    --init runs/evo/r13_dist/snapshots/iter_0012.pt \
+    --teacher runs/evo/r6_dist/snapshots/iter_0012.pt,runs/evo/r13_dist/snapshots/iter_0012.pt
+python -m lab.distill --run runs/evo/x2_dist --rule ${R} --iters 24 --samples 250000 \
+    --lr 1e-4 --lr-final 2e-5 --init runs/evo/x1_dist/snapshots/iter_0012.pt \
+    --teacher runs/evo/r6_dist/snapshots/iter_0012.pt,runs/evo/r13_dist/snapshots/iter_0012.pt
+ARMS=a zsh scripts/mem_ab.sh 2        # terceira linhagem do zero (1h15)
+python scripts/vs_teams.py --out=evo_x.json --seed=960000 400 \
+    "cfg:temperature=0,${R}:runs/evo/x2_dist/snapshots/iter_0024.pt" nos:stages/10_final_mira.pt
+
+# rodada 14 (a rede do estágio 11) e a reserva antecipada da 3ª torre
+python -m lab.distill --run runs/evo/x3_dist --rule ${R} --iters 24 --samples 250000 \
+    --lr 1e-4 --lr-final 2e-5 --init runs/evo/x2_dist/snapshots/iter_0024.pt \
+    --teacher runs/evo/r6_dist/snapshots/iter_0012.pt,runs/evo/r13_dist/snapshots/iter_0012.pt,runs/memab/a_ppo2/snapshots/iter_00150.pt,runs/memab_s2/a_ppo2/snapshots/iter_00150.pt
+python -m lab.evolve --base runs/evo/x2_dist/snapshots/iter_0024.pt --rounds 1 \
+    --first 14 --rule ${R} --ref nos:stages/10_final_mira.pt --workers 6 \
+    --league runs/evo/r6_dist/snapshots/iter_0012.pt,runs/evo/r13_dist/snapshots/iter_0012.pt \
+    --mix runs/evo/r6_dist/snapshots/iter_0012.pt,runs/evo/x3_dist/snapshots/iter_0024.pt
+python scripts/vs_teams.py --seed=970000 600 nos nos:stages/10_final_mira.pt
+python scripts/vs_teams.py --seed=900000 200 cfg:hold_early=0:stages/11_final_mistura.pt random \
+    cfg:hold_early=4:stages/11_final_mistura.pt random nos random
+python scripts/hold_check.py checkpoints/policy.pt 48 random
 ```
 
 Cuidado com a GPU do Mac (MPS, float16): com a memória da máquina

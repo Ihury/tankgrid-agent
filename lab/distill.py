@@ -4,8 +4,10 @@
         --teacher a.pt,b.pt,c.pt --iters 12 --samples 250000
 
 O conjunto (soma das log-probabilidades das redes, argmax) joga melhor que
-qualquer membro, mas custa uma passada por rede. Como professor e aluno
-enxergam a mesma observação, o alvo é totalmente aprendível: o aluno
+qualquer membro, mas custa uma passada por rede. Os membros podem ter
+entradas diferentes (com e sem a memória do time); o aluno deve ter todas
+as entradas que algum membro usa. Como professor e aluno enxergam a mesma
+observação, o alvo é totalmente aprendível: o aluno
 minimiza KL(professor ‖ aluno) sobre as 81 ações, em estados visitados pelo
 professor e, a partir da segunda iteração, também pelo próprio aluno
 (DAgger). Os dados são gerados e descartados a cada iteração.
@@ -93,12 +95,14 @@ def gen_worker(args):
         x = np.stack(obs)
         with torch.no_grad():
             xt = torch.from_numpy(x).to(dev)
-            net0 = teachers[0]
             spatial, scalars = split_obs(xt)
-            prep = net0.prepare(spatial, scalars)
+            preps = {}      # uma preparação por formato de entrada
             total = 0
             for net in teachers:
-                logits = net.finish(net.pi(net.trunk(*prep)), scalars)
+                key = (bool(net.aug), bool(net.mem))
+                if key not in preps:
+                    preps[key] = net.prepare(spatial, scalars)
+                logits = net.finish(net.pi(net.trunk(*preps[key])), scalars)
                 total = total + torch.log_softmax(logits.float(), dim=-1)
             target = torch.log_softmax(total / len(teachers), dim=-1)
             choice = target.argmax(dim=1)

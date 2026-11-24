@@ -3,7 +3,7 @@
   "title": "TankGrid",
   "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
   "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo.",
-  "done": "agente final (rede retreinada + esquiva + mira nas torres) definido em 22/11, 17h"
+  "done": "agente final (rede com memória do time, destilada de treinos independentes + esquiva + mira nas torres + reserva da 3ª torre) definido em 24/11, 8h"
  },
  "pipeline": [
   {
@@ -99,7 +99,7 @@
   {
    "name": "Escolha do agente final (estágio 10)",
    "state": "feito",
-   "text": "Rede da rodada 6 + esquiva + regra de mira. Vence o agente final anterior em 80,0% de 200 partidas e o professor programado em 98,5%. A regra de mira nunca feriu a torre que a regra da 3ª torre manda segurar (88 partidas conferidas no motor)."
+   "text": "Rede da rodada 6 + esquiva + regra de mira. Vence o estágio 09 em 80,0% de 200 partidas e o professor programado em 98,5%. A regra de mira nunca feriu a torre que a regra da 3ª torre manda segurar (88 partidas conferidas no motor)."
   },
   {
    "name": "Farm na largada",
@@ -107,9 +107,29 @@
    "text": "Nos primeiros 20 passos o agente tira 5,6 de XP por tanque das formas, contra 8,3 do professor programado. Uma regra de farm levou a 6,1 sem mudar o resultado (51,4% em 1200 partidas diretas) e ficou desligada. Dois ramos de treino com recompensa de XP (rodada 10) não mudaram o XP e perderam para o agente final."
   },
   {
+   "name": "Memória do time e treino do zero",
+   "state": "feito",
+   "text": "A rede passou a receber 11 planos com o que os três tanques viram nos passos anteriores. Acrescentada à rede pronta ela é ignorada (rodada 12); treinada do zero a rede usa (56,5% contra a gêmea sem memória). Três redes treinadas do zero em 1h15 a 1h40 chegam a 41% a 44% contra o estágio 10."
+  },
+  {
+   "name": "Mistura de linhagens",
+   "state": "feito",
+   "text": "O conjunto da rede do estágio 10 com uma rede treinada do zero, destilado em uma rede só, foi a primeira coisa a passar de 50% contra o estágio 10 desde a rodada 6: 54% a 55% em 700 partidas, e 55,3% em 1600 depois da rodada 14 do ciclo de população."
+  },
+  {
+   "name": "Reserva antecipada da 3ª torre",
+   "state": "feito",
+   "text": "A rede nova bate nas três torres ao mesmo tempo e, contra adversário fraco, um tiro no ar derrubava a terceira logo depois da segunda (10% das partidas contra o aleatório acabavam cedo). Com 1 torre nossa e duas neutras, o agente passa a poupar a neutra mais inteira. Saldo contra o heurístico: +1196 → +1324."
+  },
+  {
+   "name": "Escolha do agente final (estágio 11)",
+   "state": "feito",
+   "text": "Rede da rodada 14 + esquiva + regra de mira + reserva antecipada. Vence o estágio 10 em 56,8% de 600 partidas inéditas e vence mais ou empata em 10 dos 12 adversários do painel, com 356 pontos de saldo a mais na soma. Regra da 3ª torre conferida no motor em 88 partidas."
+  },
+  {
    "name": "Empacotamento",
    "state": "pendente",
-   "text": "O zip foi montado e testado fora do repositório, com o motor original do professor (12 vitórias em 12, repetido com o agente final; 0,58 ms por ação). Falta só o nome do time e o segundo integrante no equipe.json para gerar o arquivo definitivo."
+   "text": "O zip foi montado e testado fora do repositório, com o motor original do professor (12 vitórias em 12, repetido com o estágio 11; 0,58 ms por ação). Falta só o nome do time e o segundo integrante no equipe.json para gerar o arquivo definitivo."
   }
  ],
  "decisions": [
@@ -310,9 +330,99 @@
    "when": "23/11, 23h30",
    "finding": "Depende de como entra. Acrescentada à rede pronta (rodada 12), a rede ignora a entrada: 48,0% contra a base e o mesmo resultado com a memória desligada. Treinada do zero com ela, a rede passa a depender da memória (desligada, perde 85,5% das partidas para si mesma) e vence a rede gêmea sem memória em 56,5% de 400 partidas. O ganho é pequeno e tem uma semente só. O achado maior veio de carona: as duas redes treinadas do zero em 1h40 já fazem 42% a 44% contra o agente final; a rede original na mesma fase fazia 23,5%.",
    "evidence": "scripts/mem_check.py, media/mem_ablation_r12.json, scripts/mem_ab.sh, media/memab_1.json, media/memab_1_ppo.json, media/memab_1_painel.json, media/memab_1_final.json."
+  },
+  {
+   "title": "Juntar redes treinadas de forma independente",
+   "when": "24/11, 4h30",
+   "finding": "Funcionou. Uma rodada do ciclo de população sobre a rede com memória treinada do zero (rodada 13) não saiu do lugar: 42,0% contra o estágio 10. Mas o conjunto dela com a rede do estágio 10, destilado em uma rede só, fez 54,0% (x1), 54,7% em 700 partidas (x2) e 54,0% em 700 (x3, com mais duas linhagens do zero no conjunto, que não somaram). Redes com históricos diferentes erram em lugares diferentes.",
+   "evidence": "media/evo_x.json, media/evo_x_painel.json, runs/evo/log.jsonl (rodada 13), runs/evo/x1_dist, x2_dist, x3_dist, runs/memab_s2."
+  },
+  {
+   "title": "Trocar o agente final pelo estágio 11?",
+   "when": "24/11, 8h",
+   "finding": "Sim. O critério estava fixado antes: 55% ou mais contra o estágio 10 em 400 partidas inéditas e painel sem piorar na soma. A rede da rodada 14 fez 55,3% em 1600 partidas (55,7% nas 600 inéditas). O painel mostrou um defeito, saldo 60 pontos menor contra o aleatório e o heurístico, causado pelas três torres caindo juntas; a reserva antecipada da 3ª torre corrigiu (heurístico +1324, aleatório +1600) sem custo no confronto direto (56,8% nas mesmas 600 partidas). A diferença para o estágio 10 é pequena, mas aparece em quatro conjuntos de sementes.",
+   "evidence": "media/r14_final.json, media/r14_painel.json, media/r14_he15_painel.json, media/hold_early.json, scripts/hold_check.py, scripts/mem_check.py."
   }
  ],
  "results": [
+  {
+   "match": "Agente final (estágio 11) × estágio 10, sementes inéditas",
+   "n": 600,
+   "win": "56,8%",
+   "margin": "+44"
+  },
+  {
+   "match": "Agente final (estágio 11) × professor programado",
+   "n": 200,
+   "win": "100%",
+   "margin": "+917"
+  },
+  {
+   "match": "Agente final (estágio 11) × bot brawler",
+   "n": 200,
+   "win": "99,5%",
+   "margin": "+904"
+  },
+  {
+   "match": "Agente final (estágio 11) × bot deathball",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1008"
+  },
+  {
+   "match": "Agente final (estágio 11) × bot rush",
+   "n": 200,
+   "win": "98,5%",
+   "margin": "+904"
+  },
+  {
+   "match": "Agente final (estágio 11) × bot turtle",
+   "n": 200,
+   "win": "99,5%",
+   "margin": "+972"
+  },
+  {
+   "match": "Agente final (estágio 11) × bot hunter",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1202"
+  },
+  {
+   "match": "Agente final (estágio 11) × heurístico",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1324"
+  },
+  {
+   "match": "Agente final (estágio 11) × aleatório",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1600"
+  },
+  {
+   "match": "Agente final (estágio 11) × estágio 09",
+   "n": 200,
+   "win": "76,5%",
+   "margin": "+339"
+  },
+  {
+   "match": "Rede da rodada 14, sem a reserva × estágio 10 (4 conjuntos de sementes)",
+   "n": 1600,
+   "win": "55,3%",
+   "margin": "+49"
+  },
+  {
+   "match": "Mistura x2 × estágio 10",
+   "n": 700,
+   "win": "54,7%",
+   "margin": "+62"
+  },
+  {
+   "match": "Rede com memória do zero, rodada 13 × estágio 10",
+   "n": 300,
+   "win": "42,0%",
+   "margin": "−104"
+  },
   {
    "match": "Com regra de farm × agente final (descartada)",
    "n": 1200,
@@ -682,13 +792,18 @@
  ],
  "videos": [
   {
+   "file": "estagio11_vs_estagio10.mp4",
+   "title": "Agente final (estágio 11) × estágio 10",
+   "caption": "1338 a 902. Vitória acima da média: em 600 partidas o estágio 11 vence 56,8% e o placar médio é 1144 a 1100."
+  },
+  {
    "file": "estagio10_vs_programado.mp4",
-   "title": "Agente final × professor programado",
+   "title": "Estágio 10 × professor programado",
    "caption": "1654 a 574. Os tanques quase não desperdiçam tiro com torre na linha e dão um passo de lado para abrir a linha."
   },
   {
    "file": "estagio10_vs_estagio09.mp4",
-   "title": "Agente final × agente anterior",
+   "title": "Estágio 10 × estágio 09",
    "caption": "1446 a 679. Vitória acima da média: o placar médio desse confronto é 1258 a 930."
   },
   {
@@ -739,18 +854,18 @@
  "headline": [
   {
    "k": "Vitórias contra o professor programado",
-   "v": "98,5%",
-   "s": "agente final · 200 partidas · era 92,5%"
+   "v": "100%",
+   "s": "agente final (estágio 11) · 200 partidas · estágio 10: 98,5%"
   },
   {
    "k": "Vitórias contra o agente final anterior",
-   "v": "80,0%",
-   "s": "estágio 10 × estágio 09 · 200 partidas"
+   "v": "56,8%",
+   "s": "estágio 11 × estágio 10 · 600 partidas em sementes inéditas"
   },
   {
    "k": "Saldo médio contra o heurístico",
-   "v": "+1.261",
-   "s": "agente final · 200 partidas · 100% de vitórias"
+   "v": "+1.324",
+   "s": "agente final · 200 partidas · 100% de vitórias · estágio 10: +1.261"
   }
  ]
 }

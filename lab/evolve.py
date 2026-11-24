@@ -126,6 +126,12 @@ def main(argv=None):
     ap.add_argument("--league", default="",
                     help="redes a mais na liga de adversários de todos os "
                          "ramos, por vírgula")
+    ap.add_argument("--workers", type=int, default=8,
+                    help="processos de coleta por ramo (as redes com "
+                         "memória pedem menos, para caber na RAM)")
+    ap.add_argument("--mix", default="",
+                    help="redes de outra linhagem que entram só no "
+                         "conjunto destilado, por vírgula")
     ap.add_argument("--ref", default="",
                     help="com --rule: adversário de referência medido a "
                          "cada rodada contra a destilada (ex.: nos, o "
@@ -154,7 +160,8 @@ def main(argv=None):
                         [PY, "train.py", "--run", str(run), "--init", base,
                          "--iters", str(args.iters), "--seed",
                          str(10 * r + i), "--extra-ckpts", extra]
-                        + COMMON + opts + rule_opt, stdout=f,
+                        + COMMON + ["--workers", str(args.workers)]
+                        + opts + rule_opt, stdout=f,
                         stderr=subprocess.STDOUT)
             if final.exists():
                 members.append(str(final))
@@ -172,7 +179,9 @@ def main(argv=None):
             with open(f"logs/evo_r{r}_dist.log", "w") as f:
                 subprocess.run(
                     [PY, "-m", "lab.distill", "--run", str(dist_run),
-                     "--init", base, "--teacher", ",".join(members),
+                     "--init", base, "--teacher",
+                     ",".join(members
+                              + [p for p in args.mix.split(",") if p]),
                      "--iters", "12", "--samples", "250000"] + rule_opt,
                     stdout=f, stderr=subprocess.STDOUT)
         ref_row = None

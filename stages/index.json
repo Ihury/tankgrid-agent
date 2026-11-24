@@ -36,7 +36,11 @@
   "file": "stages/09_final_esquiva.pt"
  },
  "10_final_mira": {
-  "source": "runs/evo/r6_dist/snapshots/iter_0012.pt (rede retreinada com direção dos tiros e classe do inimigo) + mira nas torres e reposicionamento (play.aim_tower = 1, aim_hunt = 1, aim_step = 8) — agente final",
+  "source": "runs/evo/r6_dist/snapshots/iter_0012.pt (rede retreinada com direção dos tiros e classe do inimigo) + mira nas torres e reposicionamento (play.aim_tower = 1, aim_hunt = 1, aim_step = 8) — agente final até 24/11, 8h",
   "file": "stages/10_final_mira.pt"
+ },
+ "11_final_mistura": {
+  "source": "runs/evo/r14_dist/snapshots/iter_0012.pt (rede com memória do time, destilada do conjunto de linhagens independentes) + mira nas torres e reposicionamento + reserva antecipada da 3ª torre (play.hold_early = 15) — agente final",
+  "file": "stages/11_final_mistura.pt"
  }
 }

@@ -166,6 +166,7 @@ CLASS_ROTATIONS = (
     (0,), (0,), (0,), (0,), (0, 3, 5), ())
 CLASS_RADIUS = (2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 0)
 SMASHER = 13
+TOWER_FULL_HP = 15.0
 
 
 def hold_tables():
@@ -946,6 +947,15 @@ class Agent:
         # (só para medir quanto a rede usa a memória).
         self.mem = int(bool(int(play.get("mem", 1))
                             and getattr(self.net, "mem", 0)))
+        # `hold_early`: reserva antecipada da 3ª torre. Com 1 torre nossa
+        # e as outras duas neutras, os tanques batem nas duas ao mesmo
+        # tempo; quando a segunda cai, um tiro já no ar pode derrubar a
+        # terceira e encerrar a partida cedo. Quando a neutra mais gasta
+        # chega a `hold_early` de vida ou menos, os tiros na outra ficam
+        # proibidos (mesma tabela da regra da 3ª torre). 0 desliga.
+        self.hold_early = float(play.get("hold_early", 0.0))
+        self.tower_hp = [TOWER_FULL_HP] * 3
+        self._last_time = -1.0
         self.tracker = BulletTracker(mem=self.mem)
         self._generator = torch.Generator(device="cpu")
         self._generator.manual_seed(0)
@@ -963,6 +973,8 @@ class Agent:
 
     def reset(self, seed: int | None = None) -> None:
         self.tracker.reset()
+        self.tower_hp = [TOWER_FULL_HP] * 3
+        self._last_time = -1.0
         if seed is not None:
             self._generator.manual_seed(int(seed) % (2 ** 31))
 
@@ -1018,6 +1030,39 @@ class Agent:
                     opts[a][2], float(table[move, a])))
         return action
 
+    def _hold_early(self, obs: np.ndarray, logits: torch.Tensor):
+        """Proíbe (−1e4) as ações que atingem a torre neutra reservada."""
+        sc = obs[N_SPATIAL:N_CHANNELS, 0, 0]
+        now = float(sc[6])
+        if now < self._last_time - 1e-6:        # partida nova sem reset()
+            self.tower_hp = [TOWER_FULL_HP] * 3
+        self._last_time = now
+        owner = [int(round(float(v))) for v in sc[10:13]]
+        px = int(round(float(sc[8]) * (MAP_W - 1)))
+        py = int(round(float(sc[9]) * (MAP_H - 1)))
+        half = VIEW_SIZE // 2
+        for k, (cx, cy) in enumerate(TOWER_CORNERS):
+            if owner[k] != 0:
+                self.tower_hp[k] = TOWER_FULL_HP    # capturada: vida cheia
+                continue
+            wx, wy = cx - px + half, cy - py + half
+            if 0 <= wx < VIEW_SIZE and 0 <= wy < VIEW_SIZE:
+                seen = float(obs[9, wy, wx]) * TOWER_FULL_HP
+                if seen > 0:
+                    self.tower_hp[k] = seen
+        net = self.net
+        if owner.count(1) != 1 or owner.count(0) != 2 or float(sc[7]) < 0 \
+                or now * 800.0 >= net.hold_until - 0.5:
+            return logits
+        a, b = [k for k in range(3) if owner[k] == 0]
+        if self.tower_hp[b] < self.tower_hp[a]:
+            a, b = b, a                         # a = mais gasta, b = reserva
+        if self.tower_hp[a] > self.hold_early:
+            return logits
+        cls = min(14, max(1, int(round(float(sc[5]) * 14)))) - 1
+        row = ((cls * 3 + b) * MAP_H + py) * MAP_W + px
+        return logits.masked_fill(net.hold_table[row].cpu(), -1e4)
+
     def _dodge_cost(self, obs: np.ndarray):
         """Penalidade `(81,)` das ações cujo movimento entra num tiro."""
         try:
@@ -1066,6 +1111,11 @@ class Agent:
         try:
             obs = np.asarray(obs, dtype=np.float32)
             logits = self.scores(obs)
+            if self.hold_early > 0 and self.net.hold_until > 0:
+                try:
+                    logits = self._hold_early(obs, logits)
+                except Exception:
+                    pass
             if self.temperature <= 1e-6:
                 action = int(logits.argmax(dim=-1).item())
                 if self.aim_tower or self.aim_hunt or self.aim_farm:

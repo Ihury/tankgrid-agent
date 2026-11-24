@@ -1,0 +1,36 @@
+[
+ {
+  "a": "nos:checkpoints/variants/mix_r14.pt",
+  "b": "nos",
+  "n": 600,
+  "seed": 970000,
+  "win": 0.5566666666666666,
+  "draw": 0.0,
+  "margin": 43.19166666666667,
+  "worst": -1052,
+  "score_a": 1144.5183333333334,
+  "score_b": 1101.3266666666666,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 3.3466666666666667,
+  "deaths": 3.685,
+  "ms": 1.402676683538198
+ },
+ {
+  "a": "cfg:hold_early=15:checkpoints/variants/mix_r14.pt",
+  "b": "nos:stages/10_final_mira.pt",
+  "n": 600,
+  "seed": 970000,
+  "win": 0.5683333333333334,
+  "draw": 0.0,
+  "margin": 43.8,
+  "worst": -1052,
+  "score_a": 1143.9433333333334,
+  "score_b": 1100.1433333333334,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 3.3533333333333335,
+  "deaths": 3.7216666666666667,
+  "ms": 1.4151711431028968
+ }
+]
