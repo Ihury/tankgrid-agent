@@ -128,8 +128,8 @@
   },
   {
    "name": "Empacotamento",
-   "state": "pendente",
-   "text": "O zip foi montado e testado fora do repositório, com o motor original do professor (12 vitórias em 12, repetido com o estágio 11; 0,58 ms por ação). Falta só o nome do time e o segundo integrante no equipe.json para gerar o arquivo definitivo."
+   "state": "feito",
+   "text": "gbc063_submission.zip definitivo do time Fazueli gerado em 24/11 (10,5 MB: equipe.json, policy.pt e agent.py). Jogado fora do repositório, só com o motor original do professor: 12 vitórias em 12, 0,61 ms por ação. Falta publicar o repositório no GitHub."
   }
  ],
  "decisions": [
@@ -838,10 +838,6 @@
   }
  ],
  "pending": [
-  {
-   "who": "time",
-   "text": "Nome do time e dados do segundo integrante para completar o equipe.json e gerar o zip definitivo."
-  },
   {
    "who": "time",
    "text": "Perguntar ao professor como o saldo de placar do desempate é calculado."

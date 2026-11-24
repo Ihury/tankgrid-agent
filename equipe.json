@@ -1,10 +1,14 @@
 {
-  "time": "DEFINIR NOME DO TIME",
+  "time": "Fazueli",
   "integrantes": [
     {
       "nome": "Ihury Kewin de Oliveira Costa",
       "matricula": "12211BCC007"
+    },
+    {
+      "nome": "Willian Casa Grandi",
+      "matricula": "12211BCC001"
     }
   ],
-  "alteracoes": "Rede: trocamos o modelo média+linear por uma CNN residual que usa a janela 15x15 inteira, com atributos calculados só da observação (campos de distância BFS até torres e base, primeiro obstáculo em cada uma das 8 linhas de tiro a partir da casa atual e das 8 vizinhas, torres na linha de tiro além da janela) e uma máscara de ações que evita encerrar a partida cedo quando dominamos (segurar a 3a torre). Treino: trocamos o REINFORCE sem baseline por (1) imitação DAgger de um bot programado com rótulos suaves e (2) PPO com GAE, crítico centralizado sobre o estado global (só no treino), recompensa de soma zero e liga de self-play (a própria política, versões passadas por PFSP, bots programados e exploradores treinados contra o agente congelado)."
+  "alteracoes": "Rede: trocamos o modelo média+linear por uma CNN residual que usa a janela 15x15 inteira, com atributos calculados só da observação (campos de distância BFS até torres e base, primeiro obstáculo em cada uma das 8 linhas de tiro a partir da casa atual e das 8 vizinhas, torres na linha de tiro além da janela) e uma memória do time montada só com as observações dos três tanques (inimigos vistos nos passos anteriores, rastro de inimigos, visão larga da arena e última vida vista de cada torre). Sobre a saída da rede o agente aplica regras fixas: esquiva de tiros (rastreia os projéteis vistos no passo anterior), ajuste de mira e reposicionamento voltado às torres, e uma máscara de ações que evita encerrar a partida cedo quando estamos na frente (reservar e segurar a 3a torre). O agente joga sempre a ação de maior pontuação. Treino: trocamos o REINFORCE sem baseline por (1) imitação DAgger de um bot programado com rótulos suaves; (2) PPO com GAE, crítico centralizado sobre o estado global (só no treino), recompensa de soma zero e liga de self-play (a própria política, versões passadas por PFSP, bots programados e exploradores treinados contra o agente congelado); (3) ciclos de população com destilação: várias redes treinadas de forma independente, inclusive do zero, viram um conjunto que é destilado em uma única rede, a que vai no zip."
 }

@@ -1,12 +1,12 @@
 # Relatório — agente TankGrid
 
-Estado em 24/11/2026, 8h. **O agente final está escolhido e validado no
+Estado em 24/11/2026, 9h40. **O agente final está escolhido e validado no
 contrato do torneio**: uma rede com memória do time, destilada de um
 conjunto de redes treinadas de forma independente, mais a esquiva de
 tiros, a regra de mira e reposicionamento voltada às torres e a regra da
 3ª torre. É o estágio 11; o anterior (estágio 10, de 22/11) continua em
-`stages/10_final_mira.pt`. Para gerar o `gbc063_submission.zip` definitivo
-falta só completar o `equipe.json` (nome do time e segundo integrante).
+`stages/10_final_mira.pt`. O `gbc063_submission.zip` definitivo, do time
+Fazueli, foi gerado em 24/11, 9h40, e está na raiz do repositório.
 
 As seções de análise mais abaixo foram escritas até 23/11: nelas, "agente
 final" é o estágio 10, salvo quando o texto diz estágio 11.
@@ -77,6 +77,11 @@ partida recomeça). [`scripts/hold_check.py`](scripts/hold_check.py)
 conferiu no motor a regra da 3ª torre: em 88 partidas, 49 mil passos
 segurando a torre, nenhum tiro nosso a feriu.
 [`scripts/mem_check.py`](scripts/mem_check.py) conferiu a memória.
+
+O teste fora do repositório foi repetido com o `gbc063_submission.zip`
+definitivo (10,5 MB; `equipe.json`, `policy.pt` e `agent.py`): 12 vitórias
+em 12, 0,61 ms por ação em média, 99% das ações em até 1,1 ms, pior caso
+3,1 ms, com o computador na bateria.
 
 Contra os três zips públicos de outros times a medida é do estágio 09
 (tabela mais abaixo); não foi repetida com os estágios 10 e 11.
@@ -854,10 +859,12 @@ zero) e as medições rodam com o treino parado.
 
 ## Pendências que dependem do time
 
-- `equipe.json`: nome do time (hoje está `DEFINIR NOME DO TIME`) e o
-  segundo integrante. Depois, `python submit.py` gera o zip na raiz.
+- Feito em 24/11: `equipe.json` com o nome do time e os dois integrantes,
+  e `gbc063_submission.zip` gerado na raiz. Se o `agent.py` ou os pesos
+  mudarem, é preciso rodar `python submit.py` de novo.
 - Confirmar com o professor como o saldo de placar do desempate é
   calculado. Se não for a soma de (pontos pró − pontos contra), segurar a
   3ª torre pode ser desligado com `hold_until = 0` no checkpoint, sem
   retreinar.
-- O repositório precisa ser público no GitHub com o zip na raiz.
+- O repositório precisa ser público no GitHub com o zip na raiz (o zip já
+  está no commit local; nada foi enviado ao GitHub).
