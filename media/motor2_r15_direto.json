@@ -1,0 +1,19 @@
+[
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15:runs/evo/r15_dist/snapshots/iter_0012.pt",
+  "b": "nos",
+  "n": 600,
+  "seed": 930000,
+  "win": 0.5183333333333333,
+  "draw": 0.0,
+  "margin": 26.17,
+  "worst": -1277,
+  "score_a": 1135.5433333333333,
+  "score_b": 1109.3733333333332,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 4.925,
+  "deaths": 4.23,
+  "ms": 1.4177582972973375
+ }
+]

@@ -1,6 +1,6 @@
 # Relatório — agente TankGrid
 
-Estado em 24/11/2026, 12h. **O agente final está escolhido e validado no
+Estado em 24/11/2026, 17h30. **O agente final está escolhido e validado no
 contrato do torneio**: uma rede com memória do time, destilada de um
 conjunto de redes treinadas de forma independente, mais a esquiva de
 tiros, a regra de mira e reposicionamento voltada às torres e a regra da
@@ -11,8 +11,9 @@ com as regras do `agent.py` ajustadas ao motor que o professor atualizou
 (seção seguinte).
 
 **Todos os números deste relatório, fora os da seção "Motor atualizado
-pelo professor", foram medidos no motor antigo.** A rede ainda não foi
-retreinada no motor novo.
+pelo professor", foram medidos no motor antigo.** O retreino no motor
+novo foi feito em 24/11 (rodada 15) e não trouxe ganho que justificasse
+trocar a rede: o agente final continua sendo o estágio 11.
 
 As seções de análise mais abaixo foram escritas até 23/11: nelas, "agente
 final" é o estágio 10, salvo quando o texto diz estágio 11.
@@ -68,13 +69,63 @@ casas perigosas marcadas, 14,9% de alarme falso; com a suposição antiga,
 95,9% e 18,7%); memória do time; zip jogado fora do repositório com o
 motor novo (12 vitórias em 12, 0,59 ms por ação).
 
-O que **não** foi feito: retreinar a rede no motor novo. Ela aprendeu a
-jogar com o escalar de recarga antigo, com a torre mais lenta e com os
-canos lado a lado errando alvos alinhados. O próximo passo é uma rodada do
-ciclo de população partindo da rede do estágio 11
-(`python -m lab.evolve --base runs/evo/r14_dist/snapshots/iter_0012.pt
---workers 6`), aceita se vencer a base em 55% ou mais no motor novo. O
-painel completo de 12 adversários também não foi refeito.
+### Retreino no motor novo (rodada 15)
+
+Em 24/11, das 12h às 16h (com uma pausa de 2 h), rodamos uma rodada do
+ciclo de população no motor novo, partindo da rede do estágio 11: quatro
+treinos de PPO de 70 iterações e a destilação do conjunto. Resultado, em
+300 partidas por linha:
+
+| Rede | Contra a base (rede do estágio 11) |
+| --- | --- |
+| treino "plano" | 49%, −71 |
+| treino "individual" | 46%, −21 |
+| treino "afiado" | 52%, +24 |
+| treino "explorador" | 39%, −119 |
+| **destilada do conjunto** | **50,7%, +17** |
+
+O critério do ciclo é 55% contra a base; a rodada foi rejeitada. Conferimos
+à parte, com a rede destilada usando as mesmas regras do agente final
+(inclusive a reserva antecipada da 3ª torre):
+
+- **Confronto direto com o agente atual, 600 partidas em sementes
+  inéditas: 51,8%, saldo +26** ([dados](media/motor2_r15_direto.json)).
+  Com o erro de cerca de 2 pontos percentuais para esse tamanho de
+  amostra, não se distingue de 50%.
+- Painel de 13 adversários, 200 partidas por linha
+  ([agente atual](media/motor2_painel_nos.json),
+  [rodada 15](media/motor2_painel_r15.json)):
+
+| Adversário (motor novo) | Agente atual (estágio 11) | Rede da rodada 15 |
+| --- | --- | --- |
+| heurístico | 100%, +1251 | 100%, +1255 |
+| aleatório | 100%, +1601 | 100%, +1600 |
+| bot hunter | 99,0%, +1147 | 100%, +1129 |
+| bot deathball | 100%, +1024 | 100%, +1022 |
+| bot turtle | 98,5%, +890 | 98,5%, +907 |
+| bot rush | 99,0%, +882 | 100%, +922 |
+| professor programado | 98,5%, +889 | 99,5%, +867 |
+| bot brawler | 96,0%, +862 | 97,5%, +848 |
+| PPO 2 (amostrando) | 98,5%, +1056 | 99,5%, +1116 |
+| PPO 2 (maior pontuação) | 97,0%, +895 | 98,5%, +943 |
+| estágio 07 | 90,5%, +637 | 94,0%, +708 |
+| estágio 09 | 86,0%, +492 | 83,5%, +529 |
+| estágio 10 | 51,0%, +37 | 56,5%, +26 |
+| **soma dos saldos** | **+11663** | **+11872** |
+
+A rede da rodada 15 não é pior em nada que medimos e fica um pouco à
+frente na soma (+209 em 13 linhas, cerca de 16 pontos por adversário), mas
+tudo dentro do ruído dessas medidas (até uns 60 pontos de saldo em 200
+partidas). O critério para trocar o agente estava fixado antes: 55% ou
+mais no confronto direto em sementes inéditas. Com 51,8%, **mantivemos o
+estágio 11** e o zip de 11h50, que já está conferido no motor novo. A rede
+candidata fica guardada em `runs/evo/r15_dist/snapshots/iter_0012.pt`.
+
+A leitura: a rede do estágio 11 já joga bem no motor novo. O que as
+correções do professor exigiam do agente estava nas regras (mira e
+rastreador de tiros), e isso foi ajustado. As rodadas 7 a 15 do ciclo de
+população oscilam entre 48% e 54% contra a base: esse caminho de treino
+chegou ao patamar dele.
 
 ## O jogo, em uma frase
 
@@ -777,6 +828,7 @@ por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
 | Média dos pesos de vários checkpoints | 49% a 57%, dentro do ruído. |
 | Mais rodadas do ciclo de população | Rodadas 3 e 4: 51,0% e 52,7%, rejeitadas. Conjunto de todas as redes destiladas: 52,3%. Saturou. |
 | Rodada 7 do ciclo de população (sobre a rede retreinada) | Destilada fez 54,3% contra a base, abaixo dos 55% exigidos; os quatro ramos ficaram entre 35% e 48%. |
+| Rodada 15 do ciclo de população, no motor novo (24/11) | Destilada fez 50,7% contra a base e 51,8% contra o agente atual em 600 partidas inéditas; painel de 13 adversários empatado dentro do ruído. Mantido o estágio 11. |
 | Ramos de estilo no ciclo de população (rodada 8): caçador (recompensa por abate), largada (por XP), defensor (pena por morte e dano sofrido) | 41%, 47% e 43% contra a base; destilada 49,7%. Recompensa individual por estilo piora o jogo de torres. |
 | Manter a mira da rede quando ela acerta um tanque (em vez de trocar para a torre) | Saldo pior que trocar sempre em 6 de 7 adversários (ex.: 54,0% contra 60,0% no confronto com a rede sem regras). |
 | Tiro à queima-roupa em tanque com prioridade sobre a torre | 91,0%, +649 contra o professor programado; a regra de mira sem isso faz 96,5%, +767. |

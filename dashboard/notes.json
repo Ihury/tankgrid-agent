@@ -3,7 +3,7 @@
   "title": "TankGrid",
   "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
   "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo.",
-  "done": "agente final (estágio 11) definido em 24/11, 8h; regras de mira e esquiva ajustadas ao motor que o professor atualizou em 22/11; a rede ainda não foi retreinada no motor novo"
+  "done": "agente final (estágio 11) definido em 24/11, 8h; regras de mira e esquiva ajustadas ao motor que o professor atualizou em 22/11; retreino no motor novo feito em 24/11 e descartado (empate com o agente atual)"
  },
  "pipeline": [
   {
@@ -133,8 +133,13 @@
   },
   {
    "name": "Motor atualizado pelo professor",
-   "state": "pendente",
-   "text": "Em 22/11 o professor corrigiu o motor: canos lado a lado atiram da casa do tanque, torre atira a cada 3 passos, escalar de recarga da observação corrigido, renascimento em 8 passos. A regra de mira e o rastreador de tiros do agent.py foram ajustados: o agente ajustado vence o do zip anterior em 68,2% de 400 partidas no motor novo. Falta retreinar a rede no motor novo e refazer o painel completo."
+   "state": "feito",
+   "text": "Em 22/11 o professor corrigiu o motor: canos lado a lado atiram da casa do tanque, torre atira a cada 3 passos, escalar de recarga da observação corrigido, renascimento em 8 passos. A regra de mira e o rastreador de tiros do agent.py foram ajustados: o agente ajustado vence o do zip anterior em 68,2% de 400 partidas no motor novo. A rede não precisou mudar."
+  },
+  {
+   "name": "Retreino no motor novo (rodada 15)",
+   "state": "descartado",
+   "text": "Uma rodada do ciclo de população no motor novo, em 24/11: quatro treinos de PPO e a destilação. A rede destilada fez 50,7% contra a base e 51,8% contra o agente atual em 600 partidas inéditas, abaixo dos 55% exigidos. No painel de 13 adversários as duas empatam dentro do ruído (soma dos saldos +11872 contra +11663). O estágio 11 foi mantido."
   }
  ],
  "decisions": [
@@ -351,8 +356,14 @@
   {
    "title": "O motor mudou: precisa mexer no agente?",
    "when": "24/11, 12h",
-   "finding": "Sim, nas regras; a rede segue a mesma por enquanto. Sem nenhum ajuste o agente continua vencendo o heurístico (+1286) e o aleatório (+1602) em 100% das partidas no motor novo. Mas a regra de mira e o rastreador de tiros supunham o tiro dos canos lado a lado nascendo ao lado do tanque; corrigidos, o agente vence a versão anterior em 68,2% de 400 partidas (+247). Todos os outros números do painel são do motor antigo. O retreino da rede no motor novo é o próximo passo.",
+   "finding": "Sim, nas regras; a rede segue a mesma. Sem nenhum ajuste o agente continua vencendo o heurístico (+1286) e o aleatório (+1602) em 100% das partidas no motor novo. Mas a regra de mira e o rastreador de tiros supunham o tiro dos canos lado a lado nascendo ao lado do tanque; corrigidos, o agente vence a versão anterior em 68,2% de 400 partidas (+247). Os números do painel fora desta decisão e da seguinte são do motor antigo.",
    "evidence": "media/motor2_como_esta.json, media/motor2_ajustado.json, media/motor2_ab_canos.json, scripts/hold_check.py, scripts/tracker_check.py."
+  },
+  {
+   "title": "Retreinar no motor novo valeu a troca da rede?",
+   "when": "24/11, 17h",
+   "finding": "Não. O critério estava fixado antes: 55% ou mais contra o agente atual em sementes inéditas. A rede da rodada 15, treinada no motor novo, fez 51,8% em 600 partidas (saldo +26), o que não se distingue de 50%. No painel de 13 adversários ela não é pior em nada e soma 209 pontos de saldo a mais em 13 linhas, cerca de 16 por adversário, dentro do ruído. Os quatro treinos isolados fizeram 49%, 46%, 52% e 39% contra a base. A rede do estágio 11 já joga bem no motor novo; o zip de 11h50 foi mantido.",
+   "evidence": "runs/evo/log.jsonl (rodada 15), media/motor2_r15_direto.json, media/motor2_painel_nos.json, media/motor2_painel_r15.json."
   }
  ],
  "results": [
@@ -849,10 +860,6 @@
   }
  ],
  "pending": [
-  {
-   "who": "nós",
-   "text": "Retreinar a rede no motor novo (uma rodada do ciclo de população, cerca de 2 h com o computador na tomada) e refazer o painel de 12 adversários."
-  },
   {
    "who": "time",
    "text": "Perguntar ao professor como o saldo de placar do desempate é calculado."
