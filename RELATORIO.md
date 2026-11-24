@@ -390,6 +390,102 @@ informação que ela recebe. Dados: `runs/evo/log.jsonl` (rodada 11),
 [`media/evo_rule.json`](media/evo_rule.json),
 [`media/r11_check.txt`](media/r11_check.txt).
 
+## Memória do time
+
+O contrato do torneio (`Agent.__init__`, `reset(seed)` opcional,
+`act(obs)`) não proíbe o agente de guardar estado entre as chamadas, e o
+mesmo `Agent` atende os 3 tanques do time. A rede do agente final decide
+só com a observação do passo atual: um inimigo que sai da janela 15 × 15
+deixa de existir para ela.
+
+### O que a memória guarda
+
+`agent.TeamMemory` monta, só com as observações, mapas do tamanho da arena
+com o que qualquer um dos três tanques viu, e entrega 11 planos a mais
+para a rede (a observação passa de 58 para 69 canais):
+
+| Planos | Conteúdo |
+| --- | --- |
+| 0, 1 | Tanques inimigos na janela nos dois passos anteriores (para onde cada um está andando) |
+| 2 | Rastro de inimigos na janela, que enfraquece 8% por passo |
+| 3, 4 | Visão larga, a arena inteira em 15 × 15 (cada casa = 7 × 4 do mapa): rastro de inimigos e posição dos aliados |
+| 5–7 | Última vida vista de cada torre |
+| 8–10 | Quão recente é essa leitura |
+
+[`scripts/mem_check.py`](scripts/mem_check.py) confere a memória contra
+o estado verdadeiro do jogo: os 9.596 inimigos vistos no passo anterior
+aparecem no plano, sem nenhuma marca falsa; a visão larga tem rastro na
+casa certa para 93% dos inimigos vivos, enquanto a janela do próprio
+tanque enxerga 69% deles. O custo é 0,1 ms por ação.
+
+### Acrescentar a memória à rede pronta não funcionou (rodada 12)
+
+`python -m lab.upgrade --mem` acrescenta os canais com peso zero: a rede
+joga exatamente igual (diferença de logits 0) e o treino decide se usa a
+entrada nova. Uma rodada do ciclo de população a partir daí (rodada 12)
+foi rejeitada: a destilada fez 48,0%, −16 em 300 partidas contra a base,
+97,7% contra o professor programado e 99,0% contra o brawler. Dois ramos
+terminaram (45% e 47% contra a base) e dois caíram com a máquina
+dividida: um por falta de memória da GPU e outro com valores inválidos
+nos pesos.
+
+A rede não passou a usar a entrada. Depois de 70 iterações, os pesos dos
+canais da memória na primeira camada tinham norma entre 0,03 e 0,16; a
+mediana dos outros canais é 1,42. Desligando a memória na hora de jogar
+(`cfg:...,mem=0`), a mesma rede faz o mesmo resultado: 49,5%, +12 e
+44,0%, −42 em 200 partidas ([dados](media/mem_ablation_r12.json)). Uma
+rede que já joga bem sem a memória não tem por que mudar em 70 iterações
+com taxa de aprendizado baixa.
+
+### Treino do zero, com e sem memória
+
+Para saber se a memória vale quando a rede cresce com ela,
+[`scripts/mem_ab.sh`](scripts/mem_ab.sh) treina dois braços a partir dos
+mesmos pesos aleatórios (`lab.fresh`), com a mesma semente e a mesma
+receita das primeiras fases do treino original: imitação do professor
+programado (120 iterações), PPO em liga (70) e PPO em liga com a regra da
+3ª torre (150). O braço A tem as entradas novas (direção dos tiros,
+classe do inimigo, esquiva); o braço B tem as mesmas entradas mais a
+memória, com os canais da memória começando em zero, então no início os
+dois jogam igual. Foram 1h40 de treino por braço com a máquina livre.
+
+Confronto direto, B (com memória) contra A, jogando a ação mais provável:
+
+| Fase | Partidas | Vitórias de B | Saldo de B |
+| --- | --- | --- | --- |
+| Imitação, 120 iterações | 200 | 40,5% | −104 |
+| PPO 1, 70 iterações | 400 | 52,5% | +23 |
+| PPO 2, 150 iterações | 400 | 56,5% | +78 |
+
+Ao fim do PPO 2, cada braço contra as mesmas referências (200 partidas):
+
+| Adversário | A, sem memória | B, com memória |
+| --- | --- | --- |
+| Professor programado | 92,0%, +681 | 93,5%, +653 |
+| Rede original na mesma fase (`runs/ppo2`, iteração 150) | 80,0%, +297 | 76,0%, +328 |
+| Agente final (os dois lados com a regra de mira) | 42,5%, −57 | 44,0%, −84 |
+| A própria rede B com a memória desligada | — | 85,5%, +542 |
+
+Três leituras:
+
+1. **Treinada do zero, a rede usa a memória.** Com a memória desligada,
+   a rede B perde 85,5% das partidas para ela mesma com a memória ligada.
+   É o contrário da rodada 12.
+2. **O ganho medido é pequeno.** 56,5% em 400 partidas está 2,6
+   erros-padrão acima de 50%, com uma semente só, e contra os outros
+   adversários os dois braços empatam. A vantagem cresceu de fase em fase
+   (40,5% → 52,5% → 56,5%), mas não dá para afirmar mais que isso.
+3. **A receita nova é muito mais rápida que a original.** Com 1h40 de
+   treino, os dois braços já fazem 42% a 44% contra o agente final; a
+   rede original na mesma fase faz 23,5%. A direção dos tiros e a esquiva
+   como entrada desde o primeiro passo valem mais que a memória.
+
+Dados: [`media/memab_1.json`](media/memab_1.json),
+[`media/memab_1_ppo.json`](media/memab_1_ppo.json),
+[`media/memab_1_painel.json`](media/memab_1_painel.json),
+[`media/memab_1_final.json`](media/memab_1_final.json), treinos em
+`runs/memab/` e `logs/memab_1_*.log`.
+
 ## Como a rede foi treinada
 
 | Etapa | Onde | O que faz | Volume |
@@ -491,6 +587,7 @@ por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
 | Prioridade ao tanque inimigo que morre com 1 tiro (ou com até 2), acima da torre | 1 tiro: 48,0%, −21 em 400 partidas contra o agente final e 81,5%, +309 contra o estágio 09 (sem a regra: 80,0%, +328). Até 2 tiros: 37,5%, −112, mesmo matando 4,7 por partida em vez de 3,5 ([dados](media/exp_kill.json)). |
 | Recuo com pouca vida: abaixo de 35% da vida e com inimigo a até 6 casas, trocar o movimento pelo que deixa menos inimigos com linha de tiro | 46,2%, −38 em 400 partidas contra o agente final, e as mortes não caem (3,2 por partida contra 3,0 do outro lado). Fugir de um tiro que anda 2 casas por passo não salva o tanque e tira tiros das torres ([dados](media/exp_flee.txt)). |
 | Treinar com a regra de mira dentro do jogo (rodada 11): a rede aprende já contando com a correção da mira | Destilada 54,0%, +26 em 300 partidas contra a base (corte de 55%) e 76,2% contra o estágio 09, que o agente final vence em 80,0%. Ramos: 56%, 39% e 42%. |
+| Acrescentar a memória do time à rede pronta (rodada 12): canais novos com peso zero e uma rodada do ciclo de população | Destilada 48,0%, −16 em 300 partidas contra a base. A rede não usa a entrada: pesos dos canais da memória com norma 0,03 a 0,16 (mediana dos outros: 1,42) e o mesmo resultado com a memória desligada ([dados](media/mem_ablation_r12.json)). |
 | Deixar a 3ª torre com o adversário quando ele a toma | +30 a +90 de saldo contra o heurístico, −45 a −85 contra adversários médios. Descartada ([dados](media/hold_variants_parcial.txt)). |
 
 O último item veio de um rastreamento
@@ -563,7 +660,33 @@ python scripts/hold_check.py checkpoints/policy.pt 40 heuristic
 python scripts/farm_check.py --n=64 nos script:teacher cfg:aim_farm=1:stages/10_final_mira.pt script:teacher
 python -m lab.evolve --base runs/evo/r6_dist/snapshots/iter_0012.pt --rounds 1 --first 10 --branches farm,xptime
 python scripts/xp_bonus.py 400 0,3,10,30 20
+
+# regra de mira dentro do treino (rodada 11)
+python -m lab.evolve --base runs/evo/r6_dist/snapshots/iter_0012.pt --rounds 1 \
+    --first 11 --branches plano,individual,explorador \
+    --rule aim_tower=1,aim_hunt=1,aim_step=8
+
+# memória do time: conferência, rede pronta + memória (rodada 12), ablação
+python scripts/mem_check.py 2
+python -m lab.upgrade --mem runs/evo/r6_dist/snapshots/iter_0012.pt runs/mem/base.pt
+python -m lab.evolve --base runs/mem/base.pt --rounds 1 --first 12 \
+    --rule aim_tower=1,aim_hunt=1,aim_step=8
+python scripts/vs_teams.py 200 \
+    cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8:runs/evo/r12_dist/snapshots/iter_0012.pt \
+    cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,mem=0:runs/evo/r12_dist/snapshots/iter_0012.pt
+
+# treino do zero com e sem memória (dois braços, 1h40 cada) e comparação
+zsh scripts/mem_ab.sh 1
+python scripts/vs_teams.py --out=memab_1_ppo.json --seed=920000 400 \
+    cfg:temperature=0:runs/memab/b_ppo2/snapshots/iter_00150.pt \
+    cfg:temperature=0:runs/memab/a_ppo2/snapshots/iter_00150.pt
 ```
+
+Cuidado com a GPU do Mac (MPS, float16): com a memória da máquina
+disputada por outros programas, ou com medições rodando junto com o
+treino, ela devolve valores inválidos. O `lab/learner.py` descarta o lote
+quando a perda não é finita (4 lotes em 440 iterações dos treinos do
+zero) e as medições rodam com o treino parado.
 
 ## Pendências que dependem do time
 

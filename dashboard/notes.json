@@ -292,6 +292,24 @@
    "when": "22/11, 23h",
    "finding": "Pouco. XP cedo vale (10 pontos a mais por tanque no passo 20 rendem cerca de 12 pontos percentuais de vitória), mas a distância para quem fica farmando é de 3 pontos, o que mexe o resultado dentro do ruído, e andando só dá para recuperar meio ponto. O agente troca esse XP pela primeira torre no passo 40, e aos 80 passos os níveis já são iguais.",
    "evidence": "scripts/farm_check.py (64 partidas), scripts/xp_bonus.py (400 partidas por valor: +3 XP → 49,5%, +10 → 59,8%, +30 → 66,0%; referência 48,2%). Regra de farm × agente final: 51,4% em 1200 partidas. Rodada 10 do ciclo de população: ramos 44% e 32% contra a base."
+  },
+  {
+   "title": "Dá para morrer menos ou matar mais por regra?",
+   "when": "23/11, 11h",
+   "finding": "Não. Contra o estágio 09, o agente final morre 2,5 vezes mais (3,9 contra 1,6 por partida) porque atira na torre mesmo com um tanque inimigo ao lado, e é esse volume de tiros nas torres que vence a partida. Dar prioridade ao tanque inimigo que morre com 1 tiro empata (48,0% em 400 partidas diretas); com até 2 tiros perde (37,5%), mesmo matando mais. Recuar com pouca vida também perde (46,2%) e as mortes não caem. Quando existe torre para atacar, o agente já tem linha de tiro em 88% dos tiros.",
+   "evidence": "media/analise_e10_s09.txt (120 partidas), scripts/death_check.py, media/exp_kill.json, media/exp_flee.txt, scripts/line_check.py (60 partidas, media/line_check.txt)."
+  },
+  {
+   "title": "Treinar a rede já com a regra de mira dentro do jogo?",
+   "when": "23/11, 14h",
+   "finding": "Não mudou o patamar. Na rodada 11 a ação executada no treino passou a ser a corrigida pela regra. A rede destilada fez 54,0% em 300 partidas contra a base (o corte é 55%) e 76,2% contra o estágio 09, que o agente final vence em 80,0%.",
+   "evidence": "runs/evo/log.jsonl (rodada 11), media/evo_rule.json, media/r11_check.txt."
+  },
+  {
+   "title": "Memória do time: lembrar o que os três tanques viram",
+   "when": "23/11, 23h30",
+   "finding": "Depende de como entra. Acrescentada à rede pronta (rodada 12), a rede ignora a entrada: 48,0% contra a base e o mesmo resultado com a memória desligada. Treinada do zero com ela, a rede passa a depender da memória (desligada, perde 85,5% das partidas para si mesma) e vence a rede gêmea sem memória em 56,5% de 400 partidas. O ganho é pequeno e tem uma semente só. O achado maior veio de carona: as duas redes treinadas do zero em 1h40 já fazem 42% a 44% contra o agente final; a rede original na mesma fase fazia 23,5%.",
+   "evidence": "scripts/mem_check.py, media/mem_ablation_r12.json, scripts/mem_ab.sh, media/memab_1.json, media/memab_1_ppo.json, media/memab_1_painel.json, media/memab_1_final.json."
   }
  ],
  "results": [

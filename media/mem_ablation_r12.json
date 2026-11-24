@@ -1,0 +1,36 @@
+[
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8:runs/evo/r12_explorador/snapshots/iter_00070.pt",
+  "b": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,mem=0:runs/evo/r12_explorador/snapshots/iter_00070.pt",
+  "n": 200,
+  "seed": 910000,
+  "win": 0.495,
+  "draw": 0.0,
+  "margin": 12.31,
+  "worst": -1031,
+  "score_a": 1111.895,
+  "score_b": 1099.585,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 2.785,
+  "deaths": 2.9,
+  "ms": 1.9116850384277244
+ },
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8:runs/evo/r12_dist/snapshots/iter_0012.pt",
+  "b": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,mem=0:runs/evo/r12_dist/snapshots/iter_0012.pt",
+  "n": 200,
+  "seed": 910000,
+  "win": 0.44,
+  "draw": 0.0,
+  "margin": -41.96,
+  "worst": -1015,
+  "score_a": 1085.095,
+  "score_b": 1127.055,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 3.695,
+  "deaths": 3.645,
+  "ms": 2.498826532653534
+ }
+]

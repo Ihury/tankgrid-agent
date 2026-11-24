@@ -123,6 +123,13 @@ def main(argv=None):
                          "aim_step=8")
     ap.add_argument("--games", type=int, default=300,
                     help="partidas da medição de aceitação")
+    ap.add_argument("--league", default="",
+                    help="redes a mais na liga de adversários de todos os "
+                         "ramos, por vírgula")
+    ap.add_argument("--ref", default="",
+                    help="com --rule: adversário de referência medido a "
+                         "cada rodada contra a destilada (ex.: nos, o "
+                         "agente final); não entra na aceitação")
     args = ap.parse_args(argv)
     rule_opt = ["--rule", args.rule] if args.rule else []
     known = dict(BRANCHES)
@@ -135,7 +142,8 @@ def main(argv=None):
     for r in range(args.first, args.first + args.rounds):
         t0 = time.time()
         members, branch_rows = [base], []
-        extra = ",".join(FIXED + bases[-3:])
+        league = [p for p in args.league.split(",") if p]
+        extra = ",".join(FIXED + league + bases[-3:])
         for i, (name, opts) in enumerate(branches):
             run = root / f"r{r}_{name}"
             final = run / "snapshots" / f"iter_{args.iters:05d}.pt"
@@ -167,12 +175,17 @@ def main(argv=None):
                      "--init", base, "--teacher", ",".join(members),
                      "--iters", "12", "--samples", "250000"] + rule_opt,
                     stdout=f, stderr=subprocess.STDOUT)
+        ref_row = None
         if args.rule:
             # (o conjunto não é medido: `vs_teams` não monta conjuntos)
-            res = matches_rule([(f"ckpt:{dist}", f"ckpt:{base}"),
-                                (f"ckpt:{dist}", "script:teacher"),
-                                (f"ckpt:{dist}", "script:brawler")],
-                               args.games, args.rule)
+            pairs = [(f"ckpt:{dist}", f"ckpt:{base}"),
+                     (f"ckpt:{dist}", "script:teacher"),
+                     (f"ckpt:{dist}", "script:brawler")]
+            if args.ref:
+                pairs.append((f"ckpt:{dist}", args.ref))
+            res = matches_rule(pairs, args.games, args.rule)
+            if args.ref and res:
+                ref_row = res.pop()
             res = res[:1] + res     # a posição do conjunto repete a 1ª
         else:
             res = matches(
@@ -189,6 +202,7 @@ def main(argv=None):
                "dist_vs_teacher": res[2] if len(res) > 2 else None,
                "dist_vs_brawler": res[3] if len(res) > 3 else None,
                "dist_vs_heuristic": res[4] if len(res) > 4 else None,
+               "dist_vs_ref": ref_row,
                "accepted": accepted, "minutes": (time.time() - t0) / 60}
         log.write(json.dumps(row) + "\n")
         log.flush()
@@ -197,6 +211,8 @@ def main(argv=None):
               + (f" | conjunto {100 * res[0]['win']:.1f}% | destilada "
                  f"{100 * res[1]['win']:.1f}% × base"
                  if len(res) > 1 else " | avaliação falhou")
+              + (f" | {100 * ref_row['win']:.1f}% × {args.ref}"
+                 if ref_row else "")
               + (" | ACEITA" if accepted else " | rejeitada")
               + f" | {row['minutes']:.0f} min", flush=True)
         if accepted:

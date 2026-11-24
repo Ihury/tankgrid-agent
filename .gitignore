@@ -25,3 +25,9 @@ runs/evo/*/policy.pt
 media/analise_*.json
 runs/aug/*.pt
 runs/mem/*.pt
+runs/memab*/*.pt
+runs/memab*/*/snapshots/
+runs/memab*/*/state.pt
+runs/memab*/*/latest.pt
+runs/memab*/*/latest.tmp
+runs/memab*/*/policy.pt

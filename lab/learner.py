@@ -372,12 +372,20 @@ class Learner:
                         (top // 9 == te_e[sl] // 9).float().mean())
                     logs["agree_shoot"].append(
                         (top % 9 == te_e[sl] % 9).float().mean())
+                if not bool(torch.isfinite(loss)):
+                    # A GPU (MPS, float16) devolve lixo quando falta memória;
+                    # um lote assim estragaria os pesos de vez. Pula.
+                    self.bad_batches = getattr(self, "bad_batches", 0) + 1
+                    print(f"lote com perda inválida descartado "
+                          f"({self.bad_batches} até agora)", flush=True)
+                    continue
                 if actor:
                     self.opt.zero_grad(set_to_none=True)
                     loss.backward()
-                    torch.nn.utils.clip_grad_norm_(self.actor.parameters(),
-                                                   cfg.max_grad)
-                    self.opt.step()
+                    norm = torch.nn.utils.clip_grad_norm_(
+                        self.actor.parameters(), cfg.max_grad)
+                    if bool(torch.isfinite(norm)):
+                        self.opt.step()
                 v = self.critic(gs_e[sl]).gather(
                     1, slot_e[sl, None]).squeeze(1)
                 vloss = F.smooth_l1_loss(v, ret_e[sl])

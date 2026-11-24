@@ -1,0 +1,19 @@
+[
+ {
+  "a": "cfg:temperature=0:runs/memab/b_bc/snapshots/iter_00120.pt",
+  "b": "cfg:temperature=0:runs/memab/a_bc/snapshots/iter_00120.pt",
+  "n": 200,
+  "seed": 920000,
+  "win": 0.405,
+  "draw": 0.0,
+  "margin": -104.225,
+  "worst": -1534,
+  "score_a": 1034.16,
+  "score_b": 1138.385,
+  "steps": 784.8,
+  "by_towers": 0.045,
+  "kills": 1.03,
+  "deaths": 0.87,
+  "ms": 1.281413225234232
+ }
+]

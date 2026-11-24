@@ -1,0 +1,36 @@
+[
+ {
+  "a": "cfg:temperature=0:runs/memab/b_ppo2/snapshots/iter_00150.pt",
+  "b": "cfg:temperature=0:runs/memab/a_ppo2/snapshots/iter_00150.pt",
+  "n": 400,
+  "seed": 920000,
+  "win": 0.565,
+  "draw": 0.0,
+  "margin": 77.7925,
+  "worst": -1079,
+  "score_a": 1168.9875,
+  "score_b": 1091.195,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 1.9925,
+  "deaths": 3.19,
+  "ms": 1.1870579744892604
+ },
+ {
+  "a": "cfg:temperature=0:runs/memab/b_ppo1/snapshots/iter_00070.pt",
+  "b": "cfg:temperature=0:runs/memab/a_ppo1/snapshots/iter_00070.pt",
+  "n": 400,
+  "seed": 920000,
+  "win": 0.525,
+  "draw": 0.0025,
+  "margin": 23.24,
+  "worst": -1530,
+  "score_a": 1136.335,
+  "score_b": 1113.095,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 1.78,
+  "deaths": 2.005,
+  "ms": 1.1518467578025076
+ }
+]
