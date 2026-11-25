@@ -1,0 +1,19 @@
+[
+ {
+  "a": "cfg:hold_keep=200,hold_defer=200:",
+  "b": "nos",
+  "n": 400,
+  "seed": 950000,
+  "win": 0.5225,
+  "draw": 0.0,
+  "margin": 21.27,
+  "worst": -1169,
+  "score_a": 1134.795,
+  "score_b": 1113.525,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 4.755,
+  "deaths": 4.65,
+  "ms": 1.3511122934535342
+ }
+]

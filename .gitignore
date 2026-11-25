@@ -32,3 +32,6 @@ runs/memab*/*/latest.pt
 runs/memab*/*/latest.tmp
 runs/memab*/*/policy.pt
 replays/
+runs/lin/**/*.pt
+runs/lin/**/latest.tmp
+runs/lin/**/DONE

@@ -3,7 +3,7 @@
   "title": "TankGrid",
   "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
   "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo.",
-  "done": "agente final (estágio 11) definido em 24/11, 8h; regras de mira e esquiva ajustadas ao motor que o professor atualizou em 22/11; retreino no motor novo feito em 24/11 e descartado (empate com o agente atual)"
+  "done": "agente final (estágio 12) definido em 25/11, 11h: mistura da rede do estágio 11 com uma linhagem nova treinada do zero no motor atualizado; vence o estágio 11 em 60,7% de 1.000 partidas"
  },
  "pipeline": [
   {
@@ -129,7 +129,7 @@
   {
    "name": "Empacotamento",
    "state": "feito",
-   "text": "gbc063_submission.zip do time Fazueli gerado de novo em 24/11, 11h50, com o agent.py ajustado ao motor novo (10,5 MB: equipe.json, policy.pt e agent.py). Jogado fora do repositório com o motor novo do professor: 12 vitórias em 12, 0,59 ms por ação. O repositório está no GitHub, ainda privado."
+   "text": "gbc063_submission.zip do time Fazueli gerado de novo em 25/11, 10h57, com a rede do estágio 12 (10,5 MB: equipe.json, policy.pt e agent.py). Jogado fora do repositório com o motor novo do professor: 12 vitórias em 12, 0,56 ms por ação. O repositório está no GitHub, ainda privado."
   },
   {
    "name": "Motor atualizado pelo professor",
@@ -140,6 +140,21 @@
    "name": "Retreino no motor novo (rodada 15)",
    "state": "descartado",
    "text": "Uma rodada do ciclo de população no motor novo, em 24/11: quatro treinos de PPO e a destilação. A rede destilada fez 50,7% contra a base e 51,8% contra o agente atual em 600 partidas inéditas, abaixo dos 55% exigidos. No painel de 13 adversários as duas empatam dentro do ruído (soma dos saldos +11872 contra +11663). O estágio 11 foi mantido."
+  },
+  {
+   "name": "Linhagem nova no motor novo (L1)",
+   "state": "feito",
+   "text": "Rede treinada do zero no motor atualizado, de 0h50 a 8h10 de 25/11: imitação (120 iterações), PPO em liga (70) e 24 blocos de 60 iterações com as redes dos estágios 10 e 11 na liga. Sozinha faz 42% a 50% contra o estágio 11. Uma segunda linhagem com rede maior foi encerrada: as duas juntas não cabem na memória."
+  },
+  {
+   "name": "Estágio 12: mistura do estágio 11 com a L1",
+   "state": "feito",
+   "text": "O conjunto (rede do estágio 11 + L1) joga e uma rede só aprende a repetir a decisão dele, em 12 iterações de destilação. Contra o estágio 11: 60,5% de 400 e 60,8% de 600 partidas em sementes inéditas. Painel de 13 adversários: soma dos saldos +12361 contra +11664; o saldo contra o heurístico cai de +1251 para +1032."
+  },
+  {
+   "name": "Regras para não encerrar cedo contra adversário fraco",
+   "state": "descartado",
+   "text": "Guarda da torre reservada piora (os tiros dados nos nossos tanques acertam a torre). Não atirar na neutra quando ele toma uma nossa e adiar a retomada até o passo 700 sobem o saldo contra o heurístico de +1251 para +1357 a +1457, mas custam 20 a 85 pontos contra os bots programados mesmo restritas a adversário fraco. Ficaram no agent.py, desligadas."
   }
  ],
  "decisions": [
@@ -364,6 +379,18 @@
    "when": "24/11, 17h",
    "finding": "Não. O critério estava fixado antes: 55% ou mais contra o agente atual em sementes inéditas. A rede da rodada 15, treinada no motor novo, fez 51,8% em 600 partidas (saldo +26), o que não se distingue de 50%. No painel de 13 adversários ela não é pior em nada e soma 209 pontos de saldo a mais em 13 linhas, cerca de 16 por adversário, dentro do ruído. Os quatro treinos isolados fizeram 49%, 46%, 52% e 39% contra a base. A rede do estágio 11 já joga bem no motor novo; o zip de 11h50 foi mantido.",
    "evidence": "runs/evo/log.jsonl (rodada 15), media/motor2_r15_direto.json, media/motor2_painel_nos.json, media/motor2_painel_r15.json."
+  },
+  {
+   "title": "Trocar o agente final pelo estágio 12?",
+   "when": "25/11, 11h",
+   "finding": "Sim. O critério estava fixado antes: 55% ou mais contra o agente atual em sementes inéditas e painel sem piorar na soma. A rede destilada do conjunto (estágio 11 + linhagem L1 do zero no motor novo) fez 60,5% em 400 partidas e 60,8% em outras 600, e o painel de 13 adversários soma 697 pontos de saldo a mais. O único recuo é o saldo contra o heurístico (+1032 contra +1251): a rede nova derruba as torres mais rápido e a partida acaba cedo mais vezes.",
+   "evidence": "media/lin_d12_direto.json, media/lin_d1_confirma.json, media/lin_d1it12_painel.json, media/lin_L1_evolucao.json, scripts/hold_check.py, scripts/mem_check.py."
+  },
+  {
+   "title": "Dá para evitar o fim precoce contra o heurístico por regra?",
+   "when": "25/11, 1h",
+   "finding": "Em parte, e ainda não sem custo. A partida acaba cedo por dois caminhos: ele toma a torre neutra e nós a retomamos, ou ele toma uma das nossas, a regra desliga e pegamos a neutra também. Guardar a torre piora. Não completar as 3 torres antes do passo 700 rende +106 a +206 contra o heurístico, mas tira cerca de 500 pontos de saldo contra quem disputa as torres; restrita a adversário fraco, ainda tira 20 a 85 contra os bots programados. Nada adotado.",
+   "evidence": "scripts/hold_guard_diag.py, media/guard_scan1.json, media/hold_more_scan1.json, media/hold_more_scan2.json, media/hold3_painel_x1.json a x5.json."
   }
  ],
  "results": [
@@ -861,6 +888,14 @@
  ],
  "pending": [
   {
+   "who": "nós",
+   "text": "Recuperar o saldo contra o heurístico com a rede nova (+1032; o estágio 11 fazia +1251) sem perder saldo contra os outros."
+  },
+  {
+   "who": "nós",
+   "text": "Medir as destilações d3 e d4 e treinar uma segunda linhagem do zero para uma mistura de três; depende do computador na tomada."
+  },
+  {
    "who": "time",
    "text": "Perguntar ao professor como o saldo de placar do desempate é calculado."
   },
@@ -876,18 +911,18 @@
  "headline": [
   {
    "k": "Vitórias contra o professor programado",
-   "v": "100%",
-   "s": "agente final (estágio 11) · 200 partidas · estágio 10: 98,5%"
+   "v": "97,5%",
+   "s": "agente final (estágio 12) · 200 partidas no motor novo · estágio 11: 98,5%"
   },
   {
    "k": "Vitórias contra o agente final anterior",
-   "v": "56,8%",
-   "s": "estágio 11 × estágio 10 · 600 partidas em sementes inéditas"
+   "v": "60,7%",
+   "s": "estágio 12 × estágio 11 · 1.000 partidas em sementes inéditas"
   },
   {
    "k": "Saldo médio contra o heurístico",
-   "v": "+1.324",
-   "s": "agente final · 200 partidas · 100% de vitórias · estágio 10: +1.261"
+   "v": "+1.032",
+   "s": "agente final · 200 partidas no motor novo · 100% de vitórias · estágio 11: +1.251"
   }
  ]
 }

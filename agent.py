@@ -29,6 +29,8 @@ pesos recebido e não toca em rede, disco ou no processo do torneio.
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import torch
 import torch.nn as nn
@@ -958,6 +960,30 @@ class Agent:
         # chega a `hold_early` de vida ou menos, os tiros na outra ficam
         # proibidos (mesma tabela da regra da 3ª torre). 0 desliga.
         self.hold_early = float(play.get("hold_early", 0.0))
+        # Dois complementos da regra da 3ª torre, para não completar as 3
+        # torres antes de `hold_until` quando estamos na frente por pelo
+        # menos N pontos (valor da opção; negativo desliga):
+        # `hold_keep`: com 1 torre nossa, 1 do adversário e 1 neutra, não
+        # atira na neutra (retomamos a nossa e voltamos a "2 + neutra").
+        # `hold_defer`: com 2 nossas e 1 do adversário, não atira na dele
+        # (retomá-la encerraria a partida 100 passos depois).
+        # `hold_first`: 1 + índice da torre reservada desde o começo (0
+        # desliga): enquanto ela for neutra e o adversário não tiver torre,
+        # ninguém atira nela, e as duas primeiras capturas são as outras.
+        self.hold_first = int(play.get("hold_first", 0))
+        # As duas só valem contra adversário fraco: o que somou no máximo
+        # `hold_weak` pontos de torre até ali (contados pela observação,
+        # sem os pontos da torre que estamos deixando com ele). Contra quem
+        # disputa as torres, abrir mão de uma custa caro. Também exigem
+        # que o time não tenha perdido tanques: no máximo `hold_deaths`
+        # passos de tanque morto (o Agent não é chamado para tanque morto,
+        # então conta as observações que faltam em cada passo).
+        self.hold_keep = float(play.get("hold_keep", -1.0))
+        self.hold_defer = float(play.get("hold_defer", -1.0))
+        self.hold_weak = float(play.get("hold_weak", 60.0))
+        self.hold_deaths = float(play.get("hold_deaths", 0.0))
+        self._foe_points, self._foe_time, self._deferring = 0.0, -1.0, False
+        self._dead_steps, self._seen_now = 0.0, 0
         self.tower_hp = [TOWER_FULL_HP] * 3
         self._last_time = -1.0
         self.tracker = BulletTracker(mem=self.mem)
@@ -979,6 +1005,8 @@ class Agent:
         self.tracker.reset()
         self.tower_hp = [TOWER_FULL_HP] * 3
         self._last_time = -1.0
+        self._foe_points, self._foe_time, self._deferring = 0.0, -1.0, False
+        self._dead_steps, self._seen_now = 0.0, 0
         if seed is not None:
             self._generator.manual_seed(int(seed) % (2 ** 31))
 
@@ -1055,16 +1083,67 @@ class Agent:
                 if seen > 0:
                     self.tower_hp[k] = seen
         net = self.net
-        if owner.count(1) != 1 or owner.count(0) != 2 or float(sc[7]) < 0 \
-                or now * 800.0 >= net.hold_until - 0.5:
+        if float(sc[7]) < 0 or now * 800.0 >= net.hold_until - 0.5:
             return logits
-        a, b = [k for k in range(3) if owner[k] == 0]
-        if self.tower_hp[b] < self.tower_hp[a]:
-            a, b = b, a                         # a = mais gasta, b = reserva
-        if self.tower_hp[a] > self.hold_early:
+        first = self.hold_first - 1
+        if 0 <= first < 3 and owner[first] == 0 and owner.count(-1) == 0:
+            b = first                           # reserva fixa
+        elif owner.count(1) != 1 or owner.count(0) != 2:
             return logits
+        else:
+            a, b = [k for k in range(3) if owner[k] == 0]
+            if self.tower_hp[b] < self.tower_hp[a]:
+                a, b = b, a                     # a = mais gasta, b = reserva
+            if self.tower_hp[a] > self.hold_early:
+                return logits
         cls = min(14, max(1, int(round(float(sc[5]) * 14)))) - 1
         row = ((cls * 3 + b) * MAP_H + py) * MAP_W + px
+        return logits.masked_fill(net.hold_table[row].cpu(), -1e4)
+
+    def _hold_more(self, obs: np.ndarray, logits: torch.Tensor):
+        """`hold_keep` e `hold_defer`: proíbe (−1e4) os tiros na torre que
+        completaria as 3 antes de `hold_until`."""
+        sc = obs[N_SPATIAL:N_CHANNELS, 0, 0]
+        net = self.net
+        now = float(sc[6])
+        owner = [int(round(float(v))) for v in sc[10:13]]
+        mine, theirs = owner.count(1), owner.count(-1)
+        # Pontos de torre do adversário, um passo por vez (o mesmo Agent
+        # atende os 3 tanques: conta só na primeira observação do passo).
+        if now < self._foe_time - 1e-7:         # partida nova sem reset()
+            self._foe_points, self._deferring = 0.0, False
+            self._dead_steps, self._seen_now, self._foe_time = 0.0, 0, -1.0
+        steps = round((now - self._foe_time) * 800.0) \
+            if self._foe_time >= 0 else 1
+        if steps > 0:
+            if not self._deferring:
+                self._foe_points += theirs * steps
+            if self._foe_time >= 0:
+                # tanques que não apareceram no passo anterior + passos
+                # inteiros sem nenhum tanque nosso
+                self._dead_steps += max(0, 3 - self._seen_now) \
+                    + 3 * (steps - 1)
+            self._foe_time, self._seen_now = now, 0
+        self._seen_now += 1
+        self._deferring = False
+        if now * 800.0 >= net.hold_until - 0.5 \
+                or self._foe_points > self.hold_weak \
+                or self._dead_steps > self.hold_deaths:
+            return logits
+        lead = float(sc[7])                 # tanh(diferença de placar / 200)
+        if self.hold_keep >= 0 and mine == 1 and theirs == 1 \
+                and lead >= math.tanh(self.hold_keep / 200.0):
+            k = owner.index(0)
+        elif self.hold_defer >= 0 and mine == 2 and theirs == 1 \
+                and lead >= math.tanh(self.hold_defer / 200.0):
+            k = owner.index(-1)
+            self._deferring = True
+        else:
+            return logits
+        px = min(MAP_W - 1, max(0, int(round(float(sc[8]) * (MAP_W - 1)))))
+        py = min(MAP_H - 1, max(0, int(round(float(sc[9]) * (MAP_H - 1)))))
+        cls = min(14, max(1, int(round(float(sc[5]) * 14)))) - 1
+        row = ((cls * 3 + k) * MAP_H + py) * MAP_W + px
         return logits.masked_fill(net.hold_table[row].cpu(), -1e4)
 
     def _dodge_cost(self, obs: np.ndarray):
@@ -1118,6 +1197,12 @@ class Agent:
             if self.hold_early > 0 and self.net.hold_until > 0:
                 try:
                     logits = self._hold_early(obs, logits)
+                except Exception:
+                    pass
+            if (self.hold_keep >= 0 or self.hold_defer >= 0) \
+                    and self.net.hold_until > 0:
+                try:
+                    logits = self._hold_more(obs, logits)
                 except Exception:
                     pass
             if self.temperature <= 1e-6:

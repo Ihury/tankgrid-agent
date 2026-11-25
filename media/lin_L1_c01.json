@@ -1,0 +1,36 @@
+[
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15:runs/lin/L1/c01/snapshots/iter_00060.pt",
+  "b": "nos",
+  "n": 200,
+  "seed": 960000,
+  "win": 0.35,
+  "draw": 0.0,
+  "margin": -207.905,
+  "worst": -1360,
+  "score_a": 1028.2,
+  "score_b": 1236.105,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 3.26,
+  "deaths": 5.445,
+  "ms": 2.6674079297478914
+ },
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15:runs/lin/L1/c01/snapshots/iter_00060.pt",
+  "b": "nos:stages/10_final_mira.pt",
+  "n": 200,
+  "seed": 960000,
+  "win": 0.305,
+  "draw": 0.0,
+  "margin": -258.93,
+  "worst": -1254,
+  "score_a": 1010.605,
+  "score_b": 1269.535,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 3.535,
+  "deaths": 6.195,
+  "ms": 2.726279699509654
+ }
+]

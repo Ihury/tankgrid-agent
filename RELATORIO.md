@@ -1,22 +1,20 @@
 # Relatório — agente TankGrid
 
-Estado em 24/11/2026, 17h30. **O agente final está escolhido e validado no
-contrato do torneio**: uma rede com memória do time, destilada de um
-conjunto de redes treinadas de forma independente, mais a esquiva de
-tiros, a regra de mira e reposicionamento voltada às torres e a regra da
-3ª torre. É o estágio 11; o anterior (estágio 10, de 22/11) continua em
-`stages/10_final_mira.pt`. O `gbc063_submission.zip` definitivo, do time
-Fazueli, está na raiz do repositório; foi gerado de novo em 24/11, 11h50,
-com as regras do `agent.py` ajustadas ao motor que o professor atualizou
-(seção seguinte).
+Estado em 25/11/2026, 11h. **O agente final é o estágio 12**: uma rede
+com memória do time, destilada do conjunto formado pela rede do estágio 11
+e por uma linhagem nova, treinada do zero no motor atualizado pelo
+professor, mais a esquiva de tiros, a regra de mira e reposicionamento
+voltada às torres e a regra da 3ª torre. Ele vence o estágio 11 em 60,7%
+de 1.000 partidas. Os estágios anteriores continuam em `stages/`
+(`11_final_mistura.pt`, `10_final_mira.pt`). O `gbc063_submission.zip`
+definitivo, do time Fazueli, está na raiz do repositório; foi gerado de
+novo em 25/11, 10h57.
 
-**Todos os números deste relatório, fora os da seção "Motor atualizado
-pelo professor", foram medidos no motor antigo.** O retreino no motor
-novo foi feito em 24/11 (rodada 15) e não trouxe ganho que justificasse
-trocar a rede: o agente final continua sendo o estágio 11.
+**Os números das seções "Motor atualizado pelo professor" e "Estágio 12"
+foram medidos no motor novo; todos os outros, no motor antigo.**
 
 As seções de análise mais abaixo foram escritas até 23/11: nelas, "agente
-final" é o estágio 10, salvo quando o texto diz estágio 11.
+final" é o estágio 10, salvo quando o texto diz estágio 11 ou 12.
 
 O painel com gráficos, vídeos e todas as decisões está em
 [`dashboard/index.html`](dashboard/index.html) (dados gerados por
@@ -126,6 +124,113 @@ correções do professor exigiam do agente estava nas regras (mira e
 rastreador de tiros), e isso foi ajustado. As rodadas 7 a 15 do ciclo de
 população oscilam entre 48% e 54% contra a base: esse caminho de treino
 chegou ao patamar dele.
+
+## Estágio 12: linhagem nova no motor novo e mistura
+
+Na madrugada de 25/11, com o computador livre por 12 horas, treinamos uma
+linhagem do zero no motor novo e a misturamos com a rede do estágio 11. Foi
+o mesmo mecanismo que tinha produzido o estágio 11 (seção "Misturar
+treinos independentes"): continuar treinando a rede pronta não saía do
+lugar havia nove rodadas, e duas redes com históricos diferentes erram em
+lugares diferentes.
+
+**A linhagem L1** ([`scripts/lineage.sh`](scripts/lineage.sh), `runs/lin/L1`):
+pesos aleatórios, rede do mesmo tamanho da atual com memória do time,
+imitação do professor programado (120 iterações), PPO em liga (70) e PPO em
+liga com a regra da 3ª torre em 24 blocos de 60 iterações (1.440), com as
+redes dos estágios 10 e 11 e a da rodada 15 entre os adversários. Das
+0h50 às 8h10, com uma queda às 3h50 (ver abaixo). Sozinha, com as regras
+do agente final, contra o estágio 11 em 200 partidas:
+
+| Ponto da L1 | Vitórias | Saldo |
+| --- | --- | --- |
+| bloco 1 (130 iterações de PPO) | 35,0% | −208 |
+| bloco 8 | 41,5% | −75 |
+| bloco 16 | 50,0% | −5 |
+| bloco 24 | 42,5% | −87 |
+
+As linhagens do zero anteriores (1h40 de treino) faziam 42% contra o
+estágio 10, que é mais fraco. Com 7 horas a L1 fica perto do estágio 11,
+sem passar dele ([dados](media/lin_L1_evolucao.json)).
+
+**A mistura** (`lab.distill`, `runs/lin/d1` a `d4`): o conjunto joga e uma
+rede só, partindo dos pesos do estágio 11, aprende a repetir a decisão
+dele. Contra o estágio 11, com as mesmas regras dos dois lados:
+
+| Destilada | Conjunto | Sementes 980000, 400 partidas | Sementes 990000, 600 partidas |
+| --- | --- | --- | --- |
+| **d1, 12 iterações** | estágio 11 + L1 (bloco 24) | 60,5%, +156 | **60,8%, +126** |
+| d1, 36 iterações | os mesmos | 57,5%, +101 | 56,8%, +105 |
+| d2, 36 iterações | os mesmos + rodada 15 | 57,8%, +101 | — |
+
+A d1 de 12 iterações soma 60,7% em 1.000 partidas, 6,8 erros-padrão acima
+de 50% ([dados](media/lin_d12_direto.json),
+[confirmação](media/lin_d1_confirma.json)). As destilações d3 (dois pontos
+da L1 no conjunto) e d4 (aluno partindo da L1) foram treinadas e ainda não
+foram medidas, porque o computador ficou sem tomada.
+
+Painel no motor novo, 200 partidas por linha, mesmas sementes
+([dados](media/lin_d1it12_painel.json)):
+
+| Adversário | Estágio 11 | Estágio 12 |
+| --- | --- | --- |
+| heurístico | 100%, +1251 | 100%, +1032 |
+| aleatório | 100%, +1601 | 100%, +1597 |
+| bot hunter | 99,0%, +1147 | 99,5%, +1148 |
+| bot deathball | 100%, +1024 | 100%, +1058 |
+| bot turtle | 98,5%, +890 | 99,0%, +953 |
+| bot rush | 99,0%, +882 | 98,0%, +915 |
+| professor programado | 98,5%, +889 | 97,5%, +860 |
+| bot brawler | 96,0%, +862 | 98,5%, +893 |
+| PPO 2 (amostrando) | 98,5%, +1056 | 99,5%, +1209 |
+| PPO 2 (maior pontuação) | 97,0%, +895 | 99,0%, +1049 |
+| estágio 07 | 90,5%, +637 | 96,0%, +763 |
+| estágio 09 | 86,0%, +492 | 91,0%, +688 |
+| estágio 10 | 51,0%, +37 | 64,5%, +197 |
+| **soma dos saldos** | **+11664** | **+12361** |
+
+O critério para trocar estava fixado antes: 55% ou mais no confronto direto
+em sementes inéditas e painel sem piorar na soma. Passou nos dois. **O
+ponto fraco é o saldo contra o heurístico, 219 pontos menor**: a rede nova
+derruba as torres mais rápido e a partida acaba cedo mais vezes. É o mesmo
+efeito visto na troca para o estágio 11 e o alvo das regras da subseção
+seguinte.
+
+Conferido com a rede nova: regra da 3ª torre (88 partidas, 42 mil passos
+segurando, nenhum tiro nosso na torre), memória do time (0,62 ms por ação)
+e o zip jogado fora do repositório com o motor do professor (12 vitórias
+em 12; média 0,56 ms por ação, p99 0,73 ms, máximo 1,39 ms).
+
+**O que deu errado no caminho.** O plano era treinar duas linhagens em
+paralelo, a segunda (L2) com uma rede maior (64 canais, 2 blocos, 5,8
+milhões de parâmetros). As duas juntas não cabem nos 24 GB: às 3h50 a L1
+caiu por falta de memória da GPU e a L2 estava a 0,3 mil amostras por
+segundo, com 8,6 GB em swap. A L2 foi encerrada na metade da segunda fase
+e a L1 seguiu sozinha a 6–11 mil amostras por segundo. O teste da rede
+maior não foi feito.
+
+### Regras para não encerrar a partida cedo contra adversário fraco
+
+Contra o heurístico, 68% das partidas do estágio 11 acabavam antes do
+tempo por dois caminhos ([`scripts/hold_guard_diag.py`](scripts/hold_guard_diag.py),
+64 partidas): em 34 ele toma a torre que deixamos neutra e nós a
+retomamos; em cerca de 14 ele toma uma das nossas, a regra da 3ª torre
+desliga e nós pegamos a neutra também. Testamos quatro ideias, todas
+opções do `agent.py` desligadas por padrão:
+
+| Ideia | Contra o heurístico (base +1238 em 96 partidas) | Contra os outros |
+| --- | --- | --- |
+| Guarda: puxar 1 a 3 tanques para perto da torre reservada | +1182 a +849: piora. Os tiros que ele dá nos nossos tanques acertam a torre atrás | — |
+| `hold_keep`: com 1 nossa, 1 dele e 1 neutra, não atirar na neutra | +1339 | junto com a seguinte |
+| `hold_defer`: com 2 nossas e 1 dele, só retomar a partir do passo 700 | +1331 | junto com a anterior |
+| As duas | +1376 (200 partidas: +1397) | saldo cai uns 500 pontos contra os bots e 46% no confronto direto |
+| As duas + `hold_first`: reservar a torre do meio desde o início | +1496 (200 partidas: +1457) | idem |
+| As duas, só contra adversário fraco (200 pontos à frente, ele com até 60 pontos de torre e nenhum tanque nosso morto) | +1357 | redes: igual; bots: −20 a −85 |
+
+A versão restrita preserva o ganho contra o heurístico e não muda nada
+contra as redes, mas os bots programados ainda disparam a regra e perdem
+saldo. **Nenhuma foi adotada.** Dados em `media/guard_scan1.json`,
+`media/hold_more_scan*.json` e `media/hold3_*.json`.
 
 ## O jogo, em uma frase
 
@@ -973,7 +1078,8 @@ zero) e as medições rodam com o treino parado.
 ## Pendências que dependem do time
 
 - Feito em 24/11: `equipe.json` com o nome do time e os dois integrantes,
-  e `gbc063_submission.zip` gerado na raiz. Se o `agent.py` ou os pesos
+  e `gbc063_submission.zip` gerado na raiz (regerado em 25/11, 10h57, com
+  o estágio 12). Se o `agent.py` ou os pesos
   mudarem, é preciso rodar `python submit.py` de novo.
 - Confirmar com o professor como o saldo de placar do desempate é
   calculado. Se não for a soma de (pontos pró − pontos contra), segurar a

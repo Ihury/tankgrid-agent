@@ -1,0 +1,36 @@
+[
+ {
+  "a": "cfg:hold_first=2,hold_keep=0,hold_defer=100:",
+  "b": "nos",
+  "n": 400,
+  "seed": 950000,
+  "win": 0.485,
+  "draw": 0.0,
+  "margin": -153.8775,
+  "worst": -1157,
+  "score_a": 1049.105,
+  "score_b": 1202.9825,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 5.24,
+  "deaths": 4.7925,
+  "ms": 1.3782170152706288
+ },
+ {
+  "a": "cfg:hold_keep=0,hold_defer=100:",
+  "b": "nos",
+  "n": 400,
+  "seed": 950000,
+  "win": 0.46,
+  "draw": 0.0,
+  "margin": -166.1575,
+  "worst": -1169,
+  "score_a": 1038.905,
+  "score_b": 1205.0625,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 5.0375,
+  "deaths": 4.81,
+  "ms": 1.3963853294999455
+ }
+]

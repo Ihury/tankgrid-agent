@@ -40,7 +40,11 @@
   "file": "stages/10_final_mira.pt"
  },
  "11_final_mistura": {
-  "source": "runs/evo/r14_dist/snapshots/iter_0012.pt (rede com memória do time, destilada do conjunto de linhagens independentes) + mira nas torres e reposicionamento + reserva antecipada da 3ª torre (play.hold_early = 15) — agente final",
+  "source": "runs/evo/r14_dist/snapshots/iter_0012.pt (rede com memória do time, destilada do conjunto de linhagens independentes) + mira nas torres e reposicionamento + reserva antecipada da 3ª torre (play.hold_early = 15) — agente final até 25/11, 11h",
   "file": "stages/11_final_mistura.pt"
+ },
+ "12_mistura_motor_novo": {
+  "source": "runs/lin/d1/snapshots/iter_0012.pt (destilada do conjunto: rede do estágio 11 + linhagem L1 treinada do zero no motor novo) + mira nas torres e reposicionamento + reserva antecipada da 3ª torre — agente final",
+  "file": "stages/12_mistura_motor_novo.pt"
  }
 }

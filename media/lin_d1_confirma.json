@@ -1,0 +1,36 @@
+[
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15:runs/lin/d1/snapshots/iter_0012.pt",
+  "b": "nos",
+  "n": 600,
+  "seed": 990000,
+  "win": 0.6083333333333333,
+  "draw": 0.0,
+  "margin": 126.235,
+  "worst": -1193,
+  "score_a": 1196.5283333333334,
+  "score_b": 1070.2933333333333,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 6.161666666666667,
+  "deaths": 4.255,
+  "ms": 2.6727486779857634
+ },
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15:runs/lin/d1/snapshots/iter_0036.pt",
+  "b": "nos",
+  "n": 600,
+  "seed": 990000,
+  "win": 0.5683333333333334,
+  "draw": 0.0,
+  "margin": 105.02,
+  "worst": -1262,
+  "score_a": 1186.1433333333334,
+  "score_b": 1081.1233333333332,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 5.985,
+  "deaths": 4.428333333333334,
+  "ms": 2.595775485290311
+ }
+]
