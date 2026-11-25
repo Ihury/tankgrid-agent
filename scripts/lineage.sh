@@ -7,7 +7,7 @@
 # Mesma receita de scripts/mem_ab.sh (braço com memória), com duas
 # diferenças: a fase final roda em blocos de 60 iterações até a hora-limite
 # (cada bloco parte do anterior e pode ser retomado), e a liga dessa fase
-# inclui as redes dos estágios 10 e 11 e a rodada 15.
+# inclui redes fortes já prontas (variável STRONG).
 # Para parar: pkill -f lineage.sh; pkill -f train.py
 set -e
 cd "$(dirname "$0")/.."
@@ -17,7 +17,9 @@ D=runs/lin/$NAME
 mkdir -p $D logs
 BOTS1="heuristic,heuristic:farm=3,script:teacher,script:rush,script:brawler,script:farm6,script:stack,script:noisy"
 BOTS2="heuristic,heuristic:farm=3,random,script:teacher,script:rush,script:brawler,script:farm6,script:farm9,script:stack,script:noisy,script:coward,script:saldo0,script:turtle,script:hunter"
-STRONG="runs/evo/r14_dist/snapshots/iter_0012.pt,runs/evo/r15_dist/snapshots/iter_0012.pt,runs/evo/r6_dist/snapshots/iter_0012.pt,runs/evo/x2_dist/snapshots/iter_0024.pt"
+# Adversários fortes fixos na liga da fase final (STRONG=... troca a lista).
+# A L1 (25/11) usou os estágios 10 e 11, a rodada 15 e a x2.
+STRONG=${STRONG:-"runs/evo/r14_dist/snapshots/iter_0012.pt,runs/evo/r15_dist/snapshots/iter_0012.pt,runs/evo/r6_dist/snapshots/iter_0012.pt,runs/evo/x2_dist/snapshots/iter_0024.pt"}
 
 power_ok() {    # falso se estiver na bateria com menos de 30%
     local b=$(pmset -g batt | grep -o '[0-9]*%' | head -1 | tr -d '%')

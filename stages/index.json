@@ -44,7 +44,7 @@
   "file": "stages/11_final_mistura.pt"
  },
  "12_mistura_motor_novo": {
-  "source": "runs/lin/d1/snapshots/iter_0012.pt (destilada do conjunto: rede do estágio 11 + linhagem L1 treinada do zero no motor novo) + mira nas torres e reposicionamento + reserva antecipada da 3ª torre — agente final",
+  "source": "runs/lin/d1/snapshots/iter_0012.pt (destilada do conjunto: rede do estágio 11 + linhagem L1 treinada do zero no motor novo) + mira nas torres e reposicionamento + reserva antecipada da 3ª torre + play.hold_keep = 200 (desde 25/11, 15h) — agente final",
   "file": "stages/12_mistura_motor_novo.pt"
  }
 }

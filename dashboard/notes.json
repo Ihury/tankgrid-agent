@@ -129,7 +129,7 @@
   {
    "name": "Empacotamento",
    "state": "feito",
-   "text": "gbc063_submission.zip do time Fazueli gerado de novo em 25/11, 10h57, com a rede do estágio 12 (10,5 MB: equipe.json, policy.pt e agent.py). Jogado fora do repositório com o motor novo do professor: 12 vitórias em 12, 0,56 ms por ação. O repositório está no GitHub, ainda privado."
+   "text": "gbc063_submission.zip do time Fazueli gerado de novo em 25/11, 15h01, com a rede do estágio 12 e a regra hold_keep (10,5 MB: equipe.json, policy.pt e agent.py). Jogado fora do repositório com o motor novo do professor: 12 vitórias em 12. O repositório está no GitHub, ainda privado."
   },
   {
    "name": "Motor atualizado pelo professor",
@@ -153,8 +153,8 @@
   },
   {
    "name": "Regras para não encerrar cedo contra adversário fraco",
-   "state": "descartado",
-   "text": "Guarda da torre reservada piora (os tiros dados nos nossos tanques acertam a torre). Não atirar na neutra quando ele toma uma nossa e adiar a retomada até o passo 700 sobem o saldo contra o heurístico de +1251 para +1357 a +1457, mas custam 20 a 85 pontos contra os bots programados mesmo restritas a adversário fraco. Ficaram no agent.py, desligadas."
+   "state": "feito",
+   "text": "Quatro regras testadas. Adotada uma (hold_keep): contra adversário fraco, quando ele toma uma das nossas torres, não atiramos na neutra. Rende +149 de saldo contra o heurístico (+1181), 51,2% em 600 partidas diretas contra o agente sem a regra e nenhuma mudança no resto do painel. Descartadas: guarda da torre reservada (piora), adiar a retomada até o passo 700 (custa até 104 pontos contra os bots) e reservar a torre do meio desde o início (46,7% no confronto direto)."
   }
  ],
  "decisions": [
@@ -388,9 +388,9 @@
   },
   {
    "title": "Dá para evitar o fim precoce contra o heurístico por regra?",
-   "when": "25/11, 1h",
-   "finding": "Em parte, e ainda não sem custo. A partida acaba cedo por dois caminhos: ele toma a torre neutra e nós a retomamos, ou ele toma uma das nossas, a regra desliga e pegamos a neutra também. Guardar a torre piora. Não completar as 3 torres antes do passo 700 rende +106 a +206 contra o heurístico, mas tira cerca de 500 pontos de saldo contra quem disputa as torres; restrita a adversário fraco, ainda tira 20 a 85 contra os bots programados. Nada adotado.",
-   "evidence": "scripts/hold_guard_diag.py, media/guard_scan1.json, media/hold_more_scan1.json, media/hold_more_scan2.json, media/hold3_painel_x1.json a x5.json."
+   "when": "25/11, 15h",
+   "finding": "Em parte. A partida acaba cedo por dois caminhos: ele toma a torre neutra e nós a retomamos, ou ele toma uma das nossas, a regra desliga e pegamos a neutra também. O segundo caminho tem solução sem custo: contra adversário fraco (200 pontos à frente, ele com até 60 pontos de torre, nenhum tanque nosso morto), não atirar na neutra. Com a rede do estágio 12: heurístico de +1032 para +1181, 51,2% em 600 partidas diretas e o resto do painel igual. Adotada. Para o primeiro caminho, guardar a torre piora, adiar a retomada custa até 104 pontos contra os bots e reservar a torre do meio desde o início faz 46,7% no confronto direto.",
+   "evidence": "scripts/hold_guard_diag.py, media/hold4_e12.json, media/hold4_e12_painel.json, media/hold4_e12_direto.json, media/hold5_keep_painel.json, media/hold5_keep_direto.json, media/hold3_painel_x1.json a x5.json."
   }
  ],
  "results": [
@@ -889,11 +889,11 @@
  "pending": [
   {
    "who": "nós",
-   "text": "Recuperar o saldo contra o heurístico com a rede nova (+1032; o estágio 11 fazia +1251) sem perder saldo contra os outros."
+   "text": "O saldo contra o heurístico ficou em +1181 (o estágio 11 fazia +1251): ainda falta evitar que ele tome a torre neutra, sem custo contra os outros."
   },
   {
    "who": "nós",
-   "text": "Medir as destilações d3 e d4 e treinar uma segunda linhagem do zero para uma mistura de três; depende do computador na tomada."
+   "text": "Segunda linhagem do zero (L3) em treino até as 19h de 25/11; depois, mistura de três (estágio 12, L1 e L3) e medição contra o estágio 12."
   },
   {
    "who": "time",
@@ -921,7 +921,7 @@
   },
   {
    "k": "Saldo médio contra o heurístico",
-   "v": "+1.032",
+   "v": "+1.181",
    "s": "agente final · 200 partidas no motor novo · 100% de vitórias · estágio 11: +1.251"
   }
  ]

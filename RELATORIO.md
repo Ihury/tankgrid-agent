@@ -1,6 +1,6 @@
 # Relatório — agente TankGrid
 
-Estado em 25/11/2026, 11h. **O agente final é o estágio 12**: uma rede
+Estado em 25/11/2026, 15h. **O agente final é o estágio 12**: uma rede
 com memória do time, destilada do conjunto formado pela rede do estágio 11
 e por uma linhagem nova, treinada do zero no motor atualizado pelo
 professor, mais a esquiva de tiros, a regra de mira e reposicionamento
@@ -8,7 +8,8 @@ voltada às torres e a regra da 3ª torre. Ele vence o estágio 11 em 60,7%
 de 1.000 partidas. Os estágios anteriores continuam em `stages/`
 (`11_final_mistura.pt`, `10_final_mira.pt`). O `gbc063_submission.zip`
 definitivo, do time Fazueli, está na raiz do repositório; foi gerado de
-novo em 25/11, 10h57.
+novo em 25/11, 15h01, com a regra `hold_keep` ligada (subseção "Regras
+para não encerrar a partida cedo").
 
 **Os números das seções "Motor atualizado pelo professor" e "Estágio 12"
 foram medidos no motor novo; todos os outros, no motor antigo.**
@@ -229,8 +230,29 @@ opções do `agent.py` desligadas por padrão:
 
 A versão restrita preserva o ganho contra o heurístico e não muda nada
 contra as redes, mas os bots programados ainda disparam a regra e perdem
-saldo. **Nenhuma foi adotada.** Dados em `media/guard_scan1.json`,
-`media/hold_more_scan*.json` e `media/hold3_*.json`.
+saldo. Dados em `media/guard_scan1.json`, `media/hold_more_scan*.json` e
+`media/hold3_*.json`.
+
+**Cada regra isolada, com a rede do estágio 12** (200 partidas por linha,
+sempre restrita a adversário fraco; [dados](media/hold4_e12.json)):
+
+| Regra | heurístico | hunter | deathball | professor programado | Direto contra o estágio 12 sem regra (600) |
+| --- | --- | --- | --- | --- | --- |
+| nenhuma | +1032 | +1148 | +1058 | +860 | — |
+| **`hold_keep`** | **+1181** | +1112 | +1055 | +857 | **51,2%, +18** |
+| `hold_first` (torre do meio) | +1209 | +1132 | +1054 | +867 | — |
+| `hold_keep` + `hold_first` | +1280 | +1127 | +1055 | +868 | 46,7%, −38 |
+| `hold_defer` | +1166 | +1044 | +997 | +849 | — |
+
+Quem custa caro é `hold_defer` (deixar a torre com o adversário). A
+reserva da torre do meio rende mais contra o heurístico, mas atrasa a
+abertura: junto com `hold_keep` faz 46,7% em 600 partidas diretas. **Só
+`hold_keep` foi adotada** (`play.hold_keep = 200`, em 25/11, 15h): +149
+contra o heurístico, 51,2% no confronto direto e as outras nove linhas do
+painel iguais ao estágio 12 sem a regra, com diferença de no máximo 1
+ponto ([painel](media/hold5_keep_painel.json),
+[direto](media/hold5_keep_direto.json)). O saldo contra o heurístico fica
+em +1181; o estágio 11 fazia +1251.
 
 ## O jogo, em uma frase
 
@@ -1078,8 +1100,8 @@ zero) e as medições rodam com o treino parado.
 ## Pendências que dependem do time
 
 - Feito em 24/11: `equipe.json` com o nome do time e os dois integrantes,
-  e `gbc063_submission.zip` gerado na raiz (regerado em 25/11, 10h57, com
-  o estágio 12). Se o `agent.py` ou os pesos
+  e `gbc063_submission.zip` gerado na raiz (regerado em 25/11, 15h01, com
+  o estágio 12 e a regra `hold_keep`). Se o `agent.py` ou os pesos
   mudarem, é preciso rodar `python submit.py` de novo.
 - Confirmar com o professor como o saldo de placar do desempate é
   calculado. Se não for a soma de (pontos pró − pontos contra), segurar a
