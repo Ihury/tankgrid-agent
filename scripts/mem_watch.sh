@@ -1,0 +1,30 @@
+#!/bin/zsh
+# Vigia de memória: confere swap e memória livre a cada 5 s (registra em
+# logs/mem_watch.log a cada 30 s). Se a memória livre cair abaixo de 15%,
+# encerra as medições (vs_teams e seus filhos); abaixo de 8%, também
+# destilação e treino. O usuário não quer swap (desgaste do SSD).
+cd "$(dirname "$0")/.."
+kill_tree() {   # mata processos cujo comando casa com $1 e os filhos deles
+    for pid in $(pgrep -f "$1"); do
+        pkill -P $pid 2>/dev/null
+        kill $pid 2>/dev/null
+    done
+}
+n=0
+while true; do
+    free=$(memory_pressure | tail -1 | grep -o '[0-9]*%' | tr -d '%')
+    swap=$(sysctl -n vm.swapusage | sed -E 's/.*used = ([0-9.]+)M.*/\1/')
+    out=$(vm_stat | awk '/Swapouts/ {print $2}' | tr -d '.')
+    n=$((n + 1))
+    if [[ $((n % 6)) -eq 0 ]]; then
+        echo "$(date '+%H:%M:%S') livre ${free}% swap ${swap}M swapouts ${out}" >> logs/mem_watch.log
+    fi
+    if [[ ${free:-100} -lt 8 ]]; then
+        echo "$(date '+%H:%M:%S') LIVRE ${free}%: encerrando treino e destilação" >> logs/mem_watch.log
+        kill_tree "scripts/vs_teams.py"; kill_tree "lab.distill"; kill_tree "lab.expert2"; kill_tree "train.py"
+    elif [[ ${free:-100} -lt 15 ]]; then
+        echo "$(date '+%H:%M:%S') LIVRE ${free}%: encerrando medições" >> logs/mem_watch.log
+        kill_tree "scripts/vs_teams.py"
+    fi
+    sleep 5
+done

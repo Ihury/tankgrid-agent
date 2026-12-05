@@ -902,6 +902,59 @@ class AimView:
         return tower, tank, shape
 
 
+    def tower_shots(self, pos, aim: int):
+        """`[(torre, distância em casas)]` dos canos cuja bala para numa
+        torre que não é nossa (mesma varredura de `hits`)."""
+        out = []
+        for r, _ in BARRELS[self.cls]:
+            dx, dy = DIRS[(aim - 1 + r) % 8 + 1]
+            x, y = pos
+            for k in range(1, self.reach + 1):
+                x, y = x + dx, y + dy
+                if not (0 <= x < MAP_W and 0 <= y < MAP_H) or AIM_WALLS[y, x]:
+                    break
+                j = AIM_TOWER_AT[y, x]
+                if j >= 0:
+                    if self.owner[j] != 1:
+                        out.append((int(j), k))
+                        break
+                    continue
+                if self.shape_rate(x, y) > 0:
+                    if self.cls != PIERCE_CLASS:
+                        break
+                    continue
+                if self.window(4, x, y) > 0:
+                    break
+        return out
+
+    def own_shots(self, pos, aim: int, doomed):
+        """`[(torre, distância)]` dos canos cuja bala chega a uma torre
+        nossa de `doomed` (as outras torres nossas ela atravessa)."""
+        out = []
+        for r, _ in BARRELS[self.cls]:
+            dx, dy = DIRS[(aim - 1 + r) % 8 + 1]
+            x, y = pos
+            for k in range(1, self.reach + 1):
+                x, y = x + dx, y + dy
+                if not (0 <= x < MAP_W and 0 <= y < MAP_H) or AIM_WALLS[y, x]:
+                    break
+                j = AIM_TOWER_AT[y, x]
+                if j >= 0:
+                    if self.owner[j] == 1 and int(j) in doomed:
+                        out.append((int(j), k))
+                        break
+                    if self.owner[j] != 1:
+                        break
+                    continue
+                if self.shape_rate(x, y) > 0:
+                    if self.cls != PIERCE_CLASS:
+                        break
+                    continue
+                if self.window(4, x, y) > 0:
+                    break
+        return out
+
+
 class Agent:
     """Carrega `policy.pt` e joga uma partida."""
 
@@ -931,6 +984,14 @@ class Agent:
             net.eval()
             self.nets.append(net)
         self.net = self.nets[0]
+        # Peso de cada membro do conjunto (padrão: todos iguais). A soma é
+        # normalizada, então os logits ficam na escala de uma rede só.
+        weights = payload.get("member_weights") \
+            if isinstance(payload, dict) else None
+        if not weights or len(weights) != len(self.nets):
+            weights = [1.0] * len(self.nets)
+        total = float(sum(weights)) or 1.0
+        self.member_w = [float(w) / total for w in weights]
         # Modo de jogo: amostra com temperatura (0 = argmax).
         self.temperature = float(play.get("temperature", 1.0))
         # Esquiva: peso (em logits) de cada tiro inimigo que cruza a casa
@@ -986,6 +1047,33 @@ class Agent:
         self._dead_steps, self._seen_now = 0.0, 0
         self.tower_hp = [TOWER_FULL_HP] * 3
         self._last_time = -1.0
+        # `claim`: os 3 tanques do time decidem em sequência dentro do mesmo
+        # passo. Dois que escolhem a mesma casa de destino colidem: o jogo
+        # move um e o outro fica parado (e atira da casa errada). Cada
+        # tanque passa a descontar `claim` (em logits) dos movimentos que
+        # terminam numa casa já escolhida por um companheiro neste passo.
+        # 0 desliga.
+        self.claim = float(play.get("claim", 0.0))
+        self._claim_time, self._claims = None, set()
+        # `spare`: o agente sabe os tiros que os três tanques já deram em
+        # cada torre e quando chegam (a bala anda 2 casas por passo). Se o
+        # dano a caminho já derruba a torre, ela vai virar nossa antes de um
+        # tiro novo chegar, e esse tiro a atravessaria sem efeito. A regra
+        # de mira passa a tratar essa torre como nossa (mira outra torre ou
+        # um tanque). O valor é a folga, em pontos de vida, exigida além da
+        # vida da torre; negativo desliga.
+        self.spare = float(play.get("spare", -1.0))
+        self._pend, self._condemned = [], ()
+        self._tw_hp, self._tw_owner = [TOWER_FULL_HP] * 3, [0] * 3
+        self._tw_now = -1
+        # `prefire`: tiro antecipado na torre nossa que está caindo. A bala
+        # atravessa a torre enquanto ela é nossa; se chegar depois da troca
+        # de dono, já tira vida da torre do adversário. Quando a vida vista
+        # da torre nossa é no máximo `prefire` × passos de voo da bala
+        # (distância / 2), a regra de mira trata a torre como alvo (depois
+        # das torres que não são nossas, antes dos tanques). 0 desliga.
+        self.prefire = float(play.get("prefire", 0.0))
+        self._own_hist, self._doom = [[], [], []], {}
         self.tracker = BulletTracker(mem=self.mem)
         self._generator = torch.Generator(device="cpu")
         self._generator.manual_seed(0)
@@ -1007,6 +1095,11 @@ class Agent:
         self._last_time = -1.0
         self._foe_points, self._foe_time, self._deferring = 0.0, -1.0, False
         self._dead_steps, self._seen_now = 0.0, 0
+        self._claim_time, self._claims = None, set()
+        self._pend, self._condemned = [], ()
+        self._tw_hp, self._tw_owner = [TOWER_FULL_HP] * 3, [0] * 3
+        self._tw_now = -1
+        self._own_hist, self._doom = [[], [], []], {}
         if seed is not None:
             self._generator.manual_seed(int(seed) % (2 ** 31))
 
@@ -1015,8 +1108,11 @@ class Agent:
         Nunca escolhe uma ação proibida pela regra da 3ª torre (−1e4)."""
         move, shoot = divmod(action, 9)
         view = AimView(obs)
+        self.prefire_last = False
         if not BARRELS[view.cls]:
             return action
+        for k in getattr(self, "_condemned", ()):
+            view.owner[k] = 1       # vai cair antes de um tiro novo chegar
         table = logits.view(9, 9)
         pos = view.after_move(move)
         cur = view.hits(pos, shoot) if shoot else (False, 0, False)
@@ -1029,6 +1125,15 @@ class Agent:
             if towers:
                 return move * 9 + max(towers,
                                       key=lambda a: float(table[move, a]))
+            doom = getattr(self, "_doom", None)
+            if doom:
+                early = [a for a in opts if any(
+                    doom[k] <= self.prefire * ((dist + 1) // 2) + 1e-6
+                    for k, dist in view.own_shots(pos, a, doom))]
+                if early:
+                    self.prefire_last = True        # diagnóstico
+                    return move * 9 + max(
+                        early, key=lambda a: float(table[move, a]))
             if self.aim_step > 0 and any(o != 1 for o in view.owner):
                 floor = float(table[move].max()) - self.aim_step
                 best = None
@@ -1061,6 +1166,105 @@ class Agent:
                 return move * 9 + max(shapes, key=lambda a: (
                     opts[a][2], float(table[move, a])))
         return action
+
+    def _towers_update(self, obs: np.ndarray) -> None:
+        """Vida estimada de cada torre e as torres já derrubadas pelo dano
+        nosso que ainda está no ar (`self._condemned`)."""
+        sc = obs[N_SPATIAL:N_CHANNELS, 0, 0]
+        now = int(round(float(sc[6]) * 800.0))
+        owner = [int(round(float(v))) for v in sc[10:13]]
+        if now < self._tw_now:                  # partida nova sem reset()
+            self._pend = []
+            self._tw_hp, self._tw_owner = [TOWER_FULL_HP] * 3, [0] * 3
+        if now != self._tw_now:
+            keep = []
+            for land, k, dmg in self._pend:
+                if land <= now:                 # já chegou: está na vida
+                    self._tw_hp[k] -= dmg
+                else:
+                    keep.append((land, k, dmg))
+            self._pend = keep
+            self._tw_now = now
+        px = int(round(float(sc[8]) * (MAP_W - 1)))
+        py = int(round(float(sc[9]) * (MAP_H - 1)))
+        half = VIEW_SIZE // 2
+        cond = []
+        for k, (cx, cy) in enumerate(TOWER_CORNERS):
+            if owner[k] != self._tw_owner[k]:   # trocou de dono: vida cheia
+                self._tw_owner[k] = owner[k]
+                self._tw_hp[k] = TOWER_FULL_HP
+                self._pend = [p for p in self._pend if p[1] != k]
+            if owner[k] == 1:
+                continue
+            wx, wy = cx - px + half, cy - py + half
+            if 0 <= wx < VIEW_SIZE and 0 <= wy < VIEW_SIZE:
+                seen = float(obs[8 if owner[k] < 0 else 9, wy, wx]) \
+                    * TOWER_FULL_HP
+                if seen > 0:
+                    self._tw_hp[k] = seen
+            flying = sum(d for _, j, d in self._pend if j == k)
+            if flying > 0 and flying >= self._tw_hp[k] + self.spare - 1e-6:
+                cond.append(k)
+        self._condemned = tuple(cond)
+
+    def _own_update(self, obs: np.ndarray) -> None:
+        """Última vida vista de cada torre nossa (`self._doom`, só leituras
+        deste passo ou do anterior)."""
+        sc = obs[N_SPATIAL:N_CHANNELS, 0, 0]
+        now = int(round(float(sc[6]) * 800.0))
+        owner = [int(round(float(v))) for v in sc[10:13]]
+        px = int(round(float(sc[8]) * (MAP_W - 1)))
+        py = int(round(float(sc[9]) * (MAP_H - 1)))
+        half = VIEW_SIZE // 2
+        doom = {}
+        for k, (cx, cy) in enumerate(TOWER_CORNERS):
+            hist = self._own_hist[k]
+            if owner[k] != 1 or (hist and hist[-1][0] > now):
+                hist.clear()
+            if owner[k] != 1:
+                continue
+            wx, wy = cx - px + half, cy - py + half
+            if 0 <= wx < VIEW_SIZE and 0 <= wy < VIEW_SIZE:
+                seen = float(obs[7, wy, wx]) * TOWER_FULL_HP
+                if seen > 0:
+                    hist[:] = [(now, seen)]
+            if hist and hist[-1][0] >= now - 1:
+                doom[k] = hist[-1][1]
+        self._doom = doom
+
+    def _towers_fire(self, obs: np.ndarray, action: int) -> None:
+        """Registra as balas deste tiro que vão parar numa torre."""
+        move, shoot = divmod(int(action), 9)
+        if not shoot or float(obs[N_SPATIAL + 2, 0, 0]) < 0.5:
+            return
+        view = AimView(obs)
+        if not BARRELS[view.cls]:
+            return
+        for k, dist in view.tower_shots(view.after_move(move), shoot):
+            self._pend.append((self._tw_now + (dist + 1) // 2, k,
+                               view.damage))
+
+    def _claims_mask(self, obs: np.ndarray, logits: torch.Tensor):
+        """Desconta os movimentos para casas já escolhidas neste passo por
+        um companheiro que decidiu antes."""
+        now = float(obs[N_SPATIAL + 6, 0, 0])
+        if self._claim_time is None or abs(now - self._claim_time) > 1e-7:
+            self._claim_time, self._claims = now, set()
+        if not self._claims:
+            return logits
+        view = AimView(obs)
+        here = (view.x, view.y)
+        out = None
+        for move in range(1, 9):
+            dest = view.after_move(move)
+            if dest != here and dest in self._claims:
+                if out is None:
+                    out = logits.clone()
+                out[move * 9:move * 9 + 9] -= self.claim
+        return logits if out is None else out
+
+    def _claims_add(self, obs: np.ndarray, action: int) -> None:
+        self._claims.add(AimView(obs).after_move(int(action) // 9))
 
     def _hold_early(self, obs: np.ndarray, logits: torch.Tensor):
         """Proíbe (−1e4) as ações que atingem a torre neutra reservada."""
@@ -1165,9 +1369,9 @@ class Agent:
         spatial, scalars = split_obs(obs)
         prep = self.net.prepare(spatial, scalars)
         total = None
-        for net in self.nets:
+        for net, w in zip(self.nets, self.member_w):
             logits = net.finish(net.pi(net.trunk(*prep)), scalars)
-            logp = torch.log_softmax(logits.float(), dim=-1)
+            logp = w * torch.log_softmax(logits.float(), dim=-1)
             total = logp if total is None else total + logp
         return total
 
@@ -1205,11 +1409,36 @@ class Agent:
                     logits = self._hold_more(obs, logits)
                 except Exception:
                     pass
+            if self.spare >= 0:
+                try:
+                    self._towers_update(obs)
+                except Exception:
+                    self._condemned = ()
+            if self.prefire > 0:
+                try:
+                    self._own_update(obs)
+                except Exception:
+                    self._doom = {}
             if self.temperature <= 1e-6:
+                if self.claim > 0:
+                    try:
+                        logits = self._claims_mask(obs, logits)
+                    except Exception:
+                        pass
                 action = int(logits.argmax(dim=-1).item())
                 if self.aim_tower or self.aim_hunt or self.aim_farm:
                     try:
                         action = self._aim(obs, logits, action)
+                    except Exception:
+                        pass
+                if self.claim > 0:
+                    try:
+                        self._claims_add(obs, action)
+                    except Exception:
+                        pass
+                if self.spare >= 0:
+                    try:
+                        self._towers_fire(obs, action)
                     except Exception:
                         pass
                 self.last_action = min(N_ACTIONS - 1, max(0, int(action)))

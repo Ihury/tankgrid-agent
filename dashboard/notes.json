@@ -3,7 +3,7 @@
   "title": "TankGrid",
   "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
   "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo.",
-  "done": "agente final (estágio 12) definido em 25/11, 11h: mistura da rede do estágio 11 com uma linhagem nova treinada do zero no motor atualizado; vence o estágio 11 em 60,7% de 1.000 partidas"
+  "done": "agente final (estágio 13) definido em 05/12, 2h30: a rede do estágio 12 com duas regras de coordenação entre os três tanques do time; vence o estágio 12 em 55,6% de 800 partidas inéditas"
  },
  "pipeline": [
   {
@@ -155,6 +155,16 @@
    "name": "Regras para não encerrar cedo contra adversário fraco",
    "state": "feito",
    "text": "Quatro regras testadas. Adotada uma (hold_keep): contra adversário fraco, quando ele toma uma das nossas torres, não atiramos na neutra. Rende +149 de saldo contra o heurístico (+1181), 51,2% em 600 partidas diretas contra o agente sem a regra e nenhuma mudança no resto do painel. Descartadas: guarda da torre reservada (piora), adiar a retomada até o passo 700 (custa até 104 pontos contra os bots) e reservar a torre do meio desde o início (46,7% no confronto direto)."
+  },
+  {
+   "name": "Busca por uma rede melhor que a do estágio 12",
+   "state": "descartado",
+   "text": "Noite de 04 para 05/12, 12 horas de máquina. A linhagem L3 sozinha faz 33,5% contra o estágio 12; conjuntos de redes na hora de jogar (estágio 12 + L1, estágio 12 + L3 com pesos) ficam entre 44% e 48%; a rede destilada do conjunto de três, 48,8%; PPO a partir da rede do estágio 12 com a liga em argmax e a regra de mira no treino (X1) fica em torno de 45% por 280 iterações. A iteração de especialista com busca foi abandonada antes do treino: o rótulo não se repete entre cenários (correlação 0,08)."
+  },
+  {
+   "name": "Estágio 13: coordenação entre os três tanques",
+   "state": "feito",
+   "text": "O mesmo Agent decide os três tanques do time em sequência e a rede não sabe o que os outros dois acabaram de escolher. Instrumentando o motor: 68 vezes por partida dois companheiros escolhem a mesma casa e um fica parado. Duas regras no agent.py: reserva de casa (claim) e torre que já vai cair tratada como nossa na mira (spare). Juntas: 55,6% contra o estágio 12 em 800 partidas inéditas, painel de 13 adversários com soma dos saldos +12720 contra +12468. Uma terceira regra (tiro antecipado na torre nossa que vai cair) foi descartada pela instrumentação."
   }
  ],
  "decisions": [
@@ -391,9 +401,111 @@
    "when": "25/11, 15h",
    "finding": "Em parte. A partida acaba cedo por dois caminhos: ele toma a torre neutra e nós a retomamos, ou ele toma uma das nossas, a regra desliga e pegamos a neutra também. O segundo caminho tem solução sem custo: contra adversário fraco (200 pontos à frente, ele com até 60 pontos de torre, nenhum tanque nosso morto), não atirar na neutra. Com a rede do estágio 12: heurístico de +1032 para +1181, 51,2% em 600 partidas diretas e o resto do painel igual. Adotada. Para o primeiro caminho, guardar a torre piora, adiar a retomada custa até 104 pontos contra os bots e reservar a torre do meio desde o início faz 46,7% no confronto direto.",
    "evidence": "scripts/hold_guard_diag.py, media/hold4_e12.json, media/hold4_e12_painel.json, media/hold4_e12_direto.json, media/hold5_keep_painel.json, media/hold5_keep_direto.json, media/hold3_painel_x1.json a x5.json."
+  },
+  {
+   "title": "Misturar com a L3, ou treinar mais a rede pronta, passa do estágio 12?",
+   "when": "05/12, 0h30",
+   "finding": "Não. A L3 parou em 33,5% contra o estágio 12 e um parceiro fraco puxa o conjunto para baixo mesmo com peso menor (44% a 48%); a destilada de três faz 48,8%. O PPO a partir da rede do estágio 12, com as redes da liga jogando em argmax e a regra de mira dentro do treino, mede 42,8%, 48,0%, 44,2% e 44,8% nas iterações 70 a 280. A receita que deu os estágios 11 e 12 depende de uma linhagem independente de força parecida, e uma noite não produz outra.",
+   "evidence": "media/s13_ens_resumo.json, media/s13_ens1.json, media/s13_x1.json, media/s13_x3.json, runs/gx/X1/metrics.jsonl."
+  },
+  {
+   "title": "Vale rotular com busca (iteração de especialista)?",
+   "when": "05/12, 0h20",
+   "finding": "Não com este custo. Em 600 estados e 4 cenários por ação, a vantagem estimada numa metade dos cenários tem correlação 0,08 com a da outra, a melhor ação coincide em 31% dos estados (25% é o acaso) e o ganho aparente de 0,174 cai para 0,027 em cenários que não participaram da escolha. Abandonada antes do treino.",
+   "evidence": "lab/expert2.py, runs/ex2/diag, media/s13_instrumentos.json."
+  },
+  {
+   "title": "Trocar o agente final pelo estágio 13?",
+   "when": "05/12, 2h30",
+   "finding": "Sim. O critério estava fixado antes: 55% ou mais contra o agente atual em sementes inéditas e painel sem piora na soma. A reserva de casa sozinha faz 53,1% em 2.000 partidas (ganho real, abaixo do critério). Com a regra da torre condenada: 53,5% em 400 e 55,6% em 800 partidas inéditas (54,9% em 1.200). Painel: dez linhas sobem e três caem (a pior em 30 pontos), soma +12720 contra +12468. O arquivo do estágio 13 decide igual à configuração medida, e o zip novo venceu 12 de 12 fora do repositório com 0,60 ms por ação.",
+   "evidence": "media/s13_claim.json, media/s13_spare.json, media/s13_painel.json, media/s13_base_check.json, media/s13_instrumentos.json, scripts/move_check.py, scripts/overkill_check.py, scripts/spare_debug.py."
   }
  ],
  "results": [
+  {
+   "match": "Agente final (estágio 13) × estágio 12, sementes inéditas",
+   "n": 800,
+   "win": "55,6%",
+   "margin": "+70"
+  },
+  {
+   "match": "Só a reserva de casa × estágio 12 (três conjuntos de sementes)",
+   "n": 2000,
+   "win": "53,1%",
+   "margin": "+31"
+  },
+  {
+   "match": "Agente final (estágio 13) × estágio 10",
+   "n": 200,
+   "win": "65,0%",
+   "margin": "+255"
+  },
+  {
+   "match": "Agente final (estágio 13) × estágio 09",
+   "n": 200,
+   "win": "93,0%",
+   "margin": "+696"
+  },
+  {
+   "match": "Agente final (estágio 13) × professor programado",
+   "n": 200,
+   "win": "98,5%",
+   "margin": "+881"
+  },
+  {
+   "match": "Agente final (estágio 13) × bot brawler",
+   "n": 200,
+   "win": "96,0%",
+   "margin": "+900"
+  },
+  {
+   "match": "Agente final (estágio 13) × bot deathball",
+   "n": 200,
+   "win": "99,5%",
+   "margin": "+1025"
+  },
+  {
+   "match": "Agente final (estágio 13) × bot rush",
+   "n": 200,
+   "win": "98,0%",
+   "margin": "+908"
+  },
+  {
+   "match": "Agente final (estágio 13) × bot turtle",
+   "n": 200,
+   "win": "100%",
+   "margin": "+995"
+  },
+  {
+   "match": "Agente final (estágio 13) × bot hunter",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1167"
+  },
+  {
+   "match": "Agente final (estágio 13) × heurístico",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1199"
+  },
+  {
+   "match": "Agente final (estágio 13) × aleatório",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1601"
+  },
+  {
+   "match": "Rede destilada de três (estágio 12 + L1 + L3) × estágio 12",
+   "n": 400,
+   "win": "48,8%",
+   "margin": "−30"
+  },
+  {
+   "match": "PPO a partir do estágio 12 (X1, iteração 280) × estágio 12",
+   "n": 400,
+   "win": "44,8%",
+   "margin": "−85"
+  },
   {
    "match": "Agente final (estágio 11) × estágio 10, sementes inéditas",
    "n": 600,
@@ -889,11 +1001,7 @@
  "pending": [
   {
    "who": "nós",
-   "text": "O saldo contra o heurístico ficou em +1181 (o estágio 11 fazia +1251): ainda falta evitar que ele tome a torre neutra, sem custo contra os outros."
-  },
-  {
-   "who": "nós",
-   "text": "Segunda linhagem do zero (L3) pausada em 25/11, 16h31, com 18 blocos completos (o 19º foi interrompido). Falta retomar o treino, fazer a mistura de três (estágio 12, L1 e L3) e medir contra o estágio 12."
+   "text": "O saldo contra o heurístico está em +1199 (o estágio 11 fazia +1251): ainda falta evitar que ele tome a torre neutra, sem custo contra os outros."
   },
   {
    "who": "time",
@@ -911,18 +1019,18 @@
  "headline": [
   {
    "k": "Vitórias contra o professor programado",
-   "v": "97,5%",
-   "s": "agente final (estágio 12) · 200 partidas no motor novo · estágio 11: 98,5%"
+   "v": "98,5%",
+   "s": "agente final (estágio 13) · 200 partidas no motor novo · estágio 12: 97,5%"
   },
   {
    "k": "Vitórias contra o agente final anterior",
-   "v": "60,7%",
-   "s": "estágio 12 × estágio 11 · 1.000 partidas em sementes inéditas"
+   "v": "55,6%",
+   "s": "estágio 13 × estágio 12 · 800 partidas em sementes inéditas"
   },
   {
    "k": "Saldo médio contra o heurístico",
-   "v": "+1.181",
-   "s": "agente final · 200 partidas no motor novo · 100% de vitórias · estágio 11: +1.251"
+   "v": "+1.199",
+   "s": "agente final · 200 partidas no motor novo · 100% de vitórias · estágio 12: +1.181"
   }
  ]
 }

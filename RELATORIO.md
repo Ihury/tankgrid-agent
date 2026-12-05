@@ -1,27 +1,199 @@
 # Relatório — agente TankGrid
 
-Estado em 04/12/2026 (nenhum treino ou medição depois de 25/11, 16h31;
-a linhagem L3 ficou pausada, ver "Linhagem L3" na seção do estágio 12).
-**O agente final é o estágio 12**: uma rede
-com memória do time, destilada do conjunto formado pela rede do estágio 11
-e por uma linhagem nova, treinada do zero no motor atualizado pelo
-professor, mais a esquiva de tiros, a regra de mira e reposicionamento
-voltada às torres e a regra da 3ª torre. Ele vence o estágio 11 em 60,7%
-de 1.000 partidas. Os estágios anteriores continuam em `stages/`
-(`11_final_mistura.pt`, `10_final_mira.pt`). O `gbc063_submission.zip`
-definitivo, do time Fazueli, está na raiz do repositório; foi gerado de
-novo em 25/11, 15h01, com a regra `hold_keep` ligada (subseção "Regras
-para não encerrar a partida cedo").
+Estado em 05/12/2026, 2h30. **O agente final é o estágio 13**: a rede do
+estágio 12 (com memória do time, destilada do conjunto formado pela rede
+do estágio 11 e por uma linhagem treinada do zero no motor atualizado pelo
+professor), a esquiva de tiros, a regra de mira e reposicionamento voltada
+às torres, a regra da 3ª torre e, desde esta madrugada, duas regras de
+coordenação entre os três tanques do time (seção "Busca por um estágio
+13"). Ele vence o estágio 12 em 55,6% de 800 partidas inéditas; o estágio
+12 vencia o 11 em 60,7% de 1.000. Os estágios anteriores continuam em
+`stages/` (`12_mistura_motor_novo.pt`, `11_final_mistura.pt`,
+`10_final_mira.pt`). O `gbc063_submission.zip` definitivo, do time
+Fazueli, está na raiz do repositório; foi gerado de novo em 05/12, 2h23.
 
-**Os números das seções "Motor atualizado pelo professor" e "Estágio 12"
-foram medidos no motor novo; todos os outros, no motor antigo.**
+**Os números das seções "Busca por um estágio 13", "Motor atualizado pelo
+professor" e "Estágio 12" foram medidos no motor novo; todos os outros,
+no motor antigo.**
 
 As seções de análise mais abaixo foram escritas até 23/11: nelas, "agente
-final" é o estágio 10, salvo quando o texto diz estágio 11 ou 12.
+final" é o estágio 10, salvo quando o texto diz estágio 11 ou 12. Nas
+seções de 24 e 25/11, "agente final" e "agente atual" são o estágio 12.
 
 O painel com gráficos, vídeos e todas as decisões está em
 [`dashboard/index.html`](dashboard/index.html) (dados gerados por
 `python -m lab.dashboard`).
+
+## Busca por um estágio 13 (noite de 04 para 05/12)
+
+Com o computador livre por 12 horas (21h57 às 9h57, na tomada, sem deixar
+a máquina usar swap), tentamos passar do estágio 12 por três caminhos:
+redes novas, busca na hora de rotular e regras que usam o que só o `Agent`
+sabe, por atender os três tanques. Toda medida é o confronto direto com o
+estágio 12 (`nos`) pelo adaptador oficial, 400 partidas nas sementes
+1100000+ (erro-padrão de 2,5 pontos), e confirmação em sementes que não
+foram usadas na escolha.
+
+### Redes: nenhuma passou do estágio 12
+
+| Tentativa | Contra o estágio 12 |
+| --- | --- |
+| L3 no bloco 18, sozinha (a linhagem pausada em 25/11) | 33,5%, −277 (200 partidas) |
+| Conjunto de duas redes na hora de jogar, estágio 12 + L1 (pesos iguais, 3,9 ms por ação) | 45,8%, −45 |
+| Conjunto estágio 12 (peso 2) + L3 | 47,8%, −4 |
+| Conjunto estágio 12 (peso 4) + L3 | 44,2%, −71 |
+| e1: uma rede destilada do conjunto estágio 12 + L1 + L3 (`lab.distill`, o passo planejado em 25/11) | 44,5%, −76 com 4 iterações; 48,8%, −30 com 12 |
+| X1: PPO a partir da rede do estágio 12, com a liga jogando em argmax e a regra de mira dentro do treino | 42,8%, −80 na iteração 70; 48,0%, −44 na 140; 44,2%, −80 na 210; 44,8%, −85 na 280, onde foi parado |
+| X3: o mesmo treino a partir da L3 | 34,2%, −255 na iteração 140 |
+
+O mecanismo que produziu os estágios 11 e 12 (misturar a rede atual com
+uma linhagem independente) não funcionou desta vez: a L3 ficou bem abaixo
+do estágio 12, e um parceiro fraco puxa o conjunto para baixo mesmo com
+peso menor. Uma quarta linhagem do zero (L4) foi iniciada às 22h10 e
+interrompida na iteração 29 do PPO em liga, para dar lugar aos treinos a
+partir de redes prontas (a L3, com 5 horas de treino, parou em 33,5%). Dados: [`media/s13_ens_resumo.json`](media/s13_ens_resumo.json)
+(conjuntos e destiladas, transcritos da saída do `scripts/vs_teams.py`),
+[`media/s13_x1.json`](media/s13_x1.json), [`media/s13_x3.json`](media/s13_x3.json),
+[`media/s13_ens1.json`](media/s13_ens1.json). O `agent.py` passou a aceitar
+pesos por membro do conjunto (`member_weights`), e o
+[`scripts/mk_ens.py`](scripts/mk_ens.py) monta esses arquivos.
+
+Duas opções do treino entraram nesta noite: `--opp-temp 0` (as redes
+congeladas da liga jogam em argmax, como no torneio) e a liberação do
+cache da GPU depois de cada atualização (`lab/learner.py`), que derrubou a
+memória do aprendiz de 26 GB para 9 a 15 GB.
+
+### Busca para rotular (iteração de especialista): rótulos são ruído
+
+[`lab/expert2.py`](lab/expert2.py) avalia, em cada estado, as ações
+candidatas jogando alguns passos à frente em vários cenários (o adversário
+sorteado da própria rede) e usa a melhor como rótulo. Antes de treinar,
+medimos se o rótulo se repete: em 600 estados com 4 cenários por ação, a
+vantagem estimada em metade dos cenários tem correlação 0,08 com a da
+outra metade, e a melhor ação coincide em 31% dos estados (25% seria o
+acaso). O ganho aparente de 0,174 cai para 0,027 quando medido em
+cenários que não participaram da escolha. Com esse custo por rótulo não
+dá para tirar um sinal útil em uma noite; a ideia foi abandonada antes do
+treino.
+
+### Regras de coordenação entre os três tanques
+
+O mesmo `Agent` decide os três tanques do time, um depois do outro, no
+mesmo passo. A rede decide cada tanque sem saber o que os outros dois
+acabaram de escolher. Instrumentamos o motor para procurar o que se perde
+com isso (12 partidas do estágio 12 contra ele mesmo, valores por partida
+de um time; [`media/s13_instrumentos.json`](media/s13_instrumentos.json)):
+
+| Medida | Valor | Script |
+| --- | --- | --- |
+| Movimentos que falham | 127,6 de cerca de 2.200; em 67,6 um companheiro chegou antes na casa (em 22,3 deles o tanque atirava, da casa errada) | [`scripts/move_check.py`](scripts/move_check.py) |
+| Balas que chegam com a torre já nossa (atravessam sem efeito) | 80 de 474 a caminho de torre | [`scripts/overkill_check.py`](scripts/overkill_check.py) |
+| Destino das balas | 38% torre, 19% forma, 5% tanque, 38% nada | [`scripts/shots_check.py`](scripts/shots_check.py) |
+| Tempo com tanque morto | 36 de 2.400 tanque-passos; todos terminam no nível 15 | [`scripts/damage_check.py`](scripts/damage_check.py) |
+| Torres | cada time toma (e perde) cerca de 105 torres por partida; a torre fica 11 passos com cada dono | [`scripts/refire_check.py`](scripts/refire_check.py) |
+
+Entre dois agentes iguais a partida é uma corrida de dano nas torres, com
+quase nada a ganhar em sobrevivência. Três regras saíram daí, todas
+opções do `agent.py` desligadas por padrão:
+
+**`claim` (reserva de casa).** O jogo move os tanques numa ordem
+sorteada; dois que escolhem a mesma casa colidem e um fica parado. Cada
+tanque passa a descontar dos seus logits os movimentos que terminam numa
+casa já escolhida por um companheiro neste passo. As colisões entre
+companheiros vão de 67,6 para 0 por partida e os movimentos que falham,
+de 127,6 para 50,8 (os que restam são casas tomadas antes pelo
+adversário, formas e muros).
+
+**`spare` (poupar tiro em torre condenada).** O agente guarda os tiros
+que os três tanques já deram em cada torre e o passo em que chegam; se o
+dano no ar já derruba a torre, a regra de mira a trata como nossa. A
+previsão é boa (de 95,5 condenações por partida, 93,9 caem em 2,2 passos
+em média, [`scripts/spare_debug.py`](scripts/spare_debug.py)), mas o
+tanque quase nunca tem alvo melhor para o tiro poupado: a fração de balas
+desperdiçadas não cai (17% com e sem a regra).
+
+**`prefire` (tiro antecipado na torre nossa que vai cair).** A bala
+atravessa a torre enquanto ela é nossa; se chegar depois da troca de
+dono, já tira vida. Um oráculo que conhece o passo da queda acha 41,5
+tiros desses por partida (9% a mais de balas em torre). Na prática quase
+todos acontecem quando o tanque já tem outra torre para acertar: a regra,
+que só age quando não há, soma 3 balas úteis por partida
+([`scripts/prefire_debug.py`](scripts/prefire_debug.py)). Descartada sem
+medir força.
+
+| Regra | Contra o estágio 12 |
+| --- | --- |
+| `claim = 50` | 52,5%, +29 (400, sementes 1100000); 52,9%, +31 (800, sementes 1110000); 53,5%, +32 (800, sementes 1120000). **Soma: 53,1% em 2.000 partidas**, 2,7 erros-padrão acima de 50% |
+| `spare = 0` | 53,0%, +23 (400) |
+| **`claim = 50` + `spare = 0`** | 53,5%, +47 (400, sementes 1100000); **55,6%, +70 (800, sementes 1130000)**. Soma: 54,9% em 1.200 partidas, 3,4 erros-padrão acima de 50% |
+| `aim_step = 12` (reposicionar com mais folga; hoje 8) | 50,2%, +3 (400) |
+| `aim_step = 5` | 47,5%, −17 (400) |
+
+Dados: [`media/s13_claim.json`](media/s13_claim.json),
+[`media/s13_spare.json`](media/s13_spare.json),
+[`media/s13_rules.json`](media/s13_rules.json).
+
+### Estágio 13: as duas regras de coordenação
+
+O critério para trocar o agente final é o das trocas anteriores, fixado
+antes: 55% ou mais no confronto direto em sementes inéditas e painel sem
+piorar na soma dos saldos. A `claim` sozinha não chega lá: o ganho dela é
+real (53,1% em 2.000 partidas) e pequeno. As duas regras juntas passam:
+55,6% em 800 partidas que não participaram de nenhuma escolha. A `spare`
+entra porque a combinação mede 1,8 ponto acima da `claim` sozinha (54,9%
+em 1.200 contra 53,1% em 2.000), mas essa diferença é de um erro-padrão e
+a instrumentação não mostra de onde ela vem; o que a regra muda de fato é
+tirar da mira, cerca de 2 passos antes, a torre que já vai cair.
+
+Painel, 200 partidas por linha, mesmas sementes (900000+) e mesmos
+adversários do painel do estágio 12
+([estágio 13](media/s13_painel.json); estágio 12 com `hold_keep` em
+[`media/hold4_e12.json`](media/hold4_e12.json) e
+[`media/hold5_keep_painel.json`](media/hold5_keep_painel.json); uma linha
+da base foi rodada de novo nesta noite e deu o mesmo resultado até a casa
+decimal, [`media/s13_base_check.json`](media/s13_base_check.json)):
+
+| Adversário | Estágio 12 | Estágio 13 |
+| --- | --- | --- |
+| heurístico | 100%, +1181 | 100%, +1199 |
+| aleatório | 100%, +1597 | 100%, +1601 |
+| bot hunter | 99,5%, +1112 | 100%, +1167 |
+| bot deathball | 100%, +1055 | 99,5%, +1025 |
+| bot turtle | 99,0%, +952 | 100%, +995 |
+| bot rush | 98,0%, +916 | 98,0%, +908 |
+| professor programado | 97,5%, +857 | 98,5%, +881 |
+| bot brawler | 98,5%, +893 | 96,0%, +900 |
+| PPO 2 (amostrando) | 99,5%, +1209 | 100%, +1200 |
+| PPO 2 (maior pontuação) | 99,0%, +1048 | 98,5%, +1049 |
+| estágio 07 | 96,0%, +763 | 99,0%, +843 |
+| estágio 09 | 91,0%, +688 | 93,0%, +696 |
+| estágio 10 | 64,5%, +197 | 65,0%, +255 |
+| **soma dos saldos** | **+12468** | **+12720** |
+
+Dez linhas sobem e três caem, a pior em 30 pontos (deathball). Contra o
+bot brawler as vitórias vão de 98,5% para 96,0% com o saldo 7 pontos
+maior.
+
+**O estágio 13 é a rede do estágio 12 com `play.claim = 50` e
+`play.spare = 0`** no arquivo de pesos (`stages/13_coordenacao.pt`,
+copiado para `checkpoints/policy.pt` em 05/12, 2h22). Conferido antes de
+gerar o zip:
+
+- com as opções novas desligadas, o `agent.py` desta noite decide igual
+  ao do commit anterior (9.354 decisões em duas partidas, nenhuma
+  diferente);
+- o arquivo do estágio 13 decide igual à configuração medida (4.648
+  decisões, nenhuma diferente);
+- o zip jogado fora do repositório com o motor do professor: 12 vitórias
+  em 12 (heurístico, aleatório e parado, dos dois lados, metade das
+  partidas sem chamar `reset()`); 0,60 ms por ação em média, 99% das
+  ações em até 0,77 ms, máximo 1,41 ms. As duas regras não mudam o tempo
+  por ação;
+- o motor do professor não mudou (`arena/` igual à versão de 22/11).
+
+Para voltar ao estágio 12 basta copiar
+`stages/12_mistura_motor_novo.pt` para `checkpoints/policy.pt` e rodar
+`python submit.py`.
 
 ## Motor atualizado pelo professor
 
@@ -265,6 +437,10 @@ de 60 iterações. O bloco 19 foi interrompido na iteração 19, quando a
 sessão de trabalho terminou; não era esse o plano (ela ia até as 19h).
 **A L3 ainda não foi medida nem misturada**, então o agente final continua
 sendo o estágio 12.
+
+*Atualização de 05/12:* a L3 do bloco 18 foi medida (33,5% contra o
+estágio 12) e a mistura de três, feita (48,8%). Nenhuma das duas serviu;
+ver "Busca por um estágio 13".
 
 Para continuar de onde parou (um treino por vez, na tomada):
 
@@ -997,6 +1173,10 @@ por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
 | Mais rodadas do ciclo de população | Rodadas 3 e 4: 51,0% e 52,7%, rejeitadas. Conjunto de todas as redes destiladas: 52,3%. Saturou. |
 | Rodada 7 do ciclo de população (sobre a rede retreinada) | Destilada fez 54,3% contra a base, abaixo dos 55% exigidos; os quatro ramos ficaram entre 35% e 48%. |
 | Rodada 15 do ciclo de população, no motor novo (24/11) | Destilada fez 50,7% contra a base e 51,8% contra o agente atual em 600 partidas inéditas; painel de 13 adversários empatado dentro do ruído. Mantido o estágio 11. |
+| Linhagem L3 sozinha e misturada (05/12) | 33,5% contra o estágio 12; conjuntos com ela e a destilação de três ficam em 44% a 49%. |
+| PPO a partir da rede do estágio 12, liga em argmax e regra de mira no treino (X1, 05/12) | 42,8%, 48,0%, 44,2% e 44,8% contra o estágio 12 nas iterações 70, 140, 210 e 280: fica em torno de 45%. O mesmo treino a partir da L3 (X3) fez 34,2%. |
+| Iteração de especialista com busca (05/12) | Rótulo não se repete entre cenários (correlação 0,08); abandonada antes do treino. |
+| Tiro antecipado na torre nossa que vai cair, `prefire` (05/12) | 3 balas úteis a mais por partida; o oráculo acha 41, quase todas quando o tanque já tem outra torre na mira. |
 | Ramos de estilo no ciclo de população (rodada 8): caçador (recompensa por abate), largada (por XP), defensor (pena por morte e dano sofrido) | 41%, 47% e 43% contra a base; destilada 49,7%. Recompensa individual por estilo piora o jogo de torres. |
 | Manter a mira da rede quando ela acerta um tanque (em vez de trocar para a torre) | Saldo pior que trocar sempre em 6 de 7 adversários (ex.: 54,0% contra 60,0% no confronto com a rede sem regras). |
 | Tiro à queima-roupa em tanque com prioridade sobre a torre | 91,0%, +649 contra o professor programado; a regra de mira sem isso faz 96,5%, +767. |
@@ -1023,7 +1203,7 @@ adversários fracos que a rede atual não contorna.
 - `runs/<treino>/metrics.jsonl`: uma linha por iteração de cada treino;
   `runs/<treino>/gauntlet.jsonl`: bateria fixa por snapshot.
 - `runs/evo/log.jsonl`: cada rodada do ciclo de população.
-- `stages/`: 11 checkpoints, da imitação inicial ao agente final. Qualquer um
+- `stages/`: 13 checkpoints, da imitação inicial ao agente final. Qualquer um
   joga com `python -m lab.replay --blue ckpt:stages/<arquivo>.pt`.
 - `media/`: vídeos, escada de Elo (`ladder.json`), comparação final.
 - `dashboard/notes.json`: decisões com data, achado e evidência.
@@ -1142,6 +1322,31 @@ python scripts/vs_teams.py --seed=970000 600 nos nos:stages/10_final_mira.pt
 python scripts/vs_teams.py --seed=900000 200 cfg:hold_early=0:stages/11_final_mistura.pt random \
     cfg:hold_early=4:stages/11_final_mistura.pt random nos random
 python scripts/hold_check.py checkpoints/policy.pt 48 random
+
+# noite de 04 para 05/12: conjuntos, destilação de três, PPO a partir da rede
+# pronta, instrumentação e as regras de coordenação (estágio 13)
+D1=runs/lin/d1/snapshots/iter_0012.pt; L1=runs/lin/L1/c24/snapshots/iter_00060.pt
+L3=runs/lin/L3/c18/snapshots/iter_00060.pt; E12=nos:stages/12_mistura_motor_novo.pt
+python scripts/mk_ens.py runs/ens/d1x2_L3.pt "${D1}*2" ${L3}      # conjunto com pesos
+python scripts/vs_teams.py --seed=1100000 400 nos:runs/ens/d1x2_L3.pt ${E12}
+python -m lab.distill --run runs/lin/e1 --init ${D1} --teacher ${D1},${L1},${L3} \
+    --iters 24 --samples 250000 --rule ${R}
+python train.py --run runs/gx/X1 --seed 11 --init runs/gx/init_d1.pt --workers 8 \
+    --envs-per-worker 22 --worker-device mps --iters 140 --lr 1e-4 --lr-final 1e-4 \
+    --ent 0.002 --ent-final 0.002 --target-kl 0.02 --sync 0 --offpolicy 1 \
+    --critic-warmup 5 --p-self 0.2 --p-past 0.6 --past-per-worker 2 \
+    --extra-ckpts ${D1},runs/evo/r14_dist/snapshots/iter_0012.pt,${L1},${L3} \
+    --rule ${R} --opp-temp 0
+python scripts/move_check.py 12 nos nos               # movimentos que falham
+python scripts/overkill_check.py 12 nos nos           # balas em torre que já caiu
+python scripts/shots_check.py 12 nos nos              # destino das balas
+python scripts/damage_check.py 12 nos nos             # dano e mortes por fonte
+python scripts/refire_check.py 12 nos nos             # atraso para retomar a torre
+python scripts/spare_debug.py 8 spare=0               # previsão de queda da regra spare
+python scripts/prefire_debug.py 8 prefire=3           # tiro antecipado: oráculo e regra
+python scripts/vs_teams.py --seed=1130000 800 \
+    cfg:claim=50,spare=0:stages/12_mistura_motor_novo.pt ${E12}     # 55,6%
+zsh scripts/mem_watch.sh &      # vigia a memória e derruba as medições antes do swap
 ```
 
 Cuidado com a GPU do Mac (MPS, float16): com a memória da máquina
@@ -1153,8 +1358,8 @@ zero) e as medições rodam com o treino parado.
 ## Pendências que dependem do time
 
 - Feito em 24/11: `equipe.json` com o nome do time e os dois integrantes,
-  e `gbc063_submission.zip` gerado na raiz (regerado em 25/11, 15h01, com
-  o estágio 12 e a regra `hold_keep`). Se o `agent.py` ou os pesos
+  e `gbc063_submission.zip` gerado na raiz (regerado em 05/12, 2h23, com
+  o estágio 13). Se o `agent.py` ou os pesos
   mudarem, é preciso rodar `python submit.py` de novo.
 - Confirmar com o professor como o saldo de placar do desempate é
   calculado. Se não for a soma de (pontos pró − pontos contra), segurar a

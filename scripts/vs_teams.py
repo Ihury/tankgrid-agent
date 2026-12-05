@@ -21,6 +21,7 @@ das partidas de cada lado do mapa.
 import importlib.util
 import json
 import multiprocessing as mp
+import os
 import sys
 import time
 from pathlib import Path
@@ -127,7 +128,8 @@ def main():
     specs = args[1:]
     out = []
     mean = lambda xs: sum(xs) / max(1, len(xs))
-    with mp.get_context("spawn").Pool(8) as pool:
+    with mp.get_context("spawn").Pool(
+            int(os.environ.get("VS_PROCS", 8))) as pool:
         for a, b in zip(specs[0::2], specs[1::2]):
             res = pool.map(play, [(a, b, seed0 + i) for i in range(n)])
             row = {"a": a, "b": b, "n": n, "seed": seed0,

@@ -1,0 +1,36 @@
+[
+ {
+  "a": "cfg:aim_step=12:checkpoints/policy.pt",
+  "b": "nos",
+  "n": 400,
+  "seed": 1100000,
+  "win": 0.5025,
+  "draw": 0.0,
+  "margin": 3.195,
+  "worst": -1206,
+  "score_a": 1124.53,
+  "score_b": 1121.335,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 5.9125,
+  "deaths": 5.775,
+  "ms": 2.77285670758997
+ },
+ {
+  "a": "cfg:aim_step=5:checkpoints/policy.pt",
+  "b": "nos",
+  "n": 400,
+  "seed": 1100000,
+  "win": 0.475,
+  "draw": 0.0,
+  "margin": -17.395,
+  "worst": -1219,
+  "score_a": 1113.9625,
+  "score_b": 1131.3575,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 6.015,
+  "deaths": 5.7275,
+  "ms": 2.3789933984879124
+ }
+]

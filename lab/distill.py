@@ -30,7 +30,7 @@ OPPONENTS = ("mirror", "mirror", "mirror", "script:teacher", "script:rush",
 
 def gen_worker(args):
     (wid, teacher_paths, student_path, n_samples, seed, beta, eps, n_envs,
-     rule_spec) = args
+     rule_spec, weights) = args
     torch.set_num_threads(1)
     from tankgrid import TankGridConfig, TankGridGame
     from tankgrid.observations import ObservationBuilder, decode_action
@@ -98,13 +98,13 @@ def gen_worker(args):
             spatial, scalars = split_obs(xt)
             preps = {}      # uma preparação por formato de entrada
             total = 0
-            for net in teachers:
+            for net, w in zip(teachers, weights):
                 key = (bool(net.aug), bool(net.mem))
                 if key not in preps:
                     preps[key] = net.prepare(spatial, scalars)
                 logits = net.finish(net.pi(net.trunk(*preps[key])), scalars)
-                total = total + torch.log_softmax(logits.float(), dim=-1)
-            target = torch.log_softmax(total / len(teachers), dim=-1)
+                total = total + w * torch.log_softmax(logits.float(), dim=-1)
+            target = torch.log_softmax(total / sum(weights), dim=-1)
             choice = target.argmax(dim=1)
             t_logits = target.cpu()
             if student is not None:
@@ -186,7 +186,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--run", required=True)
     ap.add_argument("--init", required=True)
-    ap.add_argument("--teacher", required=True, help="caminhos por vírgula")
+    ap.add_argument("--teacher", required=True,
+                    help="caminhos por vírgula; `caminho*peso` dá peso "
+                         "ao membro no conjunto (padrão 1)")
     ap.add_argument("--iters", type=int, default=12)
     ap.add_argument("--samples", type=int, default=250000)
     ap.add_argument("--procs", type=int, default=8)
@@ -204,7 +206,12 @@ def main(argv=None):
     from lab.nets import export_policy, load_actor
     run = Path(args.run)
     (run / "snapshots").mkdir(parents=True, exist_ok=True)
-    teachers = [p for p in args.teacher.split(",") if p]
+    teachers, weights = [], []
+    for item in args.teacher.split(","):
+        if item:
+            path, _, w = item.partition("*")
+            teachers.append(path)
+            weights.append(float(w or 1.0))
     arch = torch.load(args.init, map_location="cpu",
                       weights_only=True)["arch"]
     student = load_actor(args.init, "mps")
@@ -215,7 +222,7 @@ def main(argv=None):
         t0 = time.time()
         per = args.samples // args.procs
         jobs = [(w, teachers, current, per, 7000 * it + w, args.beta,
-                 args.eps, args.envs, args.rule or None)
+                 args.eps, args.envs, args.rule or None, weights)
                 for w in range(args.procs)]
         outs = pool.map(gen_worker, jobs)
         data = {k: np.concatenate([o[k] for o in outs]) for k in outs[0]}
@@ -225,7 +232,8 @@ def main(argv=None):
         kl, agree = fit(student, data, lr, args.epochs, seed=it)
         snap = run / "snapshots" / f"iter_{it:04d}.pt"
         export_policy(snap, student, arch, meta={"iter": it,
-                                                 "teacher": teachers},
+                                                 "teacher": teachers,
+                                                 "weights": weights},
                       temperature=0.0)
         current = str(snap)
         row = {"iter": it, "samples": int(len(data["target"])),

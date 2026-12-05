@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos:runs/ens/one_L3.pt",
+  "b": "nos",
+  "n": 200,
+  "seed": 1100000,
+  "win": 0.335,
+  "draw": 0.0,
+  "margin": -277.415,
+  "worst": -1502,
+  "score_a": 993.895,
+  "score_b": 1271.31,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 5.13,
+  "deaths": 7.355,
+  "ms": 2.524033012559725
+ }
+]

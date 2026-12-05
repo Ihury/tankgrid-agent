@@ -1,0 +1,53 @@
+[
+ {
+  "a": "cfg:claim=50:checkpoints/policy.pt",
+  "b": "nos",
+  "n": 400,
+  "seed": 1100000,
+  "win": 0.525,
+  "draw": 0.0,
+  "margin": 29.46,
+  "worst": -1128,
+  "score_a": 1139.415,
+  "score_b": 1109.955,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 6.145,
+  "deaths": 5.515,
+  "ms": 2.4612589844597363
+ },
+ {
+  "a": "cfg:claim=50:checkpoints/policy.pt",
+  "b": "nos",
+  "n": 800,
+  "seed": 1110000,
+  "win": 0.52875,
+  "draw": 0.00125,
+  "margin": 30.5225,
+  "worst": -1320,
+  "score_a": 1139.4475,
+  "score_b": 1108.925,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 6.1675,
+  "deaths": 5.53625,
+  "ms": 1.8396889051315548
+ },
+ {
+  "a": "cfg:claim=50:checkpoints/policy.pt",
+  "b": "nos",
+  "n": 800,
+  "seed": 1120000,
+  "win": 0.535,
+  "draw": 0.0,
+  "margin": 31.8275,
+  "worst": -1256,
+  "score_a": 1139.4,
+  "score_b": 1107.5725,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 6.28125,
+  "deaths": 5.5875,
+  "ms": 2.3500063699698877
+ }
+]

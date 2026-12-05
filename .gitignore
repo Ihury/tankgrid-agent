@@ -35,3 +35,7 @@ replays/
 runs/lin/**/*.pt
 runs/lin/**/latest.tmp
 runs/lin/**/DONE
+runs/gx/**/*.pt
+runs/gx/**/latest.tmp
+runs/ens/
+runs/ex2/**/*.npz

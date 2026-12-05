@@ -211,6 +211,7 @@ class RolloutWorker:
                                       "taken"))
         spirit = wi["spirit"]
         rule = make_rule(hp.get("rule"))
+        opp_temp = float(hp.get("opp_temp", 1.0))
         if not self.started or hp.get("reset_envs"):
             for e in envs:
                 e.reset(league, teacher_spec, self.make_player)
@@ -291,7 +292,12 @@ class RolloutWorker:
                 xo = np.stack(obs)
                 lg = self.opp_net(spec)(torch.from_numpy(xo).to(
                     self.dev)).cpu()
-                a, _ = sample_actions(lg, self.gen)
+                if opp_temp <= 1e-6:    # como no torneio: argmax
+                    a = lg.float().argmax(dim=1)
+                elif opp_temp != 1.0:
+                    a, _ = sample_actions(lg.float() / opp_temp, self.gen)
+                else:
+                    a, _ = sample_actions(lg, self.gen)
                 if rule:
                     a = torch.from_numpy(rule(xo, lg, a.numpy()))
                 for (k, tank), ai in zip(N_meta[spec], a.tolist()):

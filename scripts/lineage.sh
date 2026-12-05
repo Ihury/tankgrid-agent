@@ -29,9 +29,16 @@ power_ok() {    # falso se estiver na bateria com menos de 30%
     fi
 }
 
+# Hora-limite calculada uma vez, na partida: se HH:MM já passou hoje, vale
+# a de amanhã (treino que atravessa a meia-noite).
+LIMIT=$(date -j -f '%Y-%m-%d %H:%M' "$(date '+%Y-%m-%d') $END" '+%s')
+[[ $LIMIT -le $(date '+%s') ]] && LIMIT=$((LIMIT + 86400))
+# RULE=aim_tower=1,... aplica a regra de mira dentro do jogo nas fases de PPO.
+RULE_OPT=()
+[[ -n "$RULE" ]] && RULE_OPT=(--rule "$RULE")
+
 before_end() {  # verdadeiro enquanto não passou da hora-limite
-    local now=$(date '+%s') lim=$(date -j -f '%Y-%m-%d %H:%M' "$(date '+%Y-%m-%d') $END" '+%s')
-    [[ $now -lt $lim ]]
+    [[ $(date '+%s') -lt $LIMIT ]]
 }
 
 phase() {   # nome da fase, opções do train.py
@@ -58,7 +65,8 @@ phase bc --init $D/init.pt --iters 120 \
 phase ppo1 --init $D/bc/state.pt --init-temperature 0.5 \
     --iters 70 --envs-per-worker 30 --worker-device mps \
     --c-bc 0 --lr 2e-4 --lr-final 1.8e-4 --ent 0.003 --ent-final 0.0027 \
-    --target-kl 0.02 --p-past 0.25 --sync 0 --offpolicy 1 --bots $BOTS1
+    --target-kl 0.02 --p-past 0.25 --sync 0 --offpolicy 1 --bots $BOTS1 \
+    $RULE_OPT
 
 PREV=$D/ppo1/state.pt
 OWN="$D/ppo1/snapshots/iter_00070.pt,$D/bc/snapshots/iter_00120.pt"
@@ -73,7 +81,7 @@ while true; do
         --lr 1.5e-4 --lr-final 1.5e-4 --ent 0.002 --ent-final 0.002 \
         --target-kl 0.02 --sync 0 --offpolicy 1 --max-snapshots 50 \
         --snapshot-every 20 --save-every 20 \
-        --extra-ckpts "$STRONG,$OWN" --bots $BOTS2
+        --extra-ckpts "$STRONG,$OWN" --bots $BOTS2 $RULE_OPT
     PREV=$run/state.pt
     # na liga do próximo bloco: os 3 últimos finais desta linhagem
     OWN="$D/ppo1/snapshots/iter_00070.pt"

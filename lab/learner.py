@@ -94,6 +94,8 @@ class Config:
     amp: int = 1                # float16 no ator (MPS): ~1,8× mais rápido
     rule: str = ""              # regra de mira aplicada no treino, ex.:
                                 # aim_tower=1,aim_hunt=1,aim_step=8
+    opp_temp: float = 1.0       # temperatura das redes congeladas da liga;
+                                # 0 = ação mais provável, como no torneio
 
 
 def linear(a, b, frac):
@@ -243,6 +245,7 @@ class Learner:
         hp = {"gamma": cfg.gamma, "lam": cfg.lam, "reward": cfg.reward,
               "ind": cfg.ind,
               "rule": cfg.rule or None,
+              "opp_temp": cfg.opp_temp,
               "teacher": cfg.teacher or None,
               "beta": linear(cfg.beta, cfg.beta if cfg.beta_final < 0
                              else cfg.beta_final, frac)}
@@ -435,6 +438,10 @@ class Learner:
             logs = self.update(batch, frac,
                                actor=it - self.it0 > cfg.critic_warmup)
             t_up = time.time() - t_up
+            if self.dev.type == "mps":
+                # O alocador do MPS guarda os blocos do lote anterior; sem
+                # isto o processo passa de 25 GB e a máquina vai para swap.
+                torch.mps.empty_cache()
             if it < end and cfg.sync:
                 self.launch(it, frac)
             n = len(batch["action"])
