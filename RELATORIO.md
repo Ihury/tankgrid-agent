@@ -1,6 +1,6 @@
 # Relatório — agente TankGrid
 
-Estado em 05/12/2026, 9h30. **O agente final é o estágio 14**: um
+Estado em 05/12/2026, 14h30. **O agente final é o estágio 14**: um
 conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13, com
 peso 4, e a linhagem L3 treinada do zero no motor atualizado pelo
 professor, com peso 1), com as mesmas regras do estágio 13: esquiva de
@@ -390,6 +390,159 @@ que olhava só a porcentagem livre a cada 5 s, não pegou nenhuma. Isso só
 foi visto às 7h31, no fim do treino. O vigia agora encerra tudo quando o
 contador de swapouts cresce mais de 4 MB entre duas leituras, e as
 medições depois das 7h31 não gravaram swap (contador parado).
+
+### O estágio 14 contra tudo o que temos, e por que ele perde (05/12, 10h30 às 14h15)
+
+Pedido do time: pôr o estágio 14 para jogar com todas as versões e com
+adversários agressivos, ver se alguém ganha dele e, nas partidas que ele
+perde, entender o motivo. Tudo pelo adaptador oficial, sementes 1500000+
+([`scripts/gauntlet14.sh`](scripts/gauntlet14.sh)).
+
+**Ninguém que temos ganha dele.** Versões anteriores
+([`media/s14_g_versoes.json`](media/s14_g_versoes.json)):
+
+| Adversário | Partidas | Vitórias do 14 | Saldo | Abates / mortes do 14 |
+| --- | --- | --- | --- | --- |
+| estágio 13 (três medições da adoção) | 3.600 | 53,6% | +43 | 7,3 / 5,8 |
+| estágio 12 | 400 | 56,0% | +63 | 7,8 / 5,0 |
+| estágio 11 | 400 | 66,2% | +204 | 8,3 / 3,6 |
+| estágio 10 | 400 | 66,0% | +211 | 6,9 / 3,7 |
+| estágio 09 | 400 | 94,0% | +728 | 3,9 / 4,1 |
+| estágio 08 | 100 | 94,0% | +764 | 7,2 / 4,1 |
+| estágio 07 | 100 | 100% | +863 | 5,5 / 2,6 |
+| estágio 06 | 100 | 99,0% | +1060 | 9,5 / 1,9 |
+| estágios 05, 04, 03, 02, 01 | 100 cada | 100% | +1035 a +1298 | — |
+
+Adversários agressivos ([`media/s14_g_agressivos.json`](media/s14_g_agressivos.json)).
+Os "matadores" são o próprio estágio 14 com a mira trocada depois da
+decisão da rede ([`scripts/matador.py`](scripts/matador.py), pastas
+`opp/matadorN`), então sem a regra o resultado seria 50%:
+
+| Adversário | Partidas | Vitórias do 14 | Saldo | Abates / mortes do 14 |
+| --- | --- | --- | --- | --- |
+| matador 1: atira no tanque que estiver na linha, mesmo com torre na linha | 200 | 81,5% | +436 | 6,5 / 9,3 |
+| matador 2: também troca o movimento para pôr um tanque na linha | 200 | 100% | +1218 | 24,9 / 3,6 |
+| matador 3: também persegue o inimigo que vê | 200 | 100% | +1171 | 23,3 / 2,9 |
+| bot hunter | 200 | 99,5% | +1227 | 4,5 / 1,7 |
+| bot brawler | 200 | 97,0% | +963 | 7,0 / 2,9 |
+| bot deathball | 200 | 99,5% | +1068 | 3,2 / 1,5 |
+| bot rushball | 200 | 100% | +1084 | 3,3 / 1,4 |
+| hunter extremo (dano em tanque vale 30, em torre 1, não recua) | 200 | 100% | +1391 | 15,9 / 1,7 |
+| brawler extremo (idem) | 200 | 100% | +1342 | 16,0 / 1,9 |
+
+O matador 1 mata mais do que morre e perde 81,5% das partidas: cada tiro
+em tanque é um tiro a menos em torre. Os que vão atrás de tanque morrem
+mais de 20 vezes por partida e mais da metade das partidas acaba antes do
+fim, com o 14 segurando as três torres por 100 passos.
+
+Demais bots, 100 partidas cada ([`media/s14_g_bots.json`](media/s14_g_bots.json)):
+100% contra heurístico (padrão, `farm=3` e com 10% de ruído), aleatório,
+parado, professor programado, rush, farm9, coward, stack e noisy; 99%
+contra farm6. Não rodaram (a máquina passou a ser usada pelo time e o
+vigia de memória encerrou a rodada): saldo, saldo0, saldo60, lateball,
+turtle, focus e as linhagens L1 e L3 sozinhas. Turtle está no painel do
+estágio 14 (99,0%) e a L3 sozinha faz 40,5% contra o estágio 13.
+
+**Por que ele perde: o sorteio de classes.** Para cada partida de 600
+contra o estágio 13 (as mesmas sementes da primeira confirmação) gravamos
+uma ficha ([`scripts/loss_check.py`](scripts/loss_check.py),
+[`media/s14_fichas_x13.json`](media/s14_fichas_x13.json); comparação de
+vitórias e derrotas em [`scripts/loss_report.py`](scripts/loss_report.py)):
+placar, torres e níveis a cada 50 passos, classes sorteadas, mortes por
+trecho. O motor sorteia a classe de cada tanque nos níveis 5 e 10, o
+agente não escolhe e a classe não muda mais. O Artilheiro (dois canos de
+0,6 que atiram todo passo; 12,5% dos sorteios do nível 10) decide a
+partida:
+
+| Artilheiros do 14 menos os do 13 | Partidas | Vitórias do 14 | Saldo |
+| --- | --- | --- | --- |
+| −2 ou −3 | 21 | 0% | −839 |
+| −1 | 126 | 4,0% | −523 |
+| 0 | 299 | 54,8% | +59 |
+| +1 | 136 | 96,3% | +557 |
+| +2 | 18 | 100% | +808 |
+
+- Em metade das partidas os dois times têm números diferentes de
+  Artilheiros.
+- Somando o dano em torre por passo de cada classe (tabela da seção
+  anterior), 250 das 282 derrotas (89%) aconteceram com classes piores
+  que as do adversário, e o sinal dessa diferença sozinho acerta o
+  vencedor de 88,3% das partidas. Das 28 derrotas com soma melhor, 16
+  têm diferença menor que 0,15 (classes praticamente iguais), 2 têm o
+  Artilheiro do outro lado com dois Quádruplos, e em 18 das outras 26 o
+  14 morreu mais que o 13 até o passo 200.
+- Sem Artilheiro em campo (259 partidas) as outras classes também pesam:
+  ter mais Duplo-flanco (77% contra 28%), Caçador (69% contra 37%) ou
+  Destruidor (62% contra 25%) ajuda; ter mais Quádruplo, Tri-Ângulo ou
+  Triplo atrapalha (26%, 22% e 42%).
+- Com Artilheiros iguais, o segundo fator é o começo: quem morre menos
+  até o passo 200 vence 69% (33% para quem morre mais), porque a morte
+  tira metade do XP e o entrega a quem matou. Quem está 3 níveis à frente
+  no passo 100 vence 65%.
+- O lado do mapa não pesa: os 48,3% e 57,7% que apareceram contra o
+  estágio 13 viram 53,0% e 55,3% no controle (14 contra 14).
+
+Nos quadros ([`scripts/loss_frames.py`](scripts/loss_frames.py) grava PNGs
+com a classe escrita ao lado de cada tanque):
+
+- semente 1300000 (814 a 1454): no [passo 100](media/s14_derrota_1300000_p100.png)
+  o 14 lidera 136 a 32 com as três torres, mas tem um tanque no nível 1
+  (morreu) e dois Atiradores; no [passo 200](media/s14_derrota_1300000_p200.png)
+  o 13 tem Artilheiro nível 15, Caçador 13 e Triplo 10 contra níveis 9,
+  10 e 5, e as três torres;
+- semente 1300012 (932 a 1363): o 14 mata 8 e morre 2, tem os três
+  tanques no nível 15 contra níveis 8 e 9 e lidera 465 a 330 no passo
+  300. Daí em diante perde por 560 pontos: no
+  [passo 400](media/s14_derrota_1300012_p400.png) o Artilheiro do 13 está
+  colado na torre do meio e a derruba sozinho.
+
+**Contra quem o sorteio nos derrota.** A mesma ficha contra adversários
+mais fracos, 300 partidas cada (`media/s14_fichas_x12.json`, `_x10`,
+`_x09`, `_xbrawler`, `_xprofessor`):
+
+| Adversário | Geral | Adversário com mais Artilheiros | Iguais | Nós com mais |
+| --- | --- | --- | --- | --- |
+| estágio 12 | 56,3% | 6%, −528 | 60%, +104 | 96%, +601 |
+| estágio 10 | 69,3% | 29%, −200 | 74%, +263 | 100%, +835 |
+| estágio 09 | 93,7% | 85%, +429 | 95%, +730 | 100%, +1007 |
+| bot brawler | 99,0% | 97%, +616 | 99%, +967 | 100%, +1324 |
+| professor programado | 98,3% | 94%, +579 | 99%, +945 | 100%, +1169 |
+
+O sorteio só vira derrota contra quem joga quase tão bem quanto nós.
+Contra o estágio 09 e os bots, o Artilheiro do outro lado custa uns 350
+pontos de saldo e poucas partidas.
+
+**Dá para neutralizar o Artilheiro inimigo? Quatro regras, nenhuma
+funcionou.** Cada uma é o estágio 14 com uma regra a mais
+(`scripts/matador.py`, pastas `opp/anti_artN` e `opp/evita_artN`), 600
+partidas contra o estágio 14 normal nas mesmas sementes (1600000+). A
+coluna que importa é a das partidas em que só o adversário tem mais
+Artilheiros:
+
+| Variante | Partidas nessa situação | Vitórias | Saldo | Abates / mortes |
+| --- | --- | --- | --- | --- |
+| controle (14 contra 14) | 122 | 6,6% | −588 | 3,7 / 9,2 |
+| atira no Artilheiro quando ele está na linha | 129 | 5,4% | −607 | 5,0 / 8,8 |
+| também troca o movimento para alinhar com ele | 138 | 0,7% | −1110 | 5,2 / 30,1 |
+| desconto de 3 logits nos movimentos que entram na linha de tiro dele | 124 | 9,7% | −590 | 3,5 / 8,8 |
+| desconto de 10 logits | 129 | 3,9% | −635 | 2,9 / 7,9 |
+
+Nas outras situações as quatro variantes jogam como o controle (92% com
+mais Artilheiros, 54% com iguais; o controle dá 54,2% no geral, e não
+50%, porque nessas 600 partidas o lado A teve mais Artilheiros em 148 e
+menos em 122). Caçar o Artilheiro não adianta porque ele também ganha os
+duelos; fugir dele reduz as mortes e entrega as torres. Dados:
+`media/s14_fichas_espelho.json`, `_anti1`, `_anti2`, `_evita3`,
+`_evita10`.
+
+**Conclusão.** As derrotas do estágio 14 para o 13 não apontam um defeito
+que o 13 explore: os dois jogam quase igual e quem recebe o Artilheiro
+vence. Treinar mais contra o 13 não muda o sorteio. O que sobra para
+treino é (a) um treino só do cenário "adversário com Artilheiro e nós
+sem", com o sorteio forçado no motor, que no melhor caso mexe em 20% das
+partidas contra adversários do nosso nível, e (b) mais força geral pelo
+caminho que deu o estágio 14 (mais blocos da L3 e novo conjunto). Os dois
+dependem de o treino caber na memória sem swap.
 
 ## Motor atualizado pelo professor
 

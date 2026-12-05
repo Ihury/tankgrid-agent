@@ -175,6 +175,11 @@
    "name": "Estágio 14: mais treino da L3 e conjunto 4:1",
    "state": "feito",
    "text": "A linhagem L3 treinou mais 22 blocos (1.320 iterações, 123 milhões de amostras, 4h às 7h30) e foi do bloco 18 ao 40. Sozinha faz 40,5% contra o estágio 13; em conjunto com a rede atual na hora de jogar, com peso 4 para a rede atual, faz 55,0% em 400 partidas e 53,4% na confirmação de 1.600 partidas inéditas, com saldo +41. Painel de 13 adversários: soma dos saldos +13021 contra +12720. Adotado como estágio 14 mesmo abaixo dos 55% das trocas anteriores: são 2.000 partidas, 3,3 erros-padrão acima de 50%. Custa duas redes por decisão (1,00 ms por ação) e um zip de 21 MB. O treino gravou cerca de 780 MB de swap, que o time tinha pedido para evitar; o vigia de memória foi corrigido."
+  },
+  {
+   "name": "Estágio 14 contra tudo, e por que ele perde",
+   "state": "feito",
+   "text": "O estágio 14 jogou contra as 13 versões anteriores, 16 bots e versões agressivas do próprio agente: ninguém ganha dele (53,6% contra o 13, 56% contra o 12, 66% contra o 11 e o 10, 94% ou mais contra o resto). Versões que priorizam matar perdem de 81,5% a 100%. Nas fichas de 600 partidas contra o 13, 89% das derrotas vêm do sorteio de classes do motor: quem tem um Artilheiro a mais vence 96%. Quatro regras para neutralizar o Artilheiro inimigo (duas de caça, duas de fuga) não mudaram nada ou pioraram. Contra adversários mais fracos (estágio 09, bots) o 14 vence 85% a 97% mesmo com o Artilheiro do lado deles."
   }
  ],
  "decisions": [
@@ -441,6 +446,12 @@
    "when": "05/12, 9h",
    "finding": "Sim, com o registro de que o critério não foi batido. Os 55% protegem contra ruído em medições de 400 partidas; aqui a confirmação tem 1.600 partidas inéditas (53,4%, erro-padrão de 1,25 ponto), o saldo se repete (+40 e +41) e o painel sobe 301 pontos na soma. Uma segunda confirmação depois da troca repetiu 53,4% (+46) em mais 1.600 partidas. Voltar ao estágio 13 é copiar stages/13_coordenacao.pt para checkpoints/policy.pt e rodar python submit.py.",
    "evidence": "media/s14_L3c40_resumo.json, media/s14_ens_d1x4_L3c40_conf.json, media/s14_ens_painel.json, media/s14_final_conf2.json"
+  },
+  {
+   "title": "As derrotas do estágio 14 mostram algo que dê para treinar?",
+   "when": "05/12, 14h15",
+   "finding": "Não um defeito específico. Contra o estágio 13 o resultado segue o sorteio de classes: com um Artilheiro a menos o 14 vence 4%, com um a mais, 96%; com Artilheiros iguais, 54,8%. O segundo fator são as mortes até o passo 200 (quem morre menos vence 69%). Caçar o Artilheiro inimigo não adianta (ele ganha os duelos) e fugir dele entrega as torres. Sobram um treino só do cenário de desvantagem, de ganho pequeno, e mais força geral pelo caminho do estágio 14.",
+   "evidence": "media/s14_fichas_x13.json, media/s14_fichas_espelho.json, media/s14_fichas_anti1.json, media/s14_fichas_anti2.json, media/s14_fichas_evita3.json, media/s14_fichas_evita10.json, media/s14_g_versoes.json, media/s14_g_agressivos.json"
   }
  ],
  "results": [
@@ -473,6 +484,60 @@
    "n": 400,
    "win": "40,5%",
    "margin": "−134"
+  },
+  {
+   "match": "Estágio 14 × estágio 12",
+   "n": 400,
+   "win": "56,0%",
+   "margin": "+63"
+  },
+  {
+   "match": "Estágio 14 × estágio 11",
+   "n": 400,
+   "win": "66,2%",
+   "margin": "+204"
+  },
+  {
+   "match": "Estágio 14 × estágio 10",
+   "n": 400,
+   "win": "66,0%",
+   "margin": "+211"
+  },
+  {
+   "match": "Estágio 14 × estágio 09",
+   "n": 400,
+   "win": "94,0%",
+   "margin": "+728"
+  },
+  {
+   "match": "Estágio 14 × matador 1 (o 14 atirando em tanque antes de torre)",
+   "n": 200,
+   "win": "81,5%",
+   "margin": "+436"
+  },
+  {
+   "match": "Estágio 14 × matador 3 (o 14 perseguindo tanques)",
+   "n": 200,
+   "win": "100%",
+   "margin": "+1171"
+  },
+  {
+   "match": "Estágio 14 × estágio 13, só partidas com um Artilheiro a menos",
+   "n": 126,
+   "win": "4,0%",
+   "margin": "−523"
+  },
+  {
+   "match": "Estágio 14 × estágio 13, só partidas com um Artilheiro a mais",
+   "n": 136,
+   "win": "96,3%",
+   "margin": "+557"
+  },
+  {
+   "match": "Estágio 14 × estágio 13, só partidas com Artilheiros iguais",
+   "n": 299,
+   "win": "54,8%",
+   "margin": "+59"
   },
   {
    "match": "Agente final (estágio 14) × heurístico",
