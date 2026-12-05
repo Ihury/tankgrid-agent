@@ -174,6 +174,7 @@ class Learner:
                                                          indent=1))
         ctx = mp.get_context("spawn")
         self.conns, self.procs = [], []
+        self._shm = {}   # memória compartilhada de cada worker (ver collect)
         for w in range(cfg.workers):
             parent, child = ctx.Pipe()
             p = ctx.Process(target=worker_main, daemon=True, args=(
@@ -253,8 +254,27 @@ class Learner:
             conn.send(("rollout", path, it, cfg.T,
                        self.league(self.rng), hp))
 
+    def _from_shm(self, i, out):
+        """O worker deixa os vetores do lote numa memória compartilhada e
+        manda só o índice (nome, tipo, formato e posição de cada vetor).
+        Devolve o resultado com vistas sobre essa memória, sem copiar."""
+        from multiprocessing import shared_memory
+        name, index = out.pop("shm")
+        held = self._shm.get(i)
+        if held is None or held.name != name:
+            if held is not None:
+                held.close()
+            held = shared_memory.SharedMemory(name=name, track=False)
+            self._shm[i] = held
+        for key, (dtype, shape, off) in index.items():
+            out[key] = np.ndarray(shape, dtype=np.dtype(dtype),
+                                  buffer=held.buf, offset=off)
+        return out
+
     def collect(self):
         outs = [conn.recv() for conn in self.conns]
+        outs = [self._from_shm(i, o) if "shm" in o else o
+                for i, o in enumerate(outs)]
         batch = {}
         for key in ("spatial", "scalars", "gstate", "action", "logp",
                     "teach", "adv", "ret", "val", "tsc", "tsh", "slot"):
@@ -267,7 +287,9 @@ class Learner:
     def update(self, batch, frac, actor=True):
         cfg, dev = self.cfg, self.dev
         n = len(batch["action"])
-        sp = torch.from_numpy(batch["spatial"]).to(dev)
+        # pop: a cópia do lote na CPU (~1 GB) sai da memória assim que a GPU
+        # tem a dela; o resto desta função e o laço de treino não a usam.
+        sp = torch.from_numpy(batch.pop("spatial")).to(dev)
         sc = torch.from_numpy(batch["scalars"]).to(dev)
         gs = torch.from_numpy(batch["gstate"]).to(dev)
         act = torch.from_numpy(batch["action"].astype(np.int64)).to(dev)
@@ -287,8 +309,11 @@ class Learner:
             self.actor.eval()
             with torch.no_grad():
                 ref = []
-                for start in range(0, n, 16384):
-                    sl = slice(start, start + 16384)
+                # Blocos do tamanho do minibatch: com 16384 o driver do MPS
+                # ia a 5–7 GB só nesta passagem e, somado aos workers, a
+                # máquina gravava swap.
+                for start in range(0, n, cfg.minibatch):
+                    sl = slice(start, start + cfg.minibatch)
                     if bool(cfg.amp) and dev.type == "mps":
                         with torch.autocast(device_type="mps",
                                             dtype=torch.float16):
@@ -325,9 +350,13 @@ class Learner:
         stop = False
         use_amp = bool(cfg.amp) and dev.type == "mps"
         self.actor.train()
+        sp_e = sc_e = gs_e = None
         for epoch in range(cfg.epochs):
             # Embaralha o lote inteiro uma vez e fatia blocos contíguos
             # (indexação avançada por minibatch é lenta no MPS).
+            # Solta a cópia embaralhada da época anterior antes de criar a
+            # nova; senão as duas (~1 GB cada) convivem na GPU.
+            sp_e = sc_e = gs_e = None
             perm = torch.randperm(n, device=dev)
             sp_e, sc_e, gs_e, act_e = sp[perm], sc[perm], gs[perm], act[perm]
             lpo_e, te_e, adv_e, ret_e = logp_old[perm], teach[perm], \
@@ -445,6 +474,9 @@ class Learner:
             if it < end and cfg.sync:
                 self.launch(it, frac)
             n = len(batch["action"])
+            # Solta o lote (~1 GB) antes de receber o próximo; senão o antigo
+            # e o novo ficam na memória ao mesmo tempo durante a coleta.
+            del batch
             self.total_samples += n
             self.total_games += len(results)
             by_opp = defaultdict(list)
@@ -517,4 +549,9 @@ class Learner:
                 pass
         for p in self.procs:
             p.join(timeout=5)
+        for held in self._shm.values():
+            try:
+                held.close()
+            except Exception:
+                pass
         self.log_file.close()

@@ -794,16 +794,49 @@ ver "Busca por um estágio 13".
 *Atualização de 05/12, 7h31:* a L3 foi retomada das 4h04 às 7h31 e
 chegou ao bloco 40 (22 blocos novos, 1.320 iterações, 123 milhões de
 amostras). Sozinha ela faz 40,5% contra o estágio 13; em conjunto com a
-rede atual, 53,4% (ver "Estágio 14"). **Esse
-treino, do jeito que está configurado, não cabe na memória da máquina sem
-swap** (ver a mesma seção); antes de rodar de novo, reduzir os workers ou
-os ambientes por worker e conferir o contador de swapouts.
+rede atual, 53,4% (ver "Estágio 14"). Esse
+treino gravou swap do começo ao fim (ver a mesma seção); a causa e a
+correção estão na atualização seguinte.
+
+*Atualização de 05/12, 16h:* **achada a causa do swap, e o treino voltou a
+caber.** Olhando a memória segundo a segundo (`vm_stat`) e por processo
+(`footprint`, `vmmap`), o que aparecia era:
+
+- a "memória livre" de 39% a 45% que eu vinha usando (`memory_pressure`)
+  engana: no mesmo instante sobravam 140 MB de páginas livres de verdade e
+  o sistema já tinha 5,6 GB de memória comprimida;
+- o processo aprendiz ocupava 16 GB, dos quais 12 GB em mais de mil blocos
+  grandes **já liberados** pelo programa. O alocador do macOS guarda os
+  blocos grandes liberados em vez de devolvê-los. O aprendiz recebe cerca
+  de 1 GB por iteração dos workers pelo pipe, em buffers que crescem de 12%
+  em 12%, e cada tamanho intermediário ficava guardado. O sistema comprimia
+  esse lixo e, quando a parte comprimida passava do limite, gravava no
+  swap. Os workers tinham o mesmo problema em escala menor (3 GB cada).
+
+Um teste de 30 linhas que só imita o recebimento dos lotes reproduz o
+efeito: 6,3 GB retidos depois de 24 recebimentos; com a variável de
+ambiente `MallocLargeCache=0`, 17 MB. O `train.py` agora se reexecuta com
+essa variável (os workers herdam). Duas mudanças menores no
+`lab/learner.py`: a passagem de referência do PPO fora de política usa
+blocos de 4.096 amostras em vez de 16.384 (a GPU ia a 5–7 GB só nela) e o
+lote antigo é solto antes de o próximo chegar.
+
+| | antes | depois |
+|---|---|---|
+| aprendiz | 13–16 GB (10 GB comprimidos) | 2–5 GB |
+| cada worker | 2,6–3,5 GB | 0,5–1,3 GB |
+| memória comprimida do sistema durante o bloco | sobe de 3 para 5,6 GB | não sobe |
+| swap gravado | 780 MB em 3h30 (6 workers); 14 MB em 23 min (4 workers) | zero |
+
+Com 4 workers × 30 ambientes cada bloco de 60 iterações leva de 7 a 9
+minutos (8 mil amostras/s, 63 mil amostras por iteração; com 6 workers eram
+12,5 mil/s e 93 mil). Não voltei a testar 6 workers depois da correção.
 
 O comando usado (um treino por vez, na tomada, sem medições junto):
 
 ```bash
 STRONG="runs/lin/d1/snapshots/iter_0012.pt,runs/evo/r14_dist/snapshots/iter_0012.pt,runs/lin/L1/c24/snapshots/iter_00060.pt,runs/evo/r6_dist/snapshots/iter_0012.pt" \
-  caffeinate -is zsh scripts/lineage.sh L3 5 32 1 6 HH:MM > logs/lin_L3.log 2>&1
+  caffeinate -is zsh scripts/lineage.sh L3 5 32 1 4 HH:MM > logs/lin_L3.log 2>&1
 ```
 
 `HH:MM` é a hora de parar, no mesmo dia. O script pula as fases com

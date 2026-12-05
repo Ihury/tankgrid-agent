@@ -367,6 +367,35 @@ class RolloutWorker:
         }
 
 
+def to_shm(out, state):
+    """Copia os vetores do resultado para uma memória compartilhada (criada
+    uma vez e reaproveitada a cada coleta) e devolve o resto com o índice.
+    Pelo pipe, ~250 MB por coleta passavam por pickle no worker e por um
+    buffer que cresce aos poucos no aprendiz; assim o aprendiz lê direto."""
+    from multiprocessing import shared_memory
+    arrays = {k: np.ascontiguousarray(v) for k, v in out.items()
+              if isinstance(v, np.ndarray)}
+    total = sum((a.nbytes + 63) // 64 * 64 for a in arrays.values())
+    shm = state.get("shm")
+    if shm is None or shm.size < total:
+        if shm is not None:
+            shm.close()
+            shm.unlink()
+        shm = shared_memory.SharedMemory(
+            create=True, size=int(total * 1.3) + (1 << 20))
+        state["shm"] = shm
+    index, off = {}, 0
+    for key, a in arrays.items():
+        view = np.ndarray(a.shape, dtype=a.dtype, buffer=shm.buf, offset=off)
+        view[...] = a
+        del view
+        index[key] = (a.dtype.str, a.shape, off)
+        off += (a.nbytes + 63) // 64 * 64
+    meta = {k: v for k, v in out.items() if k not in arrays}
+    meta["shm"] = (shm.name, index)
+    return meta
+
+
 def worker_main(conn, wid, n_envs, seed, device="cpu"):
     # Prioridade menor que a do aprendiz: a atualização da rede depende de
     # um núcleo rápido livre para alimentar a GPU.
@@ -376,16 +405,24 @@ def worker_main(conn, wid, n_envs, seed, device="cpu"):
     except OSError:
         pass
     worker = RolloutWorker(wid, n_envs, seed, device)
+    state = {}
     try:
         while True:
             cmd = conn.recv()
             if cmd[0] == "rollout":
                 _, path, version, T, league, hp = cmd
                 worker.load(path, version)
-                conn.send(worker.rollout(T, league, hp))
+                conn.send(to_shm(worker.rollout(T, league, hp), state))
             elif cmd[0] == "close":
                 break
     except (EOFError, KeyboardInterrupt):
         pass
     finally:
         conn.close()
+        shm = state.get("shm")
+        if shm is not None:
+            try:
+                shm.close()
+                shm.unlink()
+            except Exception:
+                pass

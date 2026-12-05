@@ -66,5 +66,22 @@ def main(argv=None) -> None:
         learner.close()
 
 
+def _no_large_cache():
+    """No macOS, o malloc guarda os blocos grandes já liberados (cache de
+    alocações grandes) em vez de devolver ao sistema. O aprendiz recebe ~1 GB
+    por iteração dos workers pelo pipe, em buffers que crescem aos poucos, e
+    em poucos minutos acumula mais de 10 GB de memória liberada que o sistema
+    passa a comprimir e a mandar para o swap. `MallocLargeCache=0` desliga
+    esse cache; a variável só vale se já estiver no ambiente quando o
+    processo nasce, por isso o programa se reexecuta uma vez. Os workers
+    herdam o ambiente."""
+    import os
+    import sys
+    if sys.platform == "darwin" and "MallocLargeCache" not in os.environ:
+        os.environ["MallocLargeCache"] = "0"
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+
+
 if __name__ == "__main__":
+    _no_large_cache()
     main()
