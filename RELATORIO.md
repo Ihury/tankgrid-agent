@@ -1030,6 +1030,18 @@ adversários fracos que a rede atual não contorna.
 
 ## Reprodução
 
+Para assistir a uma partida numa janela (padrão: o agente final contra
+ele mesmo; ↑ e ↓ mudam a velocidade, espaço pausa, → avança um passo, R
+recomeça):
+
+```bash
+python scripts/watch.py --seed 7              # 1119 × 1085, a mais disputada de 8 sementes
+python scripts/watch.py --red heuristic --fps 2
+```
+
+A mesma partida da semente 7 está gravada em
+[`media/estagio12_vs_estagio12.mp4`](media/estagio12_vs_estagio12.mp4).
+
 ```bash
 # imitação
 python train.py --run runs/bc1 --iters 120 --worker-device mps \
