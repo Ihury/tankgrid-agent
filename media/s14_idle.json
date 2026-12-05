@@ -1,0 +1,19 @@
+[
+ {
+  "a": "cfg:idle=1:checkpoints/policy.pt",
+  "b": "nos",
+  "n": 800,
+  "seed": 1150000,
+  "win": 0.5,
+  "draw": 0.0,
+  "margin": -7.91375,
+  "worst": -1195,
+  "score_a": 1121.46375,
+  "score_b": 1129.3775,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 5.86125,
+  "deaths": 6.15,
+  "ms": 1.8258495751069606
+ }
+]

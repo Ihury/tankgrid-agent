@@ -794,6 +794,7 @@ BARRELS = (
     ((0, 0),), ((0, 0), (3, 0), (5, 0)), ())
 RANGE_BONUS = (0, 0, 6, 0, 0, 0, 0, 0, 12, 6, 0, 0, 0, 0)
 PIERCE_CLASS = 10               # o tiro do Destruidor atravessa formas
+BURST_CLASS = 9                 # o Caçador dá dois tiros por disparo
 # Dano de cada tiro por classe (multiplica 1 + 0,5 × pontos de dano) e
 # (vida, XP) de quadrado, triângulo, pentágono e invasor (RULES.md).
 CLASS_DAMAGE = (1.0, 0.8, 2.0, 0.6, 1.0, 1.0, 1.0, 0.8, 3.0, 1.5, 3.5, 0.6,
@@ -1073,6 +1074,29 @@ class Agent:
         # (distância / 2), a regra de mira trata a torre como alvo (depois
         # das torres que não são nossas, antes dos tanques). 0 desliga.
         self.prefire = float(play.get("prefire", 0.0))
+        # `focus`: concentração de fogo. Quando o tanque pode acertar mais
+        # de uma torre que não é nossa, atira na que está mais perto de
+        # cair (vida estimada menos o dano nosso no ar), se a diferença
+        # para a torre que a rede escolheu for de pelo menos `focus` pontos
+        # de vida. Usa o mesmo acompanhamento das torres da `spare`. 0
+        # desliga.
+        self.focus = float(play.get("focus", 0.0))
+        # `idle`: tiro ocioso. Quando o tiro escolhido não acertaria torre
+        # nem tanque (e forma só rende XP abaixo do nível 15), atira através
+        # de uma torre nossa que esteja em linha: se ela cair antes de a
+        # bala chegar, a bala já tira vida da torre do adversário; se não
+        # cair, nada se perde. Entre as torres em linha, prefere a de menor
+        # vida vista por passo de voo. 0 desliga.
+        self.idle = int(play.get("idle", 0))
+        # `burst`: o segundo tiro da rajada do Caçador sai um passo depois
+        # do primeiro, na mesma direção, da casa em que o tanque estiver.
+        # Se o tanque anda para fora da linha, o tiro erra a torre. No
+        # passo do segundo tiro, quando o movimento escolhido tira a torre
+        # da linha, o agente troca por outro (ou fica parado) que a
+        # mantenha e cujo melhor logit fique a até `burst` do escolhido.
+        # 0 desliga.
+        self.burst = float(play.get("burst", 0.0))
+        self._burst, self._burst_dir = {}, 0
         self._own_hist, self._doom = [[], [], []], {}
         self.tracker = BulletTracker(mem=self.mem)
         self._generator = torch.Generator(device="cpu")
@@ -1100,6 +1124,7 @@ class Agent:
         self._tw_hp, self._tw_owner = [TOWER_FULL_HP] * 3, [0] * 3
         self._tw_now = -1
         self._own_hist, self._doom = [[], [], []], {}
+        self._burst, self._burst_dir = {}, 0
         if seed is not None:
             self._generator.manual_seed(int(seed) % (2 ** 31))
 
@@ -1115,7 +1140,47 @@ class Agent:
             view.owner[k] = 1       # vai cair antes de um tiro novo chegar
         table = logits.view(9, 9)
         pos = view.after_move(move)
+        self._burst_dir = 0
+        if self.burst > 0 and view.cls == BURST_CLASS \
+                and float(obs[N_SPATIAL + 2, 0, 0]) < 0.5:
+            now = int(round(float(obs[N_SPATIAL + 6, 0, 0]) * 800.0))
+            entry = self._burst.get((view.x, view.y))
+            if entry and entry[0] == now - 1:
+                # 2º tiro da rajada: sai nesta direção neste passo
+                self._burst_dir = aim = entry[1]
+                if view.hits(pos, aim)[0]:
+                    return action
+                floor = float(table[move].max()) - self.burst
+                best = None
+                for m in range(9):
+                    top = float(table[m].max())
+                    if m == move or top < floor or top <= -9000.0 \
+                            or (best and top <= best[0]):
+                        continue
+                    if view.hits(view.after_move(m), aim)[0]:
+                        best = (top, m)
+                if best:
+                    return best[1] * 9 + int(table[best[1]].argmax())
         cur = view.hits(pos, shoot) if shoot else (False, 0, False)
+        left = None
+        if self.focus > 0 and self.aim_tower:
+            # vida que falta em cada torre ao alcance de cada mira permitida
+            flying = [0.0, 0.0, 0.0]
+            for _, k, dmg in self._pend:
+                flying[k] += dmg
+            left = {}
+            for aim in range(1, 9):
+                if float(table[move, aim]) <= -9000.0:
+                    continue
+                shots = view.tower_shots(pos, aim)
+                if shots:
+                    left[aim] = min(self._tw_hp[k] - flying[k]
+                                    for k, _ in shots)
+            if cur[0] and shoot in left:
+                best = min(left, key=lambda a: (left[a],
+                                                -float(table[move, a])))
+                if left[best] <= left[shoot] - self.focus + 1e-6:
+                    return move * 9 + best
         if cur[0]:
             return action
         opts = {aim: view.hits(pos, aim) for aim in range(1, 9)
@@ -1123,9 +1188,13 @@ class Agent:
         if self.aim_tower:
             towers = [a for a, h in opts.items() if h[0]]
             if towers:
+                if left:
+                    low = min(left.get(a, 1e9) for a in towers)
+                    towers = [a for a in towers
+                              if left.get(a, 1e9) < low + self.focus]
                 return move * 9 + max(towers,
                                       key=lambda a: float(table[move, a]))
-            doom = getattr(self, "_doom", None)
+            doom = getattr(self, "_doom", None) if self.prefire > 0 else None
             if doom:
                 early = [a for a in opts if any(
                     doom[k] <= self.prefire * ((dist + 1) // 2) + 1e-6
@@ -1165,6 +1234,18 @@ class Agent:
             if shapes:
                 return move * 9 + max(shapes, key=lambda a: (
                     opts[a][2], float(table[move, a])))
+        if self.idle and not cur[1] and not farming:
+            own = [k for k in range(3) if view.owner[k] == 1]
+            seen = getattr(self, "_doom", None) or {}
+            best = None
+            for a in (opts if own else ()):
+                for k, dist in view.own_shots(pos, a, own):
+                    key = (seen.get(k, TOWER_FULL_HP) / ((dist + 1) // 2),
+                           -float(table[move, a]))
+                    if best is None or key < best[0]:
+                        best = (key, a)
+            if best is not None:
+                return move * 9 + best[1]
         return action
 
     def _towers_update(self, obs: np.ndarray) -> None:
@@ -1203,7 +1284,8 @@ class Agent:
                 if seen > 0:
                     self._tw_hp[k] = seen
             flying = sum(d for _, j, d in self._pend if j == k)
-            if flying > 0 and flying >= self._tw_hp[k] + self.spare - 1e-6:
+            if self.spare >= 0 and flying > 0 \
+                    and flying >= self._tw_hp[k] + self.spare - 1e-6:
                 cond.append(k)
         self._condemned = tuple(cond)
 
@@ -1243,6 +1325,30 @@ class Agent:
         for k, dist in view.tower_shots(view.after_move(move), shoot):
             self._pend.append((self._tw_now + (dist + 1) // 2, k,
                                view.damage))
+
+    def _burst_note(self, obs: np.ndarray, action: int) -> None:
+        """Guarda a direção da rajada que começa neste passo (pela casa
+        em que o Caçador vai estar no próximo) e conta, para a `spare`,
+        o segundo tiro da rajada em andamento."""
+        view = AimView(obs)
+        if view.cls != BURST_CLASS:
+            return
+        now = int(round(float(obs[N_SPATIAL + 6, 0, 0]) * 800.0))
+        move, shoot = divmod(int(action), 9)
+        self._burst = {k: v for k, v in self._burst.items()
+                       if now - 1 <= v[0] <= now}
+        dest = view.after_move(move)
+        if self._burst_dir:
+            if self.spare >= 0 or self.focus > 0:
+                for k in getattr(self, "_condemned", ()):
+                    view.owner[k] = 1
+                for k, dist in view.tower_shots(dest, self._burst_dir):
+                    self._pend.append((self._tw_now + (dist + 1) // 2, k,
+                                       view.damage))
+        elif shoot and float(obs[N_SPATIAL + 2, 0, 0]) >= 0.5:
+            for pos in ((view.x, view.y), dest):
+                self._burst[pos] = (now, shoot)
+        self._burst_dir = 0
 
     def _claims_mask(self, obs: np.ndarray, logits: torch.Tensor):
         """Desconta os movimentos para casas já escolhidas neste passo por
@@ -1409,12 +1515,12 @@ class Agent:
                     logits = self._hold_more(obs, logits)
                 except Exception:
                     pass
-            if self.spare >= 0:
+            if self.spare >= 0 or self.focus > 0:
                 try:
                     self._towers_update(obs)
                 except Exception:
                     self._condemned = ()
-            if self.prefire > 0:
+            if self.prefire > 0 or self.idle:
                 try:
                     self._own_update(obs)
                 except Exception:
@@ -1436,11 +1542,16 @@ class Agent:
                         self._claims_add(obs, action)
                     except Exception:
                         pass
-                if self.spare >= 0:
+                if self.spare >= 0 or self.focus > 0:
                     try:
                         self._towers_fire(obs, action)
                     except Exception:
                         pass
+                if self.burst > 0:
+                    try:
+                        self._burst_note(obs, action)
+                    except Exception:
+                        self._burst, self._burst_dir = {}, 0
                 self.last_action = min(N_ACTIONS - 1, max(0, int(action)))
                 return self.last_action
             probs = torch.softmax(logits / self.temperature, dim=-1)

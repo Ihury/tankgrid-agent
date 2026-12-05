@@ -1,6 +1,6 @@
 # Relatório — agente TankGrid
 
-Estado em 05/12/2026, 2h30. **O agente final é o estágio 13**: a rede do
+Estado em 05/12/2026, 4h10. **O agente final é o estágio 13**: a rede do
 estágio 12 (com memória do time, destilada do conjunto formado pela rede
 do estágio 11 e por uma linhagem treinada do zero no motor atualizado pelo
 professor), a esquiva de tiros, a regra de mira e reposicionamento voltada
@@ -10,7 +10,8 @@ coordenação entre os três tanques do time (seção "Busca por um estágio
 12 vencia o 11 em 60,7% de 1.000. Os estágios anteriores continuam em
 `stages/` (`12_mistura_motor_novo.pt`, `11_final_mistura.pt`,
 `10_final_mira.pt`). O `gbc063_submission.zip` definitivo, do time
-Fazueli, está na raiz do repositório; foi gerado de novo em 05/12, 2h23.
+Fazueli, está na raiz do repositório; foi gerado de novo em 05/12, 4h (mesmo agente das 2h23; o `agent.py`
+só ganhou opções desligadas).
 
 **Os números das seções "Busca por um estágio 13", "Motor atualizado pelo
 professor" e "Estágio 12" foram medidos no motor novo; todos os outros,
@@ -194,6 +195,91 @@ gerar o zip:
 Para voltar ao estágio 12 basta copiar
 `stages/12_mistura_motor_novo.pt` para `checkpoints/policy.pt` e rodar
 `python submit.py`.
+
+### Depois do estágio 13: mais regras e medições, nada adotado
+
+Com o estágio 13 como base (`nos`), a mesma noite teve mais quatro regras
+e quatro instrumentações. Todas as regras são opções do `agent.py`
+desligadas por padrão; com elas desligadas o agente decide igual ao do
+commit do estágio 13 (9.472 decisões, nenhuma diferente).
+
+| Regra | O que faz | Contra o estágio 13 |
+| --- | --- | --- |
+| `focus = 1` | Com mais de uma torre alheia na linha, atira na que está mais perto de cair (vida estimada menos o dano nosso no ar) | 52,4%, +23 (800, sementes 1140000) |
+| `focus = 3` | O mesmo, só quando a diferença é de 3 pontos de vida ou mais | 50,7%, −3 (800, mesmas sementes) |
+| `idle = 1` | Tiro que não acertaria nada vira tiro através de uma torre nossa em linha (se ela cair antes de a bala chegar, a bala já tira vida) | 50,0%, −8 (800, sementes 1150000) |
+| `focus = 1` + `burst = 50` | Foco e a regra da rajada do Caçador (abaixo) | **50,0%, +4 (2.400, sementes 1160000)** |
+
+Dados: [`media/s14_focus.json`](media/s14_focus.json),
+[`media/s14_focus3.json`](media/s14_focus3.json),
+[`media/s14_idle.json`](media/s14_idle.json),
+[`media/s14_focus_burst.json`](media/s14_focus_burst.json).
+
+Os 52,4% da `focus = 1` em 800 partidas não se repetiram: com a regra da
+rajada junto, em 2.400 partidas inéditas, o candidato empata com o estágio
+13 (erro-padrão de 1 ponto). Nenhuma das quatro regras foi adotada.
+
+O que a instrumentação mostra (estágio 13 contra ele mesmo, valores por
+partida de um time):
+
+- **Escolha de torre** ([`scripts/focus_check.py`](scripts/focus_check.py)):
+  de 951 decisões com o canhão pronto, 638 têm torre alheia na linha (617
+  atiram nela) e só 112 têm duas ou mais. Nessas, a rede já escolhe a de
+  menor vida em 61% das vezes.
+- **Sem torre na linha** ([`scripts/blocked_check.py`](scripts/blocked_check.py)):
+  das 313 decisões restantes, 136 atiram em tanque, 108 em forma e 63 em
+  nada; em só 10,5 a torre está escondida atrás de uma forma. Dos tiros
+  perdidos, 107 têm uma torre nossa na linha, mas um oráculo que conhece o
+  passo da queda só aproveitaria 11,8.
+- **Posição** ([`scripts/position_check.py`](scripts/position_check.py), 12
+  partidas): dos 2.354 tanque-passos vivos, 65,3% têm torre alheia na
+  linha, 13,0% acontecem com as três torres nossas (não há alvo), 12,3% só
+  têm torre nossa na linha e 9,4% não têm linha nenhuma (4,1% a até 8
+  casas de uma torre, 5,3% longe: é o caminho de volta depois de morrer).
+  Quando a torre em que o tanque batia vira nossa (242 vezes), ele volta a
+  ter torre alheia na linha em 0,86 passo em média, 70% das vezes no passo
+  seguinte: a `spare` tira a torre condenada da mira antes da queda e o
+  reposicionamento da regra de mira já leva o tanque para outra linha.
+- **Classes** ([`scripts/class_check.py`](scripts/class_check.py), 36
+  partidas): o motor sorteia a classe de cada tanque nos níveis 5 e 10 e o
+  agente não escolhe (o contrato é `act(obs) -> 0..80`). O dano em torre
+  por tanque-passo vai de 0,56 (Quádruplo) a 1,28 (Artilheiro), então o
+  sorteio pesa no resultado de cada partida. Em relação ao teto de cada
+  classe (dano da bala × canos da frente ÷ recarga, atirando sempre), as
+  que mais perdem são as de tiro a cada passo e a de rajada:
+
+  | Classe | Tanque-passos por partida (dois times) | Dano em torre por passo | Fração do teto |
+  | --- | --- | --- | --- |
+  | Quádruplo | 599 | 0,56 | 89% |
+  | Duplo-flanco | 552 | 0,92 | 69% |
+  | Caçador | 547 | 0,90 | 48% |
+  | Básico | 526 | 0,21 | 62% |
+  | Artilheiro | 487 | 1,28 | 43% |
+  | Tri-Ângulo | 449 | 0,57 | 69% |
+  | Destruidor | 448 | 0,91 | 52% |
+  | Assassino | 366 | 0,75 | 60% |
+  | Flanco | 177 | 0,40 | 72% |
+  | Triplo | 177 | 0,60 | 72% |
+  | Atirador | 153 | 0,47 | 63% |
+  | Metralhadora | 123 | 0,51 | 46% |
+  | Duplo | 101 | 0,48 | 56% |
+
+  O teto não é alcançável: o Artilheiro e a Metralhadora atiram todo
+  passo e perdem cada passo de reposicionamento, o tiro da Metralhadora
+  desvia em 30% das vezes, e o Destruidor desperdiça dano que passa da
+  vida da torre.
+- **Rajada do Caçador** ([`scripts/burst_check.py`](scripts/burst_check.py),
+  36 partidas, dois times somados): o segundo tiro sai um passo depois, na
+  mesma direção, da casa em que o tanque estiver. De 135 rajadas por
+  partida, 83 têm o primeiro tiro em torre e 29 delas perdem o segundo.
+  Em 18 a torre já era nossa quando a segunda bala acabou (não há o que
+  fazer); em 11 a torre continuava alheia e o tanque tinha saído da linha.
+  A regra `burst` (no passo do segundo tiro, trocar o movimento por um que
+  mantenha a torre na linha) reduz essas 11 para 8.
+
+Conclusão desta parte: no agente atual o que falta de dano em torre é
+quase todo estrutural (sem alvo, caminho de volta, torre que cai com bala
+no ar), e as regras que sobraram mexem em menos de 1% do dano.
 
 ## Motor atualizado pelo professor
 
@@ -1177,6 +1263,9 @@ por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
 | PPO a partir da rede do estágio 12, liga em argmax e regra de mira no treino (X1, 05/12) | 42,8%, 48,0%, 44,2% e 44,8% contra o estágio 12 nas iterações 70, 140, 210 e 280: fica em torno de 45%. O mesmo treino a partir da L3 (X3) fez 34,2%. |
 | Iteração de especialista com busca (05/12) | Rótulo não se repete entre cenários (correlação 0,08); abandonada antes do treino. |
 | Tiro antecipado na torre nossa que vai cair, `prefire` (05/12) | 3 balas úteis a mais por partida; o oráculo acha 41, quase todas quando o tanque já tem outra torre na mira. |
+| Concentrar o fogo na torre mais perto de cair, `focus` (05/12) | 52,4% em 800 partidas contra o estágio 13 e, com a regra da rajada junto, 50,0% em 2.400 inéditas. Só 112 de 951 decisões por partida têm duas torres na linha. |
+| Tiro ocioso através da torre nossa, `idle` (05/12) | 50,0%, −8 em 800 partidas. |
+| Manter o Caçador na linha no segundo tiro da rajada, `burst` (05/12) | Recupera cerca de 3 balas por partida (dois times somados); a maioria dos segundos tiros perdidos é em torre que já virou nossa. |
 | Ramos de estilo no ciclo de população (rodada 8): caçador (recompensa por abate), largada (por XP), defensor (pena por morte e dano sofrido) | 41%, 47% e 43% contra a base; destilada 49,7%. Recompensa individual por estilo piora o jogo de torres. |
 | Manter a mira da rede quando ela acerta um tanque (em vez de trocar para a torre) | Saldo pior que trocar sempre em 6 de 7 adversários (ex.: 54,0% contra 60,0% no confronto com a rede sem regras). |
 | Tiro à queima-roupa em tanque com prioridade sobre a torre | 91,0%, +649 contra o professor programado; a regra de mira sem isso faz 96,5%, +767. |
@@ -1358,7 +1447,7 @@ zero) e as medições rodam com o treino parado.
 ## Pendências que dependem do time
 
 - Feito em 24/11: `equipe.json` com o nome do time e os dois integrantes,
-  e `gbc063_submission.zip` gerado na raiz (regerado em 05/12, 2h23, com
+  e `gbc063_submission.zip` gerado na raiz (regerado em 05/12, 4h, com
   o estágio 13). Se o `agent.py` ou os pesos
   mudarem, é preciso rodar `python submit.py` de novo.
 - Confirmar com o professor como o saldo de placar do desempate é

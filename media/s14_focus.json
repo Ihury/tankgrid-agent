@@ -1,0 +1,19 @@
+[
+ {
+  "a": "cfg:focus=1:checkpoints/policy.pt",
+  "b": "nos",
+  "n": 800,
+  "seed": 1140000,
+  "win": 0.52375,
+  "draw": 0.0,
+  "margin": 22.81875,
+  "worst": -1233,
+  "score_a": 1138.275,
+  "score_b": 1115.45625,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 6.3675,
+  "deaths": 6.04,
+  "ms": 1.9586336749353803
+ }
+]

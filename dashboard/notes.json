@@ -165,6 +165,11 @@
    "name": "Estágio 13: coordenação entre os três tanques",
    "state": "feito",
    "text": "O mesmo Agent decide os três tanques do time em sequência e a rede não sabe o que os outros dois acabaram de escolher. Instrumentando o motor: 68 vezes por partida dois companheiros escolhem a mesma casa e um fica parado. Duas regras no agent.py: reserva de casa (claim) e torre que já vai cair tratada como nossa na mira (spare). Juntas: 55,6% contra o estágio 12 em 800 partidas inéditas, painel de 13 adversários com soma dos saldos +12720 contra +12468. Uma terceira regra (tiro antecipado na torre nossa que vai cair) foi descartada pela instrumentação."
+  },
+  {
+   "name": "Depois do estágio 13: mais regras e instrumentação",
+   "state": "descartado",
+   "text": "Quatro regras novas sobre o estágio 13, nenhuma adotada: concentrar o fogo na torre mais perto de cair (52,4% em 800 partidas; com a regra da rajada, 50,0% em 2.400 inéditas), tiro ocioso através da torre nossa (50,0% em 800) e manter o Caçador na linha no segundo tiro da rajada (recupera 3 balas por partida). A instrumentação explica: os tanques já têm torre alheia na linha em 65% do tempo, em 13% as três torres são nossas e não há alvo, e depois de uma captura o tanque volta a ter alvo em 0,86 passo. O que falta de dano em torre é estrutural."
   }
  ],
  "decisions": [
@@ -419,6 +424,12 @@
    "when": "05/12, 2h30",
    "finding": "Sim. O critério estava fixado antes: 55% ou mais contra o agente atual em sementes inéditas e painel sem piora na soma. A reserva de casa sozinha faz 53,1% em 2.000 partidas (ganho real, abaixo do critério). Com a regra da torre condenada: 53,5% em 400 e 55,6% em 800 partidas inéditas (54,9% em 1.200). Painel: dez linhas sobem e três caem (a pior em 30 pontos), soma +12720 contra +12468. O arquivo do estágio 13 decide igual à configuração medida, e o zip novo venceu 12 de 12 fora do repositório com 0,60 ms por ação.",
    "evidence": "media/s13_claim.json, media/s13_spare.json, media/s13_painel.json, media/s13_base_check.json, media/s13_instrumentos.json, scripts/move_check.py, scripts/overkill_check.py, scripts/spare_debug.py."
+  },
+  {
+   "title": "Ainda há ganho em regras por cima do estágio 13?",
+   "when": "05/12, 4h10",
+   "finding": "Não com o que foi medido. O foco de fogo pareceu render 52,4% em 800 partidas e empatou (50,0%, +4) em 2.400 partidas inéditas junto com a regra da rajada; o tiro ocioso empatou em 800. Por classe, o dano em torre por passo vai de 0,56 (Quádruplo) a 1,28 (Artilheiro) e o motor sorteia a classe, então parte do resultado de cada partida é sorteio. As opções ficam no agent.py desligadas; o agente final continua o estágio 13.",
+   "evidence": "media/s14_focus.json, media/s14_focus3.json, media/s14_idle.json, media/s14_focus_burst.json, scripts/focus_check.py, blocked_check.py, position_check.py, class_check.py, burst_check.py."
   }
  ],
  "results": [
@@ -433,6 +444,18 @@
    "n": 2000,
    "win": "53,1%",
    "margin": "+31"
+  },
+  {
+   "match": "Estágio 13 + foco de fogo + regra da rajada × estágio 13, sementes inéditas",
+   "n": 2400,
+   "win": "50,0%",
+   "margin": "+4"
+  },
+  {
+   "match": "Estágio 13 + tiro ocioso × estágio 13",
+   "n": 800,
+   "win": "50,0%",
+   "margin": "−8"
   },
   {
    "match": "Agente final (estágio 13) × estágio 10",
