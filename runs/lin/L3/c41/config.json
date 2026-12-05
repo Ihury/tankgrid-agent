@@ -1,7 +1,7 @@
 {
  "run": "runs/lin/L3/c41",
  "iters": 60,
- "workers": 6,
+ "workers": 4,
  "envs_per_worker": 30,
  "T": 128,
  "seed": 5,

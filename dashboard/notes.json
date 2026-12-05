@@ -180,6 +180,11 @@
    "name": "Estágio 14 contra tudo, e por que ele perde",
    "state": "feito",
    "text": "O estágio 14 jogou contra as 13 versões anteriores, 16 bots e versões agressivas do próprio agente: ninguém ganha dele (53,6% contra o 13, 56% contra o 12, 66% contra o 11 e o 10, 94% ou mais contra o resto). Versões que priorizam matar perdem de 81,5% a 100%. Nas fichas de 600 partidas contra o 13, 89% das derrotas vêm do sorteio de classes do motor: quem tem um Artilheiro a mais vence 96%. Quatro regras para neutralizar o Artilheiro inimigo (duas de caça, duas de fuga) não mudaram nada ou pioraram. Contra adversários mais fracos (estágio 09, bots) o 14 vence 85% a 97% mesmo com o Artilheiro do lado deles."
+  },
+  {
+   "name": "Treino sem swap e busca por um estágio 15",
+   "state": "feito",
+   "text": "O treino da L3 gravava swap porque o alocador do macOS segurava a memória que o programa já tinha liberado: o processo aprendiz chegava a 16 GB, 12 GB deles em blocos liberados que o sistema comprimia e mandava para o disco. Com o cache de blocos grandes do malloc desligado e os lotes passando por memória compartilhada, o aprendiz ficou em 2 a 5 GB, o treino ficou 8% mais rápido por worker e não gravou mais swap. A L3 foi do bloco 40 ao 68 (104 milhões de amostras, 15h15 às 18h31). Cinco candidatos medidos contra o estágio 14 em 5.200 partidas inéditas ficaram entre 48,9% e 51,2%; a rede destilada e2 iguala o estágio 14 com uma rede só. O estágio 14 continua sendo o agente final."
   }
  ],
  "decisions": [
@@ -452,9 +457,57 @@
    "when": "05/12, 14h15",
    "finding": "Não um defeito específico. Contra o estágio 13 o resultado segue o sorteio de classes: com um Artilheiro a menos o 14 vence 4%, com um a mais, 96%; com Artilheiros iguais, 54,8%. O segundo fator são as mortes até o passo 200 (quem morre menos vence 69%). Caçar o Artilheiro inimigo não adianta (ele ganha os duelos) e fugir dele entrega as torres. Sobram um treino só do cenário de desvantagem, de ganho pequeno, e mais força geral pelo caminho do estágio 14.",
    "evidence": "media/s14_fichas_x13.json, media/s14_fichas_espelho.json, media/s14_fichas_anti1.json, media/s14_fichas_anti2.json, media/s14_fichas_evita3.json, media/s14_fichas_evita10.json, media/s14_g_versoes.json, media/s14_g_agressivos.json"
+  },
+  {
+   "title": "Mais treino da L3 rende um estágio 15?",
+   "when": "05/12, 21h",
+   "finding": "Não. Com 28 blocos a mais a L3 sozinha faz 39,5% contra o estágio 14 e, no lugar da L3 antiga dentro do conjunto, empata (51,2% em 800). Três redes juntas, peso 2:1 e a destilada com a L3 também empatam (49,0%, 48,9% e 50,5% em 2.400). A destilada e2 sozinha faz 51,0% com metade do custo por jogada, mas sem ganho de força não justifica trocar o agente. Um ganho novo precisa de material diferente: outra linhagem do zero ou o treino do cenário de desvantagem de classe.",
+   "evidence": "media/s15_busca.json"
+  },
+  {
+   "title": "Por que o treino gravava swap com memória livre?",
+   "when": "05/12, 16h",
+   "finding": "A porcentagem de memória livre que eu acompanhava (39% a 45%) incluía memória que o sistema já estava comprimindo; páginas livres de verdade eram 140 MB. O aprendiz recebia 1 GB por iteração pelo pipe em buffers que crescem aos poucos, e o macOS guardava cada bloco liberado. Um teste de 30 linhas reproduz: 6,3 GB retidos depois de 24 recebimentos, 17 MB com MallocLargeCache=0. Correção no train.py (a variável), no worker (memória compartilhada) e no learner (blocos menores e cópias soltas mais cedo).",
+   "evidence": "RELATORIO.md, seção Linhagem L3"
   }
  ],
  "results": [
+  {
+   "match": "L3 no bloco 68, sozinha × estágio 14",
+   "n": 400,
+   "win": "39,5%",
+   "margin": "−148"
+  },
+  {
+   "match": "Conjunto rede atual (4) + L3 bloco 68 × estágio 14",
+   "n": 800,
+   "win": "51,2%",
+   "margin": "−2"
+  },
+  {
+   "match": "Conjunto rede atual (4) + L3 bloco 40 + L3 bloco 68 × estágio 14",
+   "n": 800,
+   "win": "49,0%",
+   "margin": "−8"
+  },
+  {
+   "match": "Conjunto rede atual (2) + L3 bloco 68 × estágio 14",
+   "n": 800,
+   "win": "48,9%",
+   "margin": "−24"
+  },
+  {
+   "match": "Destilada e2 (uma rede só) × estágio 14",
+   "n": 800,
+   "win": "51,0%",
+   "margin": "+7"
+  },
+  {
+   "match": "Conjunto e2 (4) + L3 bloco 68 × estágio 14, primeira medição e confirmação",
+   "n": 2400,
+   "win": "50,5%",
+   "margin": "+4"
+  },
   {
    "match": "Agente final (estágio 14) × estágio 13, primeira confirmação em sementes inéditas",
    "n": 1600,
@@ -1212,7 +1265,7 @@
   },
   {
    "who": "nós",
-   "text": "Destilar o conjunto do estágio 14 numa rede só (0,6 ms por ação em vez de 1,0) e testar outros pesos; antes, reduzir a memória do treino, que gravou swap em 05/12."
+   "text": "Para passar do estágio 14 falta material novo: outra linhagem do zero (7 a 10 horas de máquina; o treino agora cabe na memória sem swap) ou o treino do cenário de desvantagem de classe. A destilada e2 (runs/lin/e2) iguala o estágio 14 com uma rede só, se um dia o tempo por jogada importar."
   },
   {
    "who": "time",

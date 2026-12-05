@@ -1,6 +1,6 @@
 # Relatório — agente TankGrid
 
-Estado em 05/12/2026, 14h30. **O agente final é o estágio 14**: um
+Estado em 05/12/2026, 21h. **O agente final é o estágio 14**: um
 conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13, com
 peso 4, e a linhagem L3 treinada do zero no motor atualizado pelo
 professor, com peso 1), com as mesmas regras do estágio 13: esquiva de
@@ -15,6 +15,10 @@ estágios anteriores continuam em `stages/` (`13_coordenacao.pt`,
 `12_mistura_motor_novo.pt`, `11_final_mistura.pt`, `10_final_mira.pt`). O
 `gbc063_submission.zip` definitivo, do time Fazueli, está na raiz do
 repositório; foi gerado de novo em 05/12, 9h, com o estágio 14 (21,0 MB).
+Na tarde de 05/12 a L3 treinou mais 28 blocos e cinco candidatos a estágio
+15 foram medidos: todos empatam com o 14 (seção "Mais 28 blocos da L3");
+o que mudou de verdade foi o treino, que deixou de gravar swap (seção
+"Linhagem L3").
 
 **Os números das seções "Busca por um estágio 13", "Motor atualizado pelo
 professor" e "Estágio 12" foram medidos no motor novo; todos os outros,
@@ -23,7 +27,8 @@ no motor antigo.**
 As seções de análise mais abaixo foram escritas até 23/11: nelas, "agente
 final" é o estágio 10, salvo quando o texto diz estágio 11 ou 12. Nas
 seções de 24 e 25/11, "agente final" e "agente atual" são o estágio 12. Nas
-medições da seção "Estágio 14", `nos` é o estágio 13.
+medições da seção "Estágio 14", `nos` é o estágio 13; das seções seguintes
+de 05/12 em diante, `nos` é o estágio 14.
 
 O painel com gráficos, vídeos e todas as decisões está em
 [`dashboard/index.html`](dashboard/index.html) (dados gerados por
@@ -389,7 +394,9 @@ a cada atualização e o vigia ([`scripts/mem_watch.sh`](scripts/mem_watch.sh)),
 que olhava só a porcentagem livre a cada 5 s, não pegou nenhuma. Isso só
 foi visto às 7h31, no fim do treino. O vigia agora encerra tudo quando o
 contador de swapouts cresce mais de 4 MB entre duas leituras, e as
-medições depois das 7h31 não gravaram swap (contador parado).
+medições depois das 7h31 não gravaram swap (contador parado). A causa foi
+achada à tarde (o alocador do macOS segurando memória já liberada) e está
+em "Linhagem L3".
 
 ### O estágio 14 contra tudo o que temos, e por que ele perde (05/12, 10h30 às 14h15)
 
@@ -542,7 +549,61 @@ treino é (a) um treino só do cenário "adversário com Artilheiro e nós
 sem", com o sorteio forçado no motor, que no melhor caso mexe em 20% das
 partidas contra adversários do nosso nível, e (b) mais força geral pelo
 caminho que deu o estágio 14 (mais blocos da L3 e novo conjunto). Os dois
-dependem de o treino caber na memória sem swap.
+dependem de o treino caber na memória sem swap. O caminho (b) foi feito
+na mesma tarde, na seção seguinte.
+
+### Mais 28 blocos da L3 e cinco candidatos a estágio 15 (05/12, 15h15 às 21h)
+
+Com o treino cabendo na memória (causa e correção em "Linhagem L3"), a L3
+foi do bloco 40 ao 68 das 15h15 às 18h31: 1.680 iterações, 104 milhões de
+amostras, 6 minutos por bloco depois das correções (10 mil amostras por
+segundo com 4 workers). Nenhum swap gravado depois das 15h38.
+
+Depois, tudo medido contra o estágio 14 (`nos`) em partidas inéditas, com
+as mesmas regras de jogo dos dois lados
+([dados](media/s15_busca.json)):
+
+| Candidato | Partidas | Vitórias | Saldo | ms por ação |
+| --- | --- | --- | --- | --- |
+| L3 no bloco 68, sozinha | 400 | 39,5% | −148 | 1,7 |
+| Conjunto rede atual (peso 4) + L3 bloco 68: o estágio 14 com a L3 nova | 800 | 51,2% | −2 | 3,0 |
+| Conjunto rede atual (4) + L3 bloco 40 + L3 bloco 68 | 800 | 49,0% | −8 | 4,3 |
+| Conjunto rede atual (2) + L3 bloco 68 | 800 | 48,9% | −24 | 3,2 |
+| e2: uma rede só, destilada do conjunto rede atual (4) + L3 bloco 68 (12 iterações, 7 min) | 800 | 51,0% | +7 | 2,0 |
+| Conjunto e2 (4) + L3 bloco 68 | 800 | 52,0% | +30 | 3,1 |
+| o mesmo, confirmação em outras sementes | 1.600 | 49,7% | −9 | 3,1 |
+
+(Os tempos por ação são os da medição, com 12 processos disputando a CPU;
+no teste do zip, sozinho, o estágio 14 gasta 1,0 ms.)
+
+Leitura:
+
+- **28 blocos a mais de L3 não mudaram o conjunto.** A L3 sozinha fazia
+  40,5% contra o estágio 13 no bloco 40 e faz 39,5% contra o 14 no bloco
+  68; como o 14 é uns 3 pontos mais forte que o 13, ela andou pouco. No
+  papel de segunda rede do conjunto, o bloco 68 empata com o bloco 40.
+- **Pôr as duas L3 juntas ou dar mais peso à L3 não ajuda** (49%).
+- **A destilada e2 joga igual ao estágio 14 com uma rede só** (51,0%, +7),
+  ou seja, metade do custo por jogada e um zip de 10 MB em vez de 21. Não
+  troquei o agente por isso: não há ganho de força e o tempo do estágio 14
+  (1,0 ms) já é folgado.
+- O conjunto e2 + L3 foi o melhor nas primeiras 800 (52,0%, +30) e
+  voltou a 49,7% nas 1.600 de confirmação: 50,5% em 2.400. Era ruído,
+  como o 52,4% da regra `focus` na madrugada.
+
+**O estágio 14 continua sendo o agente final.** Nada aqui chega perto dos
+55% do critério: são 5.200 partidas em que cinco variações do mesmo
+material (a rede atual e a L3) ficam entre 48,9% e 51,2%. A leitura é a
+mesma da análise das derrotas: entre agentes deste nível o resultado é o
+sorteio de classes, e mais treino da L3 ou outra forma de misturar as duas
+redes não mexe nisso. Um ganho novo teria de vir de material diferente
+(outra linhagem do zero, que custa de 7 a 10 horas de máquina para chegar
+perto da rede atual, ou o treino do cenário de desvantagem de classe).
+
+A destilação (`lab.distill`, 6 processos, 250 mil amostras por iteração)
+não gravou swap, mas levou a memória comprimida do sistema de 1,8 para
+6,8 GB; para rodar mais vezes, diminuir `--samples` ou `--procs`. Ela foi
+rodada com `MallocLargeCache=0` no ambiente.
 
 ## Motor atualizado pelo professor
 
@@ -777,7 +838,7 @@ ponto ([painel](media/hold5_keep_painel.json),
 [direto](media/hold5_keep_direto.json)). O saldo contra o heurístico fica
 em +1181; o estágio 11 fazia +1251.
 
-### Linhagem L3: no bloco 40, treino parado
+### Linhagem L3: no bloco 68, e por que o treino gravava swap
 
 A segunda linhagem do zero no motor novo (`runs/lin/L3`, semente 5, liga
 com as redes dos estágios 10, 11 e 12 e a L1) rodou em 25/11 das 11h24 às
