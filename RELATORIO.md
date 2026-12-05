@@ -1,6 +1,8 @@
 # Relatório — agente TankGrid
 
-Estado em 25/11/2026, 15h. **O agente final é o estágio 12**: uma rede
+Estado em 04/12/2026 (nenhum treino ou medição depois de 25/11, 16h31;
+a linhagem L3 ficou pausada, ver "Linhagem L3" na seção do estágio 12).
+**O agente final é o estágio 12**: uma rede
 com memória do time, destilada do conjunto formado pela rede do estágio 11
 e por uma linhagem nova, treinada do zero no motor atualizado pelo
 professor, mais a esquiva de tiros, a regra de mira e reposicionamento
@@ -253,6 +255,45 @@ painel iguais ao estágio 12 sem a regra, com diferença de no máximo 1
 ponto ([painel](media/hold5_keep_painel.json),
 [direto](media/hold5_keep_direto.json)). O saldo contra o heurístico fica
 em +1181; o estágio 11 fazia +1251.
+
+### Linhagem L3: pausada no bloco 18, pronta para retomar
+
+A segunda linhagem do zero no motor novo (`runs/lin/L3`, semente 5, liga
+com as redes dos estágios 10, 11 e 12 e a L1) rodou em 25/11 das 11h24 às
+16h31: imitação (120 iterações), PPO em liga (70) e 18 blocos completos
+de 60 iterações. O bloco 19 foi interrompido na iteração 19, quando a
+sessão de trabalho terminou; não era esse o plano (ela ia até as 19h).
+**A L3 ainda não foi medida nem misturada**, então o agente final continua
+sendo o estágio 12.
+
+Para continuar de onde parou (um treino por vez, na tomada):
+
+```bash
+STRONG="runs/lin/d1/snapshots/iter_0012.pt,runs/evo/r14_dist/snapshots/iter_0012.pt,runs/lin/L1/c24/snapshots/iter_00060.pt,runs/evo/r6_dist/snapshots/iter_0012.pt" \
+  caffeinate -is zsh scripts/lineage.sh L3 5 32 1 6 HH:MM > logs/lin_L3.log 2>&1
+```
+
+`HH:MM` é a hora de parar, no mesmo dia. O script pula as fases com
+marcador `DONE` e recomeça o bloco 19 a partir de
+`runs/lin/L3/c18/state.pt` (as 19 linhas já gravadas em
+`c19/metrics.jsonl` são da tentativa interrompida). Os arquivos de que
+essa retomada precisa estão no repositório, embora o resto de `runs/`
+(17 GB de checkpoints intermediários) fique só no disco local: os
+marcadores `DONE`, o estado do bloco 18, os finais dos blocos 16 a 18, o
+final do PPO em liga, o final da L1 e as três redes fortes da liga.
+
+Depois do treino, o passo seguinte é a mistura de três, medida contra o
+estágio 12 (`nos`) em partidas inéditas; só troca o agente com 55% ou
+mais em 400+ partidas e painel sem piora:
+
+```bash
+.venv/bin/python -m lab.distill --run runs/lin/e1 \
+  --init runs/lin/d1/snapshots/iter_0012.pt \
+  --teacher runs/lin/d1/snapshots/iter_0012.pt,runs/lin/L1/c24/snapshots/iter_00060.pt,runs/lin/L3/cNN/snapshots/iter_00060.pt \
+  --iters 36 --samples 250000 --rule aim_tower=1,aim_hunt=1,aim_step=8
+.venv/bin/python scripts/vs_teams.py --out=lin_e1_direto.json --seed=1010000 400 \
+  "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15,hold_keep=200:runs/lin/e1/snapshots/iter_0012.pt" nos
+```
 
 ## O jogo, em uma frase
 
