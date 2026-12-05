@@ -1,0 +1,44 @@
+[
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15,hold_keep=200,claim=50,spare=0:runs/lin/L3/c40/snapshots/iter_00060.pt",
+  "b": "nos",
+  "seed": 1170000,
+  "n": 400,
+  "win": 0.405,
+  "draw": 0.002,
+  "margin": -134.0,
+  "worst": -1408.0,
+  "score_a": 1063.0,
+  "score_b": 1197.0,
+  "ms": 1.78,
+  "nota": "transcrito da saída impressa de scripts/vs_teams.py (valores arredondados); o arquivo de saída não foi gravado por erro no caminho de --out"
+ },
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15,hold_keep=200,claim=50,spare=0:runs/ens/d1_L3c40.pt",
+  "b": "nos",
+  "seed": 1180000,
+  "n": 400,
+  "win": 0.505,
+  "draw": 0.0,
+  "margin": 4.0,
+  "worst": -1187.0,
+  "score_a": 1133.0,
+  "score_b": 1129.0,
+  "ms": 2.85,
+  "nota": "transcrito da saída impressa de scripts/vs_teams.py (valores arredondados); o arquivo de saída não foi gravado por erro no caminho de --out"
+ },
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15,hold_keep=200,claim=50,spare=0:runs/ens/d1x4_L3c40.pt",
+  "b": "nos",
+  "seed": 1190000,
+  "n": 400,
+  "win": 0.55,
+  "draw": 0.0,
+  "margin": 40.0,
+  "worst": -1355.0,
+  "score_a": 1148.0,
+  "score_b": 1108.0,
+  "ms": 2.82,
+  "nota": "transcrito da saída impressa de scripts/vs_teams.py (valores arredondados); o arquivo de saída não foi gravado por erro no caminho de --out"
+ }
+]

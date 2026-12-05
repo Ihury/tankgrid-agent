@@ -1,0 +1,19 @@
+[
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15,hold_keep=200,claim=50,spare=0:runs/ens/d1x4_L3c40.pt",
+  "b": "nos",
+  "n": 1600,
+  "seed": 1300000,
+  "win": 0.534375,
+  "draw": 0.0,
+  "margin": 41.26125,
+  "worst": -1218,
+  "score_a": 1149.19125,
+  "score_b": 1107.93,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 7.31125,
+  "deaths": 5.81,
+  "ms": 2.903226219934845
+ }
+]

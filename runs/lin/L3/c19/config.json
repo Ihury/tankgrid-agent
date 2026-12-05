@@ -65,5 +65,6 @@
  "iw_clip": 2.0,
  "critic_warmup": 0,
  "amp": 1,
- "rule": ""
+ "rule": "",
+ "opp_temp": 1.0
 }

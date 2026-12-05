@@ -1,17 +1,20 @@
 # Relatório — agente TankGrid
 
-Estado em 05/12/2026, 4h10. **O agente final é o estágio 13**: a rede do
-estágio 12 (com memória do time, destilada do conjunto formado pela rede
-do estágio 11 e por uma linhagem treinada do zero no motor atualizado pelo
-professor), a esquiva de tiros, a regra de mira e reposicionamento voltada
-às torres, a regra da 3ª torre e, desde esta madrugada, duas regras de
-coordenação entre os três tanques do time (seção "Busca por um estágio
-13"). Ele vence o estágio 12 em 55,6% de 800 partidas inéditas; o estágio
-12 vencia o 11 em 60,7% de 1.000. Os estágios anteriores continuam em
-`stages/` (`12_mistura_motor_novo.pt`, `11_final_mistura.pt`,
-`10_final_mira.pt`). O `gbc063_submission.zip` definitivo, do time
-Fazueli, está na raiz do repositório; foi gerado de novo em 05/12, 4h (mesmo agente das 2h23; o `agent.py`
-só ganhou opções desligadas).
+Estado em 05/12/2026, 9h10. **O agente final é o estágio 14**: um
+conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13, com
+peso 4, e a linhagem L3 treinada do zero no motor atualizado pelo
+professor, com peso 1), com as mesmas regras do estágio 13: esquiva de
+tiros, mira e reposicionamento voltados às torres, regra da 3ª torre e as
+duas regras de coordenação entre os três tanques. Ele vence o estágio 13
+em 53,4% de 1.600 partidas inéditas (53,7% em 2.000 contando a primeira
+medição) e soma +13021 de saldo no painel de 13 adversários, contra
++12720; **o ganho é real e pequeno, e ficou abaixo dos 55% que usamos
+como critério nas trocas anteriores** (seção "Estágio 14"). O estágio 13
+vencia o 12 em 55,6% de 800; o 12 vencia o 11 em 60,7% de 1.000. Os
+estágios anteriores continuam em `stages/` (`13_coordenacao.pt`,
+`12_mistura_motor_novo.pt`, `11_final_mistura.pt`, `10_final_mira.pt`). O
+`gbc063_submission.zip` definitivo, do time Fazueli, está na raiz do
+repositório; foi gerado de novo em 05/12, 9h, com o estágio 14 (21,0 MB).
 
 **Os números das seções "Busca por um estágio 13", "Motor atualizado pelo
 professor" e "Estágio 12" foram medidos no motor novo; todos os outros,
@@ -19,7 +22,8 @@ no motor antigo.**
 
 As seções de análise mais abaixo foram escritas até 23/11: nelas, "agente
 final" é o estágio 10, salvo quando o texto diz estágio 11 ou 12. Nas
-seções de 24 e 25/11, "agente final" e "agente atual" são o estágio 12.
+seções de 24 e 25/11, "agente final" e "agente atual" são o estágio 12. Nas
+medições da seção "Estágio 14", `nos` é o estágio 13.
 
 O painel com gráficos, vídeos e todas as decisões está em
 [`dashboard/index.html`](dashboard/index.html) (dados gerados por
@@ -281,6 +285,107 @@ Conclusão desta parte: no agente atual o que falta de dano em torre é
 quase todo estrutural (sem alvo, caminho de volta, torre que cai com bala
 no ar), e as regras que sobraram mexem em menos de 1% do dano.
 
+### Estágio 14: L3 até o bloco 40 e o conjunto 4:1 (05/12, 4h às 9h)
+
+Com as regras esgotadas, o resto da noite foi para "simplesmente treinar
+mais": a linhagem L3 (do zero no motor novo, parada no bloco 18 desde
+25/11) treinou sozinha na máquina das 4h04 às 7h31 e chegou ao bloco 40:
+22 blocos novos de 60 iterações, 123 milhões de amostras, na mesma liga
+(redes dos estágios 10, 11 e 12, a L1, os três últimos finais da própria
+L3 e os adversários programados).
+
+Medições contra o estágio 13 (`nos`), todas com as opções de jogo do
+estágio 13 e em sementes que não tinham sido usadas:
+
+| Candidato | Resultado | Partidas (sementes) |
+| --- | --- | --- |
+| L3 do bloco 40, sozinha | 40,5%, −134 | 400 (1170000) |
+| Conjunto na hora de jogar: rede atual + L3, pesos iguais | 50,5%, +4 | 400 (1180000) |
+| Conjunto: rede atual com peso 4 + L3 | 55,0%, +40 | 400 (1190000) |
+| O mesmo conjunto 4:1, confirmação | **53,4%, +41** | 1.600 (1300000) |
+
+Dados: [`media/s14_L3c40_resumo.json`](media/s14_L3c40_resumo.json)
+(três primeiras linhas, transcritas da saída impressa) e
+[`media/s14_ens_d1x4_L3c40_conf.json`](media/s14_ens_d1x4_L3c40_conf.json).
+
+O treino a mais rendeu: a L3 sozinha subiu de 33,5% (bloco 18, contra o
+estágio 12) para 40,5% (bloco 40, contra o estágio 13, que é mais forte),
+e o conjunto com ela passou de abaixo de 50% para acima. O conjunto 4:1 é
+melhor que o estágio 13 com folga estatística (53,4% em 1.600 partidas
+inéditas, erro-padrão de 1,25 ponto; somando as 400 primeiras, 53,7% em
+2.000, saldo +41 nas duas medições), mas **fica abaixo dos 55% do
+critério de troca**, como a rodada 7 do ciclo de população (54,3%) e a
+`claim` sozinha (53,1%) ficaram. O conjunto custa o dobro por ação (duas
+redes; 2,9 ms com 12 processos disputando a CPU, contra 1,8 ms de uma
+rede nas mesmas condições) e o `policy.pt` dele tem 23,6 MB (limite do
+`submit.py`: 50 MB).
+
+Painel, 200 partidas por linha, mesmas sementes (900000+) e mesmos
+adversários do painel do estágio 13
+([`media/s14_ens_painel.json`](media/s14_ens_painel.json)):
+
+| Adversário | Estágio 13 | Conjunto 4:1 |
+| --- | --- | --- |
+| heurístico | 100%, +1199 | 100%, +1181 |
+| aleatório | 100%, +1601 | 100%, +1596 |
+| bot hunter | 100%, +1167 | 100%, +1239 |
+| bot deathball | 99,5%, +1025 | 99,5%, +1085 |
+| bot turtle | 100%, +995 | 99%, +964 |
+| bot rush | 98%, +908 | 98,5%, +942 |
+| professor programado | 98,5%, +881 | 99%, +972 |
+| bot brawler | 96%, +900 | 98%, +996 |
+| PPO 2 (amostrando) | 100%, +1200 | 100%, +1210 |
+| PPO 2 (maior pontuação) | 98,5%, +1049 | 99%, +1044 |
+| estágio 07 | 99%, +843 | 96%, +816 |
+| estágio 09 | 93%, +696 | 95,5%, +726 |
+| estágio 10 | 65%, +255 | 68,5%, +251 |
+| **soma dos saldos** | **+12720** | **+13021** |
+
+7 linhas sobem e 6 caem, a pior em 31 pontos (turtle). Contra o
+estágio 07 as vitórias vão de 99,0% para 96,0% (6 derrotas a mais em 200)
+e contra o brawler sobem de 96,0% para 98,0%.
+
+**Decisão: o conjunto 4:1 virou o estágio 14, sabendo que ele não bate os
+55%.** O critério das trocas anteriores tem duas partes. O painel não
+piora (a soma sobe 301 pontos, 2,4%). O confronto direto deu 55,0% nas
+400 primeiras partidas inéditas, mas a confirmação, quatro vezes maior,
+deu 53,4%: a melhor estimativa do ganho é 3,5 pontos, não 5. Os 55%
+existem para não adotar ruído de medições de 400 partidas (erro-padrão de
+2,5 pontos); aqui são 2.000 partidas inéditas, 3,3 erros-padrão acima de
+50%, com o mesmo saldo (+40 e +41) nas duas medições e o painel
+concordando. Para o torneio, um agente que é melhor por pouco continua
+sendo o melhor que temos, e a troca não mexe em regra nenhuma. O que ela
+custa: duas redes por decisão (1,00 ms por ação no teste do zip, contra
+0,64 ms) e um `policy.pt` de 23,6 MB (zip de 21,0 MB; limites do
+`submit.py`: 50 e 60 MB). **Se o time preferir manter a regra dos 55% à
+risca**, voltar é um comando: copiar `stages/13_coordenacao.pt` para
+`checkpoints/policy.pt` e rodar `python submit.py`.
+
+O arquivo `stages/14_conjunto_l3.pt` (copiado para
+`checkpoints/policy.pt` em 05/12, 8h58) tem as duas redes, os pesos 4 e 1
+e as opções de jogo do estágio 13; o `agent.py` não mudou (ele já somava
+as log-probabilidades dos membros com os pesos do arquivo). O zip jogado
+fora do repositório com o motor do professor: 12 vitórias em 12
+(heurístico, aleatório e parado, dos dois lados, metade das partidas sem
+chamar `reset()`); 1,00 ms por ação em média, 99% das ações em até
+1,21 ms, máximo 1,86 ms.
+
+Não deu tempo de destilar o conjunto numa rede só (o que voltaria a
+0,6 ms por ação) nem de testar outros pesos; a destilação exige treino na
+GPU, e o treino desta noite gravou swap (abaixo).
+
+**Swap durante o treino.** O time pediu que a máquina não entrasse em
+swap. Às 3h29 o treino e uma medição de 12 processos rodaram juntos por
+4 minutos e o swap cresceu 40 MB; a partir daí foi um de cada vez. Mesmo
+assim, o treino da L3 sozinho gravou cerca de 780 MB de swap entre 4h16 e
+7h20 (contador de swapouts de 13.296.791 para 13.346.523 páginas de
+16 KB), em umas 25 rajadas curtas: a memória livre oscila entre 17% e 82%
+a cada atualização e o vigia ([`scripts/mem_watch.sh`](scripts/mem_watch.sh)),
+que olhava só a porcentagem livre a cada 5 s, não pegou nenhuma. Isso só
+foi visto às 7h31, no fim do treino. O vigia agora encerra tudo quando o
+contador de swapouts cresce mais de 4 MB entre duas leituras, e as
+medições depois das 7h31 não gravaram swap (contador parado).
+
 ## Motor atualizado pelo professor
 
 Em 22/11 o professor publicou correções no motor (`arena/tankgrid/`, PRs
@@ -514,7 +619,7 @@ ponto ([painel](media/hold5_keep_painel.json),
 [direto](media/hold5_keep_direto.json)). O saldo contra o heurístico fica
 em +1181; o estágio 11 fazia +1251.
 
-### Linhagem L3: pausada no bloco 18, pronta para retomar
+### Linhagem L3: no bloco 40, treino parado
 
 A segunda linhagem do zero no motor novo (`runs/lin/L3`, semente 5, liga
 com as redes dos estágios 10, 11 e 12 e a L1) rodou em 25/11 das 11h24 às
@@ -528,7 +633,15 @@ sendo o estágio 12.
 estágio 12) e a mistura de três, feita (48,8%). Nenhuma das duas serviu;
 ver "Busca por um estágio 13".
 
-Para continuar de onde parou (um treino por vez, na tomada):
+*Atualização de 05/12, 7h31:* a L3 foi retomada das 4h04 às 7h31 e
+chegou ao bloco 40 (22 blocos novos, 1.320 iterações, 123 milhões de
+amostras). Sozinha ela faz 40,5% contra o estágio 13; em conjunto com a
+rede atual, 53,4% (ver "Estágio 14"). **Esse
+treino, do jeito que está configurado, não cabe na memória da máquina sem
+swap** (ver a mesma seção); antes de rodar de novo, reduzir os workers ou
+os ambientes por worker e conferir o contador de swapouts.
+
+O comando usado (um treino por vez, na tomada, sem medições junto):
 
 ```bash
 STRONG="runs/lin/d1/snapshots/iter_0012.pt,runs/evo/r14_dist/snapshots/iter_0012.pt,runs/lin/L1/c24/snapshots/iter_00060.pt,runs/evo/r6_dist/snapshots/iter_0012.pt" \
@@ -536,12 +649,11 @@ STRONG="runs/lin/d1/snapshots/iter_0012.pt,runs/evo/r14_dist/snapshots/iter_0012
 ```
 
 `HH:MM` é a hora de parar, no mesmo dia. O script pula as fases com
-marcador `DONE` e recomeça o bloco 19 a partir de
-`runs/lin/L3/c18/state.pt` (as 19 linhas já gravadas em
-`c19/metrics.jsonl` são da tentativa interrompida). Os arquivos de que
-essa retomada precisa estão no repositório, embora o resto de `runs/`
-(17 GB de checkpoints intermediários) fique só no disco local: os
-marcadores `DONE`, o estado do bloco 18, os finais dos blocos 16 a 18, o
+marcador `DONE` e recomeça do bloco 41 a partir de
+`runs/lin/L3/c40/state.pt` (o bloco 41 foi interrompido na iteração 2).
+Os arquivos de que essa retomada precisa estão no repositório, embora o
+resto de `runs/` (checkpoints intermediários) fique só no disco local: os
+marcadores `DONE`, o estado do bloco 40, os finais dos blocos 38 a 40, o
 final do PPO em liga, o final da L1 e as três redes fortes da liga.
 
 Depois do treino, o passo seguinte é a mistura de três, medida contra o
@@ -1259,7 +1371,7 @@ por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
 | Mais rodadas do ciclo de população | Rodadas 3 e 4: 51,0% e 52,7%, rejeitadas. Conjunto de todas as redes destiladas: 52,3%. Saturou. |
 | Rodada 7 do ciclo de população (sobre a rede retreinada) | Destilada fez 54,3% contra a base, abaixo dos 55% exigidos; os quatro ramos ficaram entre 35% e 48%. |
 | Rodada 15 do ciclo de população, no motor novo (24/11) | Destilada fez 50,7% contra a base e 51,8% contra o agente atual em 600 partidas inéditas; painel de 13 adversários empatado dentro do ruído. Mantido o estágio 11. |
-| Linhagem L3 sozinha e misturada (05/12) | 33,5% contra o estágio 12; conjuntos com ela e a destilação de três ficam em 44% a 49%. |
+| Linhagem L3 sozinha e misturada (05/12) | No bloco 18: 33,5% contra o estágio 12; conjuntos com ela e a destilação de três ficam em 44% a 49%. Com mais 22 blocos de treino (bloco 40) ela entrou no estágio 14. |
 | PPO a partir da rede do estágio 12, liga em argmax e regra de mira no treino (X1, 05/12) | 42,8%, 48,0%, 44,2% e 44,8% contra o estágio 12 nas iterações 70, 140, 210 e 280: fica em torno de 45%. O mesmo treino a partir da L3 (X3) fez 34,2%. |
 | Iteração de especialista com busca (05/12) | Rótulo não se repete entre cenários (correlação 0,08); abandonada antes do treino. |
 | Tiro antecipado na torre nossa que vai cair, `prefire` (05/12) | 3 balas úteis a mais por partida; o oráculo acha 41, quase todas quando o tanque já tem outra torre na mira. |
@@ -1436,6 +1548,10 @@ python scripts/prefire_debug.py 8 prefire=3           # tiro antecipado: orácul
 python scripts/vs_teams.py --seed=1130000 800 \
     cfg:claim=50,spare=0:stages/12_mistura_motor_novo.pt ${E12}     # 55,6%
 zsh scripts/mem_watch.sh &      # vigia a memória e derruba as medições antes do swap
+# Estágio 14 (E13 = o agente do estágio 13; depois da troca, `nos` é o 14)
+E13=nos:stages/13_coordenacao.pt; P=temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15,hold_keep=200,claim=50,spare=0
+python scripts/mk_ens.py runs/ens/d1x4_L3c40.pt "runs/lin/d1/snapshots/iter_0012.pt*4" runs/lin/L3/c40/snapshots/iter_00060.pt
+python scripts/vs_teams.py --out=conf.json --seed=1300000 1600 "cfg:${P}:runs/ens/d1x4_L3c40.pt" ${E13}   # 53,4%
 ```
 
 Cuidado com a GPU do Mac (MPS, float16): com a memória da máquina
@@ -1447,8 +1563,8 @@ zero) e as medições rodam com o treino parado.
 ## Pendências que dependem do time
 
 - Feito em 24/11: `equipe.json` com o nome do time e os dois integrantes,
-  e `gbc063_submission.zip` gerado na raiz (regerado em 05/12, 4h, com
-  o estágio 13). Se o `agent.py` ou os pesos
+  e `gbc063_submission.zip` gerado na raiz (regerado em 05/12, 9h, com
+  o estágio 14). Se o `agent.py` ou os pesos
   mudarem, é preciso rodar `python submit.py` de novo.
 - Confirmar com o professor como o saldo de placar do desempate é
   calculado. Se não for a soma de (pontos pró − pontos contra), segurar a

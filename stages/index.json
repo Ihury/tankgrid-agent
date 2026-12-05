@@ -48,7 +48,11 @@
   "file": "stages/12_mistura_motor_novo.pt"
  },
  "13_coordenacao": {
-  "source": "mesma rede do estágio 12 (runs/lin/d1/snapshots/iter_0012.pt) e mesmas regras, mais duas regras de coordenação entre os três tanques do time: reserva de casa (play.claim = 50) e torre que já vai cair tratada como nossa na mira (play.spare = 0) — agente final",
+  "source": "mesma rede do estágio 12 (runs/lin/d1/snapshots/iter_0012.pt) e mesmas regras, mais duas regras de coordenação entre os três tanques do time: reserva de casa (play.claim = 50) e torre que já vai cair tratada como nossa na mira (play.spare = 0) — agente final até 05/12, 9h",
   "file": "stages/13_coordenacao.pt"
+ },
+ "14_conjunto_l3": {
+  "source": "conjunto de duas redes na hora de jogar: a rede dos estágios 12 e 13 (runs/lin/d1/snapshots/iter_0012.pt, peso 4) e a linhagem L3 no bloco 40 (runs/lin/L3/c40/snapshots/iter_00060.pt, peso 1), com as mesmas regras do estágio 13 — agente final",
+  "file": "stages/14_conjunto_l3.pt"
  }
 }
