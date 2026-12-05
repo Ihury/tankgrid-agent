@@ -3,7 +3,7 @@
   "title": "TankGrid",
   "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
   "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo.",
-  "done": "agente final (estágio 14) definido em 05/12, 9h: conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13 com peso 4 e a linhagem L3 com peso 1) e as regras do estágio 13; vence o estágio 13 em 53,4% de 1.600 partidas inéditas e soma +13021 no painel de 13 adversários, contra +12720"
+  "done": "agente final (estágio 14) definido em 05/12, 9h: conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13 com peso 4 e a linhagem L3 com peso 1) e as regras do estágio 13; vence o estágio 13 em 53,4% de 3.200 partidas inéditas e soma +13021 no painel de 13 adversários, contra +12720"
  },
  "pipeline": [
   {
@@ -439,16 +439,22 @@
   {
    "title": "Adotar um ganho de 53,4%, abaixo dos 55% do critério?",
    "when": "05/12, 9h",
-   "finding": "Sim, com o registro de que o critério não foi batido. Os 55% protegem contra ruído em medições de 400 partidas; aqui a confirmação tem 1.600 partidas inéditas (53,4%, erro-padrão de 1,25 ponto), o saldo se repete (+40 e +41) e o painel sobe 301 pontos na soma. Voltar ao estágio 13 é copiar stages/13_coordenacao.pt para checkpoints/policy.pt e rodar python submit.py.",
-   "evidence": "media/s14_L3c40_resumo.json, media/s14_ens_d1x4_L3c40_conf.json, media/s14_ens_painel.json"
+   "finding": "Sim, com o registro de que o critério não foi batido. Os 55% protegem contra ruído em medições de 400 partidas; aqui a confirmação tem 1.600 partidas inéditas (53,4%, erro-padrão de 1,25 ponto), o saldo se repete (+40 e +41) e o painel sobe 301 pontos na soma. Uma segunda confirmação depois da troca repetiu 53,4% (+46) em mais 1.600 partidas. Voltar ao estágio 13 é copiar stages/13_coordenacao.pt para checkpoints/policy.pt e rodar python submit.py.",
+   "evidence": "media/s14_L3c40_resumo.json, media/s14_ens_d1x4_L3c40_conf.json, media/s14_ens_painel.json, media/s14_final_conf2.json"
   }
  ],
  "results": [
   {
-   "match": "Agente final (estágio 14) × estágio 13, confirmação em sementes inéditas",
+   "match": "Agente final (estágio 14) × estágio 13, primeira confirmação em sementes inéditas",
    "n": 1600,
    "win": "53,4%",
    "margin": "+41"
+  },
+  {
+   "match": "Agente final (estágio 14) × estágio 13, segunda confirmação (arquivo instalado)",
+   "n": 1600,
+   "win": "53,4%",
+   "margin": "+46"
   },
   {
    "match": "Conjunto 4:1 (estágio 14) × estágio 13, primeira medição",
@@ -1165,7 +1171,7 @@
   {
    "k": "Vitórias contra o agente final anterior",
    "v": "53,4%",
-   "s": "estágio 14 × estágio 13 · 1.600 partidas em sementes inéditas · abaixo dos 55% das trocas anteriores"
+   "s": "estágio 14 × estágio 13 · 3.200 partidas em sementes inéditas (duas confirmações) · abaixo dos 55% das trocas anteriores"
   },
   {
    "k": "Saldo médio contra o heurístico",

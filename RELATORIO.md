@@ -1,13 +1,13 @@
 # Relatório — agente TankGrid
 
-Estado em 05/12/2026, 9h10. **O agente final é o estágio 14**: um
+Estado em 05/12/2026, 9h30. **O agente final é o estágio 14**: um
 conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13, com
 peso 4, e a linhagem L3 treinada do zero no motor atualizado pelo
 professor, com peso 1), com as mesmas regras do estágio 13: esquiva de
 tiros, mira e reposicionamento voltados às torres, regra da 3ª torre e as
 duas regras de coordenação entre os três tanques. Ele vence o estágio 13
-em 53,4% de 1.600 partidas inéditas (53,7% em 2.000 contando a primeira
-medição) e soma +13021 de saldo no painel de 13 adversários, contra
+em 53,4% de 3.200 partidas inéditas (duas confirmações de 1.600, 53,4%
+cada; 53,6% em 3.600 contando a primeira medição) e soma +13021 de saldo no painel de 13 adversários, contra
 +12720; **o ganho é real e pequeno, e ficou abaixo dos 55% que usamos
 como critério nas trocas anteriores** (seção "Estágio 14"). O estágio 13
 vencia o 12 em 55,6% de 800; o 12 vencia o 11 em 60,7% de 1.000. Os
@@ -303,17 +303,20 @@ estágio 13 e em sementes que não tinham sido usadas:
 | Conjunto na hora de jogar: rede atual + L3, pesos iguais | 50,5%, +4 | 400 (1180000) |
 | Conjunto: rede atual com peso 4 + L3 | 55,0%, +40 | 400 (1190000) |
 | O mesmo conjunto 4:1, confirmação | **53,4%, +41** | 1.600 (1300000) |
+| Segunda confirmação, depois da troca: o `policy.pt` instalado contra `stages/13_coordenacao.pt` | **53,4%, +46** | 1.600 (1400000) |
 
 Dados: [`media/s14_L3c40_resumo.json`](media/s14_L3c40_resumo.json)
 (três primeiras linhas, transcritas da saída impressa) e
-[`media/s14_ens_d1x4_L3c40_conf.json`](media/s14_ens_d1x4_L3c40_conf.json).
+[`media/s14_ens_d1x4_L3c40_conf.json`](media/s14_ens_d1x4_L3c40_conf.json),
+[`media/s14_final_conf2.json`](media/s14_final_conf2.json).
 
 O treino a mais rendeu: a L3 sozinha subiu de 33,5% (bloco 18, contra o
 estágio 12) para 40,5% (bloco 40, contra o estágio 13, que é mais forte),
 e o conjunto com ela passou de abaixo de 50% para acima. O conjunto 4:1 é
-melhor que o estágio 13 com folga estatística (53,4% em 1.600 partidas
-inéditas, erro-padrão de 1,25 ponto; somando as 400 primeiras, 53,7% em
-2.000, saldo +41 nas duas medições), mas **fica abaixo dos 55% do
+melhor que o estágio 13 com folga estatística (53,4% nas duas
+confirmações de 1.600 partidas inéditas; juntas, erro-padrão de 0,9
+ponto; somando as 400 primeiras, 53,6% em 3.600, saldo entre +40 e +46
+nas três medições), mas **fica abaixo dos 55% do
 critério de troca**, como a rodada 7 do ciclo de população (54,3%) e a
 `claim` sozinha (53,1%) ficaram. O conjunto custa o dobro por ação (duas
 redes; 2,9 ms com 12 processos disputando a CPU, contra 1,8 ms de uma
@@ -351,9 +354,11 @@ piora (a soma sobe 301 pontos, 2,4%). O confronto direto deu 55,0% nas
 400 primeiras partidas inéditas, mas a confirmação, quatro vezes maior,
 deu 53,4%: a melhor estimativa do ganho é 3,5 pontos, não 5. Os 55%
 existem para não adotar ruído de medições de 400 partidas (erro-padrão de
-2,5 pontos); aqui são 2.000 partidas inéditas, 3,3 erros-padrão acima de
-50%, com o mesmo saldo (+40 e +41) nas duas medições e o painel
-concordando. Para o torneio, um agente que é melhor por pouco continua
+2,5 pontos); aqui eram 2.000 partidas inéditas na hora da decisão, 3,3
+erros-padrão acima de 50%, com o mesmo saldo (+40 e +41) nas duas
+medições e o painel concordando. Uma segunda confirmação, rodada depois
+da troca com o arquivo já instalado, repetiu o número (53,4%, +46 em
+1.600): no total, 3.600 partidas e 4,3 erros-padrão. Para o torneio, um agente que é melhor por pouco continua
 sendo o melhor que temos, e a troca não mexe em regra nenhuma. O que ela
 custa: duas redes por decisão (1,00 ms por ação no teste do zip, contra
 0,64 ms) e um `policy.pt` de 23,6 MB (zip de 21,0 MB; limites do
