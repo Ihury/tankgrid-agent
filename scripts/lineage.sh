@@ -36,6 +36,9 @@ LIMIT=$(date -j -f '%Y-%m-%d %H:%M' "$(date '+%Y-%m-%d') $END" '+%s')
 # RULE=aim_tower=1,... aplica a regra de mira dentro do jogo nas fases de PPO.
 RULE_OPT=()
 [[ -n "$RULE" ]] && RULE_OPT=(--rule "$RULE")
+# EXTRA="--reward death=0.5,damage=0.01": opções a mais do train.py nas fases
+# de PPO (a imitação não usa recompensa). MAXK=N: para depois do bloco N.
+EXTRA_OPT=(${=EXTRA})
 
 before_end() {  # verdadeiro enquanto não passou da hora-limite
     [[ $(date '+%s') -lt $LIMIT ]]
@@ -66,12 +69,13 @@ phase ppo1 --init $D/bc/state.pt --init-temperature 0.5 \
     --iters 70 --envs-per-worker 30 --worker-device mps \
     --c-bc 0 --lr 2e-4 --lr-final 1.8e-4 --ent 0.003 --ent-final 0.0027 \
     --target-kl 0.02 --p-past 0.25 --sync 0 --offpolicy 1 --bots $BOTS1 \
-    $RULE_OPT
+    $RULE_OPT $EXTRA_OPT
 
 PREV=$D/ppo1/state.pt
 OWN="$D/ppo1/snapshots/iter_00070.pt,$D/bc/snapshots/iter_00120.pt"
 k=1
 while true; do
+    [[ -n "$MAXK" && $k -gt $MAXK ]] && break
     run=$D/c$(printf '%02d' $k)
     if [[ ! -f $run/DONE ]]; then
         before_end || break
@@ -81,7 +85,7 @@ while true; do
         --lr 1.5e-4 --lr-final 1.5e-4 --ent 0.002 --ent-final 0.002 \
         --target-kl 0.02 --sync 0 --offpolicy 1 --max-snapshots 50 \
         --snapshot-every 20 --save-every 20 \
-        --extra-ckpts "$STRONG,$OWN" --bots $BOTS2 $RULE_OPT
+        --extra-ckpts "$STRONG,$OWN" --bots $BOTS2 $RULE_OPT $EXTRA_OPT
     PREV=$run/state.pt
     # na liga do próximo bloco: os 3 últimos finais desta linhagem
     OWN="$D/ppo1/snapshots/iter_00070.pt"

@@ -26,7 +26,9 @@ while true; do
     fi
     if [[ -n "$prev" && $((out - prev)) -gt 256 ]]; then
         echo "$(date '+%H:%M:%S') SWAP +$((out - prev)) páginas (livre ${free}%): encerrando tudo" >> logs/mem_watch.log
-        kill_tree "scripts/vs_teams.py"; kill_tree "lab.distill"; kill_tree "lab.expert2"; kill_tree "train.py"; kill_tree "scripts/lineage.sh"
+        # as cadeias primeiro, para não seguirem para a etapa seguinte
+        kill_tree "scripts/fila_abate.sh"; kill_tree "scripts/noite_l5.sh"; kill_tree "scripts/lineage.sh"
+        kill_tree "scripts/vs_teams.py"; kill_tree "lab.distill"; kill_tree "lab.expert2"; kill_tree "train.py"
     fi
     prev=$out
     if [[ ${free:-100} -lt 15 ]]; then
