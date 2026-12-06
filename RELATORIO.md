@@ -1,20 +1,22 @@
 # Relatório — agente TankGrid
 
-Estado em 06/12/2026, 10h30. **O agente final é o estágio 14**: um
+Estado em 06/12/2026, 16h. **O agente final é o estágio 15**: um
 conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13, com
-peso 4, e a linhagem L3 treinada do zero no motor atualizado pelo
+peso 4, e a linhagem L4 treinada do zero no motor atualizado pelo
 professor, com peso 1), com as mesmas regras do estágio 13: esquiva de
 tiros, mira e reposicionamento voltados às torres, regra da 3ª torre e as
-duas regras de coordenação entre os três tanques. Ele vence o estágio 13
-em 53,4% de 3.200 partidas inéditas (duas confirmações de 1.600, 53,4%
-cada; 53,6% em 3.600 contando a primeira medição) e soma +13021 de saldo no painel de 13 adversários, contra
-+12720; **o ganho é real e pequeno, e ficou abaixo dos 55% que usamos
-como critério nas trocas anteriores** (seção "Estágio 14"). O estágio 13
+duas regras de coordenação entre os três tanques. Ele vence o estágio 14
+em 53,5% de 10.000 partidas inéditas (7 erros-padrão acima de 50%) e soma
++13301 de saldo no painel de 13 adversários, contra +13021; **o ganho é
+real e pequeno, e ficou abaixo dos 55% que usamos como critério até o
+estágio 13** (seção "Estágio 15"). O estágio 14 era o mesmo conjunto com a
+linhagem L3 no lugar da L4 e vencia o 13 em 53,4% de 3.200 partidas; o 13
 vencia o 12 em 55,6% de 800; o 12 vencia o 11 em 60,7% de 1.000. Os
-estágios anteriores continuam em `stages/` (`13_coordenacao.pt`,
-`12_mistura_motor_novo.pt`, `11_final_mistura.pt`, `10_final_mira.pt`). O
-`gbc063_submission.zip` definitivo, do time Fazueli, está na raiz do
-repositório; foi gerado de novo em 05/12, 9h, com o estágio 14 (21,0 MB).
+estágios anteriores continuam em `stages/` (`14_conjunto_l3.pt`,
+`13_coordenacao.pt`, `12_mistura_motor_novo.pt`, `11_final_mistura.pt`,
+`10_final_mira.pt`). O `gbc063_submission.zip` definitivo, do time
+Fazueli, está na raiz do repositório; foi gerado de novo em 06/12, 15h26,
+com o estágio 15 (21,0 MB).
 Na tarde de 05/12 a L3 treinou mais 28 blocos e cinco candidatos a estágio
 15 foram medidos: todos empatam com o 14 (seção "Mais 28 blocos da L3");
 o que mudou de verdade foi o treino, que deixou de gravar swap (seção
@@ -28,7 +30,8 @@ As seções de análise mais abaixo foram escritas até 23/11: nelas, "agente
 final" é o estágio 10, salvo quando o texto diz estágio 11 ou 12. Nas
 seções de 24 e 25/11, "agente final" e "agente atual" são o estágio 12. Nas
 medições da seção "Estágio 14", `nos` é o estágio 13; das seções seguintes
-de 05/12 em diante, `nos` é o estágio 14.
+de 05/12 em diante, `nos` é o estágio 14, até a última medição da seção
+"Estágio 15", em que `nos` já é o estágio 15.
 
 O painel com gráficos, vídeos e todas as decisões está em
 [`dashboard/index.html`](dashboard/index.html) (dados gerados por
@@ -662,12 +665,18 @@ Leitura:
   três redes ainda custaria uns 40% a mais de tempo por jogada e um zip de
   31 MB.
 
-**O estágio 14 continua sendo o agente final; o zip não mudou.** Não
+**Naquele momento (06/12, 10h30) o estágio 14 continuou sendo o agente
+final e o zip não mudou.** Não
 rodei o painel de 13 adversários nem a destilação dos três, porque os
 dois só serviriam para um candidato confirmado. Com isto, as três
 linhagens do zero no motor novo (L1, L3, L4) dão o mesmo retrato: sozinhas
 ficam perto de 40% contra o agente atual e, no conjunto, valem de 0 a 2
 pontos. Mais uma linhagem pela mesma receita não deve mudar o resultado.
+
+**Correção, 06/12, 15h30:** a medição de 10 mil partidas da seção seguinte
+mostrou que a leitura acima subestimou o conjunto de duas redes. Ele vale
+3,5 pontos sobre o estágio 14, e as 1.600 partidas de confirmação (51,4%)
+tinham caído no lado baixo do ruído. Ele virou o estágio 15.
 
 Para retomar a L4: `runs/lin/L4/c82/state.pt`. Os conjuntos medidos estão
 em `runs/ens/d1x4_L4c82.pt` e `runs/ens/d1x4_L3c40_L4c82.pt` (fora do
@@ -677,6 +686,110 @@ Um cuidado de medição que apareceu aqui: o `caffeinate` do treino termina
 com ele, e o Mac voltou a dormir às 7h39 com a primeira medição rodando
 (400 partidas levaram 28 minutos em vez de 8). Medições longas também
 precisam de `caffeinate -is`.
+
+### Estágio 15: a L4 no lugar da L3, medido em 10 mil partidas (06/12, 10h57 às 15h50)
+
+A seção anterior terminou numa dúvida: o conjunto da rede atual com a L4
+parecia valer 1 a 2 pontos, e 3.200 partidas não separavam isso do ruído.
+O time perguntou se o estágio 14 ainda podia melhorar e pediu a medição
+grande. A regra ficou escrita antes de rodar
+([`scripts/l4_10k.sh`](scripts/l4_10k.sh), commit `ecf4689`): trocar a L3
+pela L4 dentro do conjunto (mesmo custo, duas redes com pesos 4 e 1) só
+se o conjunto fizesse 51,5% ou mais em 10.000 partidas inéditas contra o
+estágio 14, o que dá 3 erros-padrão acima de 50%, e se o painel de 13
+adversários não piorasse na soma.
+
+```bash
+.venv/bin/python scripts/detach.py logs/l4_10k.log \
+    caffeinate -is zsh scripts/l4_10k.sh
+```
+
+Cinco lotes de 2.000 partidas, sementes 1910000 a 1919999, mesmas regras
+de jogo dos dois lados, 12 processos
+([lote 1](media/l4_10k_1.json), [2](media/l4_10k_2.json),
+[3](media/l4_10k_3.json), [4](media/l4_10k_4.json),
+[5](media/l4_10k_5.json)):
+
+| Lote | Partidas | Vitórias | Saldo | Placar médio |
+| --- | --- | --- | --- | --- |
+| 1 | 2.000 | 53,2% | +39 | 1151 a 1111 |
+| 2 | 2.000 | 53,8% | +47 | 1155 a 1108 |
+| 3 | 2.000 | 54,6% | +56 | 1159 a 1104 |
+| 4 | 2.000 | 51,6% | +29 | 1146 a 1117 |
+| 5 | 2.000 | 54,3% | +39 | 1151 a 1111 |
+| **total** | **10.000** | **53,5%** | **+42** | **1152 a 1110** |
+
+São 5.351 vitórias, 6 empates e 4.643 derrotas: 7,0 erros-padrão acima de
+50%. Os cinco lotes ficaram acima de 51,5%.
+
+Painel, 200 partidas por linha, mesmas sementes (900000+) e mesmos
+adversários do painel do estágio 14
+([`media/s15_ens_painel.json`](media/s15_ens_painel.json), rodado com
+[`scripts/painel.sh`](scripts/painel.sh)):
+
+| Adversário | Estágio 14 | Conjunto com a L4 |
+| --- | --- | --- |
+| heurístico | 100%, +1181 | 100%, +1248 |
+| aleatório | 100%, +1596 | 100%, +1600 |
+| bot hunter | 100%, +1239 | 100%, +1198 |
+| bot deathball | 99,5%, +1085 | 100%, +1103 |
+| bot turtle | 99%, +964 | 98%, +976 |
+| bot rush | 98,5%, +942 | 100%, +987 |
+| professor programado | 99%, +972 | 98,5%, +956 |
+| bot brawler | 98%, +996 | 99%, +940 |
+| PPO 2 (amostrando) | 100%, +1210 | 100%, +1211 |
+| PPO 2 (maior pontuação) | 99%, +1044 | 99%, +1057 |
+| estágio 07 | 96%, +816 | 97,5%, +866 |
+| estágio 09 | 95,5%, +726 | 97%, +804 |
+| estágio 10 | 68,5%, +251 | 76%, +355 |
+| **soma dos saldos** | **+13021** | **+13301** |
+
+10 linhas sobem e 3 caem, a pior em 56 pontos (brawler). A maior subida
+é contra o estágio 10: de 68,5% para 76,0% das vitórias.
+
+**Decisão: o conjunto com a L4 virou o estágio 15.** As duas partes da
+regra passaram: 53,5% em 10.000 partidas (pedia 51,5%) e painel 280
+pontos acima (2,2%). O custo não muda: duas redes por decisão (3,0 ms por
+ação com 12 processos disputando a CPU, igual ao estágio 14), `policy.pt`
+de 23,6 MB e zip de 21,0 MB. As regras de jogo são as mesmas do estágio
+13 e o `agent.py` não mudou.
+
+O que este resultado é e o que não é:
+
+- **O ganho é do tamanho do anterior.** O estágio 14 passou do 13 com
+  53,4%; o 15 passa do 14 com 53,5%. Os dois ficam abaixo dos 55% que
+  valeram até o estágio 13. A diferença é a quantidade de evidência: aqui
+  são 10.000 partidas escolhidas antes de olhar o resultado.
+- **A confirmação de 1.600 partidas da manhã (51,4%) estava no lado baixo
+  do ruído.** O erro-padrão dela é 1,25 ponto, e 51,4% fica a 1,7
+  erro-padrão de 53,5%. Somando tudo o que este conjunto jogou contra o
+  estágio 14 (800 + 1.600 + 10.000), ele faz 53,2% em 12.400 partidas.
+  Diferenças de 2 a 4 pontos só aparecem com milhares de partidas; as
+  medições de 800 e 1.600 das seções anteriores não tinham como
+  enxergá-las.
+- **Não medi o estágio 15 contra o 13 direto**, nem o conjunto de três
+  redes (rede atual + L3 + L4) contra o estágio 15. O de três redes fez
+  51,6% contra o 14 nas 1.600 partidas de confirmação, com 40% a mais de
+  tempo por jogada; pode valer o mesmo que o estágio 15 ou um pouco mais,
+  e só outra medição de 10 mil partidas diria.
+
+O arquivo `stages/15_conjunto_l4.pt` (copiado para `checkpoints/policy.pt`
+em 06/12, 15h26) tem as duas redes, os pesos 4 e 1 e as opções de jogo do
+estágio 13. Conferências depois da troca:
+
+- O zip novo extraído e jogado fora do repositório, com o motor do
+  professor ([`scripts/zip_check.py`](scripts/zip_check.py)): 12 vitórias
+  em 12, 22.041 ações, nenhuma inválida, 1,05 ms por ação em média, 99%
+  das ações em até 1,6 ms, máximo 2,4 ms, nenhum acesso fora da pasta
+  (seção "Conferência do contrato").
+- O arquivo instalado (`nos`) contra o estágio 14, em mais 800 partidas
+  inéditas (sementes 1920000 em diante): **53,4%, +55**
+  ([dados](media/s15_empacotado.json)). É o mesmo número das 10 mil.
+
+Nenhum swap gravado nas cinco horas de medição (contador de `vm_stat` em
+13414316 do começo ao fim). Para voltar ao estágio 14: copiar
+`stages/14_conjunto_l3.pt` para `checkpoints/policy.pt` e rodar
+`python submit.py`.
 
 ## Motor atualizado pelo professor
 
@@ -1698,7 +1811,7 @@ por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
 | Rodada 15 do ciclo de população, no motor novo (24/11) | Destilada fez 50,7% contra a base e 51,8% contra o agente atual em 600 partidas inéditas; painel de 13 adversários empatado dentro do ruído. Mantido o estágio 11. |
 | Linhagem L3 sozinha e misturada (05/12) | No bloco 18: 33,5% contra o estágio 12; conjuntos com ela e a destilação de três ficam em 44% a 49%. Com mais 22 blocos de treino (bloco 40) ela entrou no estágio 14. |
 | Mais 28 blocos da L3 e cinco candidatos a estágio 15 (05/12, tarde) | Conjuntos e destilada da rede atual com a L3 no bloco 68 ficam entre 48,9% e 51,2% contra o estágio 14 em 5.200 partidas. |
-| Quarta linhagem do zero, L4, 82 blocos numa noite (06/12) | Sozinha 41,2% contra o estágio 14. Nos conjuntos, 53,6% e 55,5% nas primeiras 800 partidas e 51,4% e 51,6% nas 1.600 de confirmação. Estágio 14 mantido. |
+| Quarta linhagem do zero, L4, sozinha e como terceira rede (06/12) | Sozinha 41,2% contra o estágio 14. Somada ao estágio 14 (três redes): 55,5% nas primeiras 800 partidas e 51,6% nas 1.600 de confirmação, com 40% a mais de tempo por jogada. No lugar da L3 (duas redes) ela funcionou: 53,5% em 10 mil partidas, virou o estágio 15. |
 | PPO a partir da rede do estágio 12, liga em argmax e regra de mira no treino (X1, 05/12) | 42,8%, 48,0%, 44,2% e 44,8% contra o estágio 12 nas iterações 70, 140, 210 e 280: fica em torno de 45%. O mesmo treino a partir da L3 (X3) fez 34,2%. |
 | Iteração de especialista com busca (05/12) | Rótulo não se repete entre cenários (correlação 0,08); abandonada antes do treino. |
 | Tiro antecipado na torre nossa que vai cair, `prefire` (05/12) | 3 balas úteis a mais por partida; o oráculo acha 41, quase todas quando o tanque já tem outra torre na mira. |
@@ -1879,6 +1992,12 @@ zsh scripts/mem_watch.sh &      # vigia a memória e derruba as medições antes
 E13=nos:stages/13_coordenacao.pt; P=temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15,hold_keep=200,claim=50,spare=0
 python scripts/mk_ens.py runs/ens/d1x4_L3c40.pt "runs/lin/d1/snapshots/iter_0012.pt*4" runs/lin/L3/c40/snapshots/iter_00060.pt
 python scripts/vs_teams.py --out=conf.json --seed=1300000 1600 "cfg:${P}:runs/ens/d1x4_L3c40.pt" ${E13}   # 53,4%
+# Estágio 15 (E14 = o agente do estágio 14; depois da troca, `nos` é o 15)
+E14=nos:stages/14_conjunto_l3.pt
+python scripts/mk_ens.py runs/ens/d1x4_L4c82.pt "runs/lin/d1/snapshots/iter_0012.pt*4" runs/lin/L4/c82/snapshots/iter_00060.pt
+caffeinate -is zsh scripts/l4_10k.sh                  # 10 mil partidas contra o 14: 53,5% (rodar com `nos` = estágio 14)
+zsh scripts/painel.sh runs/ens/d1x4_L4c82.pt s15_ens_painel.json   # painel de 13 adversários: +13301
+python scripts/vs_teams.py --out=s15_empacotado.json --seed=1920000 800 nos ${E14}   # 53,4%
 ```
 
 Cuidado com a GPU do Mac (MPS, float16): com a memória da máquina
@@ -1891,21 +2010,23 @@ zero) e as medições rodam com o treino parado.
 
 A pedido do time, o agente final foi conferido item a item contra o
 contrato do `README.md` do professor. O zip conferido é o que está
-commitado (`agent.py` e `policy.pt` idênticos aos do repositório).
+commitado (`agent.py` e `policy.pt` idênticos aos do repositório). A
+conferência foi repetida às 15h30 com o zip do estágio 15; os números da
+tabela são os dessa segunda rodada.
 
 | Regra do professor | Como foi conferido | Resultado |
 | --- | --- | --- |
 | Zip `gbc063_submission.zip` na raiz, layout plano, só `agent.py`, `policy.pt` e `equipe.json` | `unzip -l` | 3 arquivos, 21,0 MB (limites do `submit.py`: 50 MB de pesos, 60 MB de zip) |
 | Versões obrigatórias (Python 3.13.18, torch 2.15.0, numpy 2.5.4, gymnasium 1.4.0, pygame 2.6.1) | `python submit.py --dry-run` | ok |
 | `equipe.json` com time, integrantes e `alteracoes` | `submit.py` | ok; `alteracoes` atualizado em 06/12 (conjunto de duas redes e regras de coordenação) |
-| Interface `Agent(weights_path, device)`, `reset(seed)`, `act(obs) -> int` de 0 a 80 | 26.508 ações em 12 partidas pelo adaptador oficial `PolicyBot`, nos dois lados do mapa | nenhuma ação inválida |
+| Interface `Agent(weights_path, device)`, `reset(seed)`, `act(obs) -> int` de 0 a 80 | 22.041 ações em 12 partidas pelo adaptador oficial `PolicyBot`, nos dois lados do mapa | nenhuma ação inválida |
 | Pesos carregados do caminho recebido | leitura do `agent.py`; zip extraído e jogado em outra pasta | ok (`torch.load(weights_path, weights_only=True)`) |
 | Só bibliotecas do `requirements.txt` | imports do `agent.py` | `math`, `numpy`, `torch` |
 | Não ler nem escrever fora da própria pasta, não abrir rede, não criar subprocesso | gancho de auditoria do Python ligado durante a carga e as 12 partidas | 0 arquivos fora da pasta, 0 escritas, 0 sockets, 0 subprocessos |
 | Não usar informação privilegiada (objeto do jogo, RNG do jogo) | leitura do `agent.py` | o agente não importa `tankgrid`; tudo vem do `obs` |
 | Não modificar `tankgrid/` | `diff -r` com o repositório do professor (commit `5ddf0bf`) | idêntico; `submit.py`, `play.py`, `versions.json` e `requirements.txt` também |
 | Modificar o agente e o algoritmo de treino | `agent.py`, `train.py`, `lab/` | CNN residual, DAgger, PPO em liga, destilação |
-| `act` rápido | cronômetro por ação | 1,0 ms sozinho na máquina (3,5 ms de média e 46 ms de máximo com outra medição ocupando todos os núcleos); 0,7 s para carregar os pesos; 344 MB de memória |
+| `act` rápido | cronômetro por ação | 1,05 ms em média sozinho na máquina, 99% das ações em até 1,6 ms, máximo 2,4 ms (numa rodada anterior uma única ação levou 231 ms; com outra medição ocupando todos os núcleos, 3,5 ms de média e 46 ms de máximo); 0,3 s para carregar os pesos; 318 MB de memória |
 
 O zip extraído venceu 12 de 12 partidas fora do repositório, com o motor
 do professor (6 contra `heuristic`, 6 contra `random`). Para repetir:
@@ -1919,8 +2040,8 @@ O que o contrato não diz e não dá para conferir daqui:
 
 - **O orçamento de tempo por ação e os limites de CPU e memória** não têm
   número no README. Se o tempo apertar, a rede destilada e2
-  (`runs/lin/e2/snapshots/iter_0012.pt`) joga igual ao estágio 14 com
-  metade do custo.
+  (`runs/lin/e2/snapshots/iter_0012.pt`) empata com o estágio 14, que o
+  estágio 15 vence em 53,5%, com metade do custo.
 - **Regras fixas e memória entre chamadas.** O agente guarda estado entre
   uma chamada de `act` e a seguinte (tiros vistos, inimigos vistos pelos
   três tanques) e aplica regras escritas à mão sobre a saída da rede. O
@@ -1931,8 +2052,8 @@ O que o contrato não diz e não dá para conferir daqui:
 ## Pendências que dependem do time
 
 - Feito em 24/11: `equipe.json` com o nome do time e os dois integrantes,
-  e `gbc063_submission.zip` gerado na raiz (regerado em 05/12, 9h, com
-  o estágio 14). Se o `agent.py` ou os pesos
+  e `gbc063_submission.zip` gerado na raiz (regerado em 06/12, 15h26, com
+  o estágio 15). Se o `agent.py` ou os pesos
   mudarem, é preciso rodar `python submit.py` de novo.
 - Desempate, respondido pelo professor em 06/12 (por mensagem, a pedido do
   time): entre times empatados em pontos vale primeiro o confronto direto
@@ -1944,6 +2065,11 @@ O que o contrato não diz e não dá para conferir daqui:
   nos dois casos. Se a regra mudar para algo que não use o placar, a regra
   da 3ª torre pode ser desligada com `hold_until = 0` no checkpoint, sem
   retreinar.
-- O repositório precisa ser público no GitHub com o zip na raiz. Desde
-  24/11 ele está em `github.com/Ihury/tankgrid-agent`, **privado**: falta
-  torná-lo público antes do prazo, senão a avaliação não encontra o zip.
+- **Entrega: até as 8h de 10/12/2026** (prazo informado pelo time em
+  06/12). Decisão do time: perto do prazo, colocar o
+  `gbc063_submission.zip` na raiz do repositório que já está no
+  `repos.txt` do professor (`williancasagrandi/gbckvcache-rl`), que tem de
+  estar público, e avisar o professor. Este repositório
+  (`github.com/Ihury/tankgrid-agent`) continua **privado** até lá, para o
+  agente não ser copiado; o time decide se e quando abri-lo. Falta
+  confirmar com o professor que é desse repositório que ele baixa o zip.

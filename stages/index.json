@@ -52,7 +52,11 @@
   "file": "stages/13_coordenacao.pt"
  },
  "14_conjunto_l3": {
-  "source": "conjunto de duas redes na hora de jogar: a rede dos estágios 12 e 13 (runs/lin/d1/snapshots/iter_0012.pt, peso 4) e a linhagem L3 no bloco 40 (runs/lin/L3/c40/snapshots/iter_00060.pt, peso 1), com as mesmas regras do estágio 13 — agente final",
+  "source": "conjunto de duas redes na hora de jogar: a rede dos estágios 12 e 13 (runs/lin/d1/snapshots/iter_0012.pt, peso 4) e a linhagem L3 no bloco 40 (runs/lin/L3/c40/snapshots/iter_00060.pt, peso 1), com as mesmas regras do estágio 13 — agente final até 06/12, 15h30",
   "file": "stages/14_conjunto_l3.pt"
+ },
+ "15_conjunto_l4": {
+  "source": "conjunto de duas redes na hora de jogar: a rede dos estágios 12 e 13 (runs/lin/d1/snapshots/iter_0012.pt, peso 4) e a linhagem L4 no bloco 82 (runs/lin/L4/c82/snapshots/iter_00060.pt, peso 1), com as mesmas regras do estágio 13 — agente final",
+  "file": "stages/15_conjunto_l4.pt"
  }
 }

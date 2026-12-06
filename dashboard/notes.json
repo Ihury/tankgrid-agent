@@ -3,7 +3,7 @@
   "title": "TankGrid",
   "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
   "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo.",
-  "done": "agente final (estágio 14) definido em 05/12, 9h: conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13 com peso 4 e a linhagem L3 com peso 1) e as regras do estágio 13; vence o estágio 13 em 53,4% de 3.200 partidas inéditas e soma +13021 no painel de 13 adversários, contra +12720"
+  "done": "agente final (estágio 15) definido em 06/12, 15h30: conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13 com peso 4 e a linhagem L4 com peso 1) e as regras do estágio 13; vence o estágio 14 em 53,5% de 10.000 partidas inéditas e soma +13301 no painel de 13 adversários, contra +13021"
  },
  "pipeline": [
   {
@@ -189,7 +189,12 @@
   {
    "name": "Linhagem L4, do zero, e mais dois candidatos",
    "state": "feito",
-   "text": "Uma quarta linhagem do zero treinou de 22h28 de 05/12 a 7h31 de 06/12: 82 blocos, 4.920 iterações, 306 milhões de amostras, sem gravar swap. A regra de mira foi aplicada dentro do treino e a liga tinha as redes de 05/12. Sozinha ela faz 41,2% contra o estágio 14, o mesmo patamar da L3. Em conjunto com a rede atual fez 53,6% nas primeiras 800 partidas e 51,4% nas 1.600 de confirmação; somada ao estágio 14 (três redes), 55,5% e depois 51,6%. Nas 3.200 partidas de confirmação os dois conjuntos fazem 51,5%, a 1,7 erro-padrão de 50%. O estágio 14 continua sendo o agente final."
+   "text": "Uma quarta linhagem do zero treinou de 22h28 de 05/12 a 7h31 de 06/12: 82 blocos, 4.920 iterações, 306 milhões de amostras, sem gravar swap. A regra de mira foi aplicada dentro do treino e a liga tinha as redes de 05/12. Sozinha ela faz 41,2% contra o estágio 14, o mesmo patamar da L3. Em conjunto com a rede atual fez 53,6% nas primeiras 800 partidas e 51,4% nas 1.600 de confirmação; somada ao estágio 14 (três redes), 55,5% e depois 51,6%. Nas 3.200 partidas de confirmação os dois conjuntos fazem 51,5%, a 1,7 erro-padrão de 50%. Com esses números o estágio 14 foi mantido até a medição de 10 mil partidas."
+  },
+  {
+   "name": "Estágio 15: a L4 no lugar da L3, medido em 10 mil partidas",
+   "state": "feito",
+   "text": "Para tirar a dúvida que as 3.200 partidas deixaram, o conjunto da rede atual (peso 4) com a L4 (peso 1) jogou 10.000 partidas inéditas contra o estágio 14, com a regra escrita antes: trocar só com 51,5% ou mais e painel sem piorar. Fez 53,5% (5.351 vitórias, saldo +42), com os cinco lotes de 2.000 entre 51,6% e 54,6%, e o painel de 13 adversários subiu de +13021 para +13301. Virou o estágio 15, com o mesmo custo por jogada e o mesmo tamanho de zip. O arquivo instalado repetiu 53,4% em mais 800 partidas, e o zip novo passou de novo na conferência do contrato. Nenhum swap gravado."
   }
  ],
  "decisions": [
@@ -474,9 +479,135 @@
    "when": "05/12, 16h",
    "finding": "A porcentagem de memória livre que eu acompanhava (39% a 45%) incluía memória que o sistema já estava comprimindo; páginas livres de verdade eram 140 MB. O aprendiz recebia 1 GB por iteração pelo pipe em buffers que crescem aos poucos, e o macOS guardava cada bloco liberado. Um teste de 30 linhas reproduz: 6,3 GB retidos depois de 24 recebimentos, 17 MB com MallocLargeCache=0. Correção no train.py (a variável), no worker (memória compartilhada) e no learner (blocos menores e cópias soltas mais cedo).",
    "evidence": "RELATORIO.md, seção Linhagem L3"
+  },
+  {
+   "title": "Trocar a L3 pela L4 no conjunto com um ganho de 53,5%?",
+   "when": "06/12, 15h30",
+   "finding": "Sim. A regra foi fixada antes da medição: 51,5% ou mais em 10.000 partidas inéditas (3 erros-padrão acima de 50%) e painel sem piorar. Deu 53,5%, 7 erros-padrão, e o painel subiu 280 pontos. A confirmação de 1.600 partidas da manhã (51,4%) estava no lado baixo do ruído: diferenças de 2 a 4 pontos só aparecem com milhares de partidas. O ganho continua abaixo dos 55% das trocas até o estágio 13. Não foram medidos o estágio 15 contra o 13 nem o conjunto de três redes contra o 15. Voltar ao estágio 14 é copiar stages/14_conjunto_l3.pt para checkpoints/policy.pt e rodar python submit.py.",
+   "evidence": "media/l4_10k_1.json a media/l4_10k_5.json, media/s15_ens_painel.json, media/s15_empacotado.json"
   }
  ],
  "results": [
+  {
+   "match": "Agente final (estágio 15) × estágio 14, 10 mil partidas em sementes inéditas",
+   "n": 10000,
+   "win": "53,5%",
+   "margin": "+42"
+  },
+  {
+   "match": "Agente final (estágio 15) × estágio 14, arquivo instalado, mais 800 inéditas",
+   "n": 800,
+   "win": "53,4%",
+   "margin": "+55"
+  },
+  {
+   "match": "Estágio 15 × estágio 14, lote 1 das 10 mil",
+   "n": 2000,
+   "win": "53,2%",
+   "margin": "+39"
+  },
+  {
+   "match": "Estágio 15 × estágio 14, lote 2 das 10 mil",
+   "n": 2000,
+   "win": "53,8%",
+   "margin": "+47"
+  },
+  {
+   "match": "Estágio 15 × estágio 14, lote 3 das 10 mil",
+   "n": 2000,
+   "win": "54,6%",
+   "margin": "+56"
+  },
+  {
+   "match": "Estágio 15 × estágio 14, lote 4 das 10 mil",
+   "n": 2000,
+   "win": "51,6%",
+   "margin": "+29"
+  },
+  {
+   "match": "Estágio 15 × estágio 14, lote 5 das 10 mil",
+   "n": 2000,
+   "win": "54,3%",
+   "margin": "+39"
+  },
+  {
+   "match": "Agente final (estágio 15) × heurístico",
+   "n": 200,
+   "win": "100,0%",
+   "margin": "+1248"
+  },
+  {
+   "match": "Agente final (estágio 15) × aleatório",
+   "n": 200,
+   "win": "100,0%",
+   "margin": "+1600"
+  },
+  {
+   "match": "Agente final (estágio 15) × bot hunter",
+   "n": 200,
+   "win": "100,0%",
+   "margin": "+1198"
+  },
+  {
+   "match": "Agente final (estágio 15) × bot deathball",
+   "n": 200,
+   "win": "100,0%",
+   "margin": "+1103"
+  },
+  {
+   "match": "Agente final (estágio 15) × bot turtle",
+   "n": 200,
+   "win": "98,0%",
+   "margin": "+976"
+  },
+  {
+   "match": "Agente final (estágio 15) × bot rush",
+   "n": 200,
+   "win": "100,0%",
+   "margin": "+987"
+  },
+  {
+   "match": "Agente final (estágio 15) × professor programado",
+   "n": 200,
+   "win": "98,5%",
+   "margin": "+956"
+  },
+  {
+   "match": "Agente final (estágio 15) × bot brawler",
+   "n": 200,
+   "win": "99,0%",
+   "margin": "+940"
+  },
+  {
+   "match": "Agente final (estágio 15) × PPO 2 (amostrando)",
+   "n": 200,
+   "win": "100,0%",
+   "margin": "+1211"
+  },
+  {
+   "match": "Agente final (estágio 15) × PPO 2 (maior pontuação)",
+   "n": 200,
+   "win": "99,0%",
+   "margin": "+1057"
+  },
+  {
+   "match": "Agente final (estágio 15) × estágio 07",
+   "n": 200,
+   "win": "97,5%",
+   "margin": "+866"
+  },
+  {
+   "match": "Agente final (estágio 15) × estágio 09",
+   "n": 200,
+   "win": "97,0%",
+   "margin": "+804"
+  },
+  {
+   "match": "Agente final (estágio 15) × estágio 10",
+   "n": 200,
+   "win": "76,0%",
+   "margin": "+355"
+  },
   {
    "match": "L4 no bloco 82, sozinha × estágio 14",
    "n": 400,
@@ -544,13 +675,13 @@
    "margin": "+4"
   },
   {
-   "match": "Agente final (estágio 14) × estágio 13, primeira confirmação em sementes inéditas",
+   "match": "Estágio 14 × estágio 13, primeira confirmação em sementes inéditas",
    "n": 1600,
    "win": "53,4%",
    "margin": "+41"
   },
   {
-   "match": "Agente final (estágio 14) × estágio 13, segunda confirmação (arquivo instalado)",
+   "match": "Estágio 14 × estágio 13, segunda confirmação (arquivo instalado)",
    "n": 1600,
    "win": "53,4%",
    "margin": "+46"
@@ -628,79 +759,79 @@
    "margin": "+59"
   },
   {
-   "match": "Agente final (estágio 14) × heurístico",
+   "match": "Estágio 14 × heurístico",
    "n": 200,
    "win": "100,0%",
    "margin": "+1181"
   },
   {
-   "match": "Agente final (estágio 14) × aleatório",
+   "match": "Estágio 14 × aleatório",
    "n": 200,
    "win": "100,0%",
    "margin": "+1596"
   },
   {
-   "match": "Agente final (estágio 14) × bot hunter",
+   "match": "Estágio 14 × bot hunter",
    "n": 200,
    "win": "100,0%",
    "margin": "+1239"
   },
   {
-   "match": "Agente final (estágio 14) × bot deathball",
+   "match": "Estágio 14 × bot deathball",
    "n": 200,
    "win": "99,5%",
    "margin": "+1085"
   },
   {
-   "match": "Agente final (estágio 14) × bot turtle",
+   "match": "Estágio 14 × bot turtle",
    "n": 200,
    "win": "99,0%",
    "margin": "+964"
   },
   {
-   "match": "Agente final (estágio 14) × bot rush",
+   "match": "Estágio 14 × bot rush",
    "n": 200,
    "win": "98,5%",
    "margin": "+942"
   },
   {
-   "match": "Agente final (estágio 14) × professor programado",
+   "match": "Estágio 14 × professor programado",
    "n": 200,
    "win": "99,0%",
    "margin": "+972"
   },
   {
-   "match": "Agente final (estágio 14) × bot brawler",
+   "match": "Estágio 14 × bot brawler",
    "n": 200,
    "win": "98,0%",
    "margin": "+996"
   },
   {
-   "match": "Agente final (estágio 14) × PPO 2 (amostrando)",
+   "match": "Estágio 14 × PPO 2 (amostrando)",
    "n": 200,
    "win": "100,0%",
    "margin": "+1210"
   },
   {
-   "match": "Agente final (estágio 14) × PPO 2 (maior pontuação)",
+   "match": "Estágio 14 × PPO 2 (maior pontuação)",
    "n": 200,
    "win": "99,0%",
    "margin": "+1044"
   },
   {
-   "match": "Agente final (estágio 14) × estágio 07",
+   "match": "Estágio 14 × estágio 07",
    "n": 200,
    "win": "96,0%",
    "margin": "+816"
   },
   {
-   "match": "Agente final (estágio 14) × estágio 09",
+   "match": "Estágio 14 × estágio 09",
    "n": 200,
    "win": "95,5%",
    "margin": "+726"
   },
   {
-   "match": "Agente final (estágio 14) × estágio 10",
+   "match": "Estágio 14 × estágio 10",
    "n": 200,
    "win": "68,5%",
    "margin": "+251"
@@ -1296,11 +1427,11 @@
  "pending": [
   {
    "who": "nós",
-   "text": "O saldo contra o heurístico está em +1181 (o estágio 11 fazia +1251): ainda falta evitar que ele tome a torre neutra, sem custo contra os outros."
+   "text": "O saldo contra o heurístico está em +1248 (o estágio 11 fazia +1251): o que falta é evitar que ele tome a torre neutra, sem custo contra os outros."
   },
   {
    "who": "nós",
-   "text": "Para passar do estágio 14 falta material diferente: três linhagens do zero no motor novo (L1, L3, L4) ficam perto de 40% sozinhas e valem de 0 a 2 pontos no conjunto, então mais uma pela mesma receita não deve mudar o resultado. Resta o treino do cenário de desvantagem de classe, com ganho máximo pequeno. A destilada e2 (runs/lin/e2) iguala o estágio 14 com uma rede só, se um dia o tempo por jogada importar."
+   "text": "Para passar do estágio 15: o conjunto de três redes (rede atual + L3 + L4) fez 51,6% contra o 14 em 1.600 partidas e não foi medido contra o 15; custa 40% a mais por jogada, e só outra medição de 10 mil partidas diria se vale. Outros pesos para a L4 e a destilação do conjunto numa rede só também não foram medidos. Ganhos deste tamanho (2 a 4 pontos) só aparecem com milhares de partidas."
   },
   {
    "who": "time",
@@ -1308,28 +1439,28 @@
   },
   {
    "who": "time",
-   "text": "Tornar público o repositório do GitHub (hoje privado) antes do prazo; o gbc063_submission.zip já está na raiz."
+   "text": "Entrega até as 8h de 10/12: perto do prazo, colocar o gbc063_submission.zip na raiz do repositório que já está no repos.txt do professor (williancasagrandi/gbckvcache-rl, público) e avisar o professor. O repositório de treino fica privado até lá."
   },
   {
    "who": "time",
-   "text": "Confirmar de qual repositório o professor baixa o zip: o repos.txt dele lista williancasagrandi/gbckvcache-rl e nenhum repositório do Ihury."
+   "text": "Confirmar com o professor que ele baixa o zip do repositório que está no repos.txt dele."
   }
  ],
  "headline": [
   {
    "k": "Vitórias contra o professor programado",
-   "v": "99,0%",
-   "s": "agente final (estágio 14) · 200 partidas no motor novo · estágio 13: 98,5%"
+   "v": "98,5%",
+   "s": "agente final (estágio 15) · 200 partidas no motor novo · estágio 14: 99,0%"
   },
   {
    "k": "Vitórias contra o agente final anterior",
-   "v": "53,4%",
-   "s": "estágio 14 × estágio 13 · 3.200 partidas em sementes inéditas (duas confirmações) · abaixo dos 55% das trocas anteriores"
+   "v": "53,5%",
+   "s": "estágio 15 × estágio 14 · 10.000 partidas em sementes inéditas · abaixo dos 55% das trocas até o estágio 13"
   },
   {
    "k": "Saldo médio contra o heurístico",
-   "v": "+1.181",
-   "s": "agente final · 200 partidas no motor novo · 100% de vitórias · estágio 13: +1.199"
+   "v": "+1.248",
+   "s": "agente final · 200 partidas no motor novo · 100% de vitórias · estágio 14: +1.181"
   }
  ]
 }
