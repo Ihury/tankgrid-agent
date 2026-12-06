@@ -1887,15 +1887,62 @@ treino, ela devolve valores inválidos. O `lab/learner.py` descarta o lote
 quando a perda não é finita (4 lotes em 440 iterações dos treinos do
 zero) e as medições rodam com o treino parado.
 
+## Conferência do contrato (06/12)
+
+A pedido do time, o agente final foi conferido item a item contra o
+contrato do `README.md` do professor. O zip conferido é o que está
+commitado (`agent.py` e `policy.pt` idênticos aos do repositório).
+
+| Regra do professor | Como foi conferido | Resultado |
+| --- | --- | --- |
+| Zip `gbc063_submission.zip` na raiz, layout plano, só `agent.py`, `policy.pt` e `equipe.json` | `unzip -l` | 3 arquivos, 21,0 MB (limites do `submit.py`: 50 MB de pesos, 60 MB de zip) |
+| Versões obrigatórias (Python 3.13.18, torch 2.15.0, numpy 2.5.4, gymnasium 1.4.0, pygame 2.6.1) | `python submit.py --dry-run` | ok |
+| `equipe.json` com time, integrantes e `alteracoes` | `submit.py` | ok; `alteracoes` atualizado em 06/12 (conjunto de duas redes e regras de coordenação) |
+| Interface `Agent(weights_path, device)`, `reset(seed)`, `act(obs) -> int` de 0 a 80 | 26.508 ações em 12 partidas pelo adaptador oficial `PolicyBot`, nos dois lados do mapa | nenhuma ação inválida |
+| Pesos carregados do caminho recebido | leitura do `agent.py`; zip extraído e jogado em outra pasta | ok (`torch.load(weights_path, weights_only=True)`) |
+| Só bibliotecas do `requirements.txt` | imports do `agent.py` | `math`, `numpy`, `torch` |
+| Não ler nem escrever fora da própria pasta, não abrir rede, não criar subprocesso | gancho de auditoria do Python ligado durante a carga e as 12 partidas | 0 arquivos fora da pasta, 0 escritas, 0 sockets, 0 subprocessos |
+| Não usar informação privilegiada (objeto do jogo, RNG do jogo) | leitura do `agent.py` | o agente não importa `tankgrid`; tudo vem do `obs` |
+| Não modificar `tankgrid/` | `diff -r` com o repositório do professor (commit `5ddf0bf`) | idêntico; `submit.py`, `play.py`, `versions.json` e `requirements.txt` também |
+| Modificar o agente e o algoritmo de treino | `agent.py`, `train.py`, `lab/` | CNN residual, DAgger, PPO em liga, destilação |
+| `act` rápido | cronômetro por ação | 1,0 ms sozinho na máquina (3,5 ms de média e 46 ms de máximo com outra medição ocupando todos os núcleos); 0,7 s para carregar os pesos; 344 MB de memória |
+
+O zip extraído venceu 12 de 12 partidas fora do repositório, com o motor
+do professor (6 contra `heuristic`, 6 contra `random`). Para repetir:
+
+```bash
+mkdir /tmp/zipcheck && unzip -q gbc063_submission.zip -d /tmp/zipcheck
+.venv/bin/python -I scripts/zip_check.py /tmp/zipcheck ../professor_gbc063/arena
+```
+
+O que o contrato não diz e não dá para conferir daqui:
+
+- **O orçamento de tempo por ação e os limites de CPU e memória** não têm
+  número no README. Se o tempo apertar, a rede destilada e2
+  (`runs/lin/e2/snapshots/iter_0012.pt`) joga igual ao estágio 14 com
+  metade do custo.
+- **Regras fixas e memória entre chamadas.** O agente guarda estado entre
+  uma chamada de `act` e a seguinte (tiros vistos, inimigos vistos pelos
+  três tanques) e aplica regras escritas à mão sobre a saída da rede. O
+  contrato não proíbe nenhuma das duas coisas: proíbe o objeto do jogo, o
+  RNG do jogo e mexer no processo de avaliação. Tudo o que o agente usa
+  chega pelo `obs`, e as duas coisas estão declaradas em `alteracoes`.
+
 ## Pendências que dependem do time
 
 - Feito em 24/11: `equipe.json` com o nome do time e os dois integrantes,
   e `gbc063_submission.zip` gerado na raiz (regerado em 05/12, 9h, com
   o estágio 14). Se o `agent.py` ou os pesos
   mudarem, é preciso rodar `python submit.py` de novo.
-- Confirmar com o professor como o saldo de placar do desempate é
-  calculado. Se não for a soma de (pontos pró − pontos contra), segurar a
-  3ª torre pode ser desligado com `hold_until = 0` no checkpoint, sem
+- Desempate, respondido pelo professor em 06/12 (por mensagem, a pedido do
+  time): entre times empatados em pontos vale primeiro o confronto direto
+  ("mais importante ter vencido o adversário") e, se o empate continuar,
+  os pontos do placar. O placar segue contando, então a regra de segurar a
+  3ª torre fica ligada: ela não custa vitórias (100% contra os bots de
+  referência com ela) e aumenta o placar. Ele não disse se "contar os
+  pontos" é a diferença de placar ou os pontos marcados; o agente ganha
+  nos dois casos. Se a regra mudar para algo que não use o placar, a regra
+  da 3ª torre pode ser desligada com `hold_until = 0` no checkpoint, sem
   retreinar.
 - O repositório precisa ser público no GitHub com o zip na raiz. Desde
   24/11 ele está em `github.com/Ihury/tankgrid-agent`, **privado**: falta
