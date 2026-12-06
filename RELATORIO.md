@@ -605,6 +605,27 @@ não gravou swap, mas levou a memória comprimida do sistema de 1,8 para
 6,8 GB; para rodar mais vezes, diminuir `--samples` ou `--procs`. Ela foi
 rodada com `MallocLargeCache=0` no ambiente.
 
+### Linhagem L4, do zero (05/12, 22h28, até 06/12, 7h30)
+
+Material novo para um conjunto ou uma destilação: uma quarta linhagem do
+zero (`runs/lin/L4`, semente 7, mesma arquitetura). A imitação já estava
+pronta desde 04/12; o PPO em liga foi refeito (70 iterações em 8 minutos)
+e os blocos começaram às 22h36. Duas diferenças para a L3: a regra de mira
+do agente é aplicada dentro do treino (`RULE`), e a liga tem as redes de
+hoje (a rede atual, a destilada e2, a L3 no bloco 68 e a L1).
+
+```bash
+STRONG="runs/lin/d1/snapshots/iter_0012.pt,runs/lin/e2/snapshots/iter_0012.pt,runs/lin/L3/c68/snapshots/iter_00060.pt,runs/lin/L1/c24/snapshots/iter_00060.pt" \
+RULE="aim_tower=1,aim_hunt=1,aim_step=8" \
+  .venv/bin/python scripts/detach.py logs/lin_L4_0512.log \
+  caffeinate -is zsh scripts/lineage.sh L4 7 32 1 4 07:30
+```
+
+O `scripts/detach.py` roda o comando em sessão própria, para o treino não
+morrer se o aplicativo que o lançou fechar (o vigia de memória tinha
+morrido assim às 21h22). Para parar antes da hora:
+`pkill -f lineage.sh; pkill -f train.py`. **Ainda não medida.**
+
 ## Motor atualizado pelo professor
 
 Em 22/11 o professor publicou correções no motor (`arena/tankgrid/`, PRs
