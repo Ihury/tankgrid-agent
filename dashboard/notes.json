@@ -185,6 +185,11 @@
    "name": "Treino sem swap e busca por um estágio 15",
    "state": "feito",
    "text": "O treino da L3 gravava swap porque o alocador do macOS segurava a memória que o programa já tinha liberado: o processo aprendiz chegava a 16 GB, 12 GB deles em blocos liberados que o sistema comprimia e mandava para o disco. Com o cache de blocos grandes do malloc desligado e os lotes passando por memória compartilhada, o aprendiz ficou em 2 a 5 GB, o treino ficou 8% mais rápido por worker e não gravou mais swap. A L3 foi do bloco 40 ao 68 (104 milhões de amostras, 15h15 às 18h31). Cinco candidatos medidos contra o estágio 14 em 5.200 partidas inéditas ficaram entre 48,9% e 51,2%; a rede destilada e2 iguala o estágio 14 com uma rede só. O estágio 14 continua sendo o agente final."
+  },
+  {
+   "name": "Linhagem L4, do zero, e mais dois candidatos",
+   "state": "feito",
+   "text": "Uma quarta linhagem do zero treinou de 22h28 de 05/12 a 7h31 de 06/12: 82 blocos, 4.920 iterações, 306 milhões de amostras, sem gravar swap. A regra de mira foi aplicada dentro do treino e a liga tinha as redes de 05/12. Sozinha ela faz 41,2% contra o estágio 14, o mesmo patamar da L3. Em conjunto com a rede atual fez 53,6% nas primeiras 800 partidas e 51,4% nas 1.600 de confirmação; somada ao estágio 14 (três redes), 55,5% e depois 51,6%. Nas 3.200 partidas de confirmação os dois conjuntos fazem 51,5%, a 1,7 erro-padrão de 50%. O estágio 14 continua sendo o agente final."
   }
  ],
  "decisions": [
@@ -472,6 +477,36 @@
   }
  ],
  "results": [
+  {
+   "match": "L4 no bloco 82, sozinha × estágio 14",
+   "n": 400,
+   "win": "41,2%",
+   "margin": "−124"
+  },
+  {
+   "match": "Conjunto rede atual (4) + L4 bloco 82 × estágio 14, primeira medição",
+   "n": 800,
+   "win": "53,6%",
+   "margin": "+53"
+  },
+  {
+   "match": "Conjunto rede atual (4) + L4 bloco 82 × estágio 14, confirmação em outras sementes",
+   "n": 1600,
+   "win": "51,4%",
+   "margin": "+28"
+  },
+  {
+   "match": "Conjunto rede atual (4) + L3 bloco 40 + L4 bloco 82 × estágio 14, primeira medição",
+   "n": 800,
+   "win": "55,5%",
+   "margin": "+74"
+  },
+  {
+   "match": "Conjunto rede atual (4) + L3 bloco 40 + L4 bloco 82 × estágio 14, confirmação em outras sementes",
+   "n": 1600,
+   "win": "51,6%",
+   "margin": "+30"
+  },
   {
    "match": "L3 no bloco 68, sozinha × estágio 14",
    "n": 400,
@@ -1265,7 +1300,7 @@
   },
   {
    "who": "nós",
-   "text": "Para passar do estágio 14 falta material novo: outra linhagem do zero (7 a 10 horas de máquina; o treino agora cabe na memória sem swap) ou o treino do cenário de desvantagem de classe. A destilada e2 (runs/lin/e2) iguala o estágio 14 com uma rede só, se um dia o tempo por jogada importar."
+   "text": "Para passar do estágio 14 falta material diferente: três linhagens do zero no motor novo (L1, L3, L4) ficam perto de 40% sozinhas e valem de 0 a 2 pontos no conjunto, então mais uma pela mesma receita não deve mudar o resultado. Resta o treino do cenário de desvantagem de classe, com ganho máximo pequeno. A destilada e2 (runs/lin/e2) iguala o estágio 14 com uma rede só, se um dia o tempo por jogada importar."
   },
   {
    "who": "time",

@@ -39,3 +39,4 @@ runs/gx/**/*.pt
 runs/gx/**/latest.tmp
 runs/ens/
 runs/ex2/**/*.npz
+runs/lin/L4/ppo1_parcial_0412/

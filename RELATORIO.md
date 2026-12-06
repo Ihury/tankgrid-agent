@@ -1,6 +1,6 @@
 # Relatório — agente TankGrid
 
-Estado em 05/12/2026, 21h. **O agente final é o estágio 14**: um
+Estado em 06/12/2026, 10h30. **O agente final é o estágio 14**: um
 conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13, com
 peso 4, e a linhagem L3 treinada do zero no motor atualizado pelo
 professor, com peso 1), com as mesmas regras do estágio 13: esquiva de
@@ -605,7 +605,7 @@ não gravou swap, mas levou a memória comprimida do sistema de 1,8 para
 6,8 GB; para rodar mais vezes, diminuir `--samples` ou `--procs`. Ela foi
 rodada com `MallocLargeCache=0` no ambiente.
 
-### Linhagem L4, do zero (05/12, 22h28, até 06/12, 7h30)
+### Linhagem L4, do zero (05/12, 22h28, até 06/12, 7h31)
 
 Material novo para um conjunto ou uma destilação: uma quarta linhagem do
 zero (`runs/lin/L4`, semente 7, mesma arquitetura). A imitação já estava
@@ -624,7 +624,59 @@ RULE="aim_tower=1,aim_hunt=1,aim_step=8" \
 O `scripts/detach.py` roda o comando em sessão própria, para o treino não
 morrer se o aplicativo que o lançou fechar (o vigia de memória tinha
 morrido assim às 21h22). Para parar antes da hora:
-`pkill -f lineage.sh; pkill -f train.py`. **Ainda não medida.**
+`pkill -f lineage.sh; pkill -f train.py`.
+
+A L4 rodou até as 7h31 de 06/12: 82 blocos, 4.920 iterações, 306 milhões
+de amostras, 6,5 minutos por bloco. **Nenhum swap gravado a noite toda**
+(contador de `vm_stat` em 13414316 às 22h28 e às 10h28, depois das
+medições); o vigia não precisou agir.
+
+Medição contra o estágio 14 (`nos`) em partidas inéditas, sementes
+1900000 em diante, mesmas regras de jogo dos dois lados
+([dados](media/l4_busca.json)):
+
+| Candidato | Partidas | Vitórias | Saldo | ms por ação |
+| --- | --- | --- | --- | --- |
+| L4 no bloco 82, sozinha | 400 | 41,2% | −124 | 2,1 |
+| Conjunto rede atual (4) + L4 bloco 82 | 800 | 53,6% | +53 | 3,0 |
+| o mesmo, confirmação em outras sementes | 1.600 | 51,4% | +28 | 3,0 |
+| Conjunto rede atual (4) + L3 bloco 40 + L4 bloco 82 (o estágio 14 mais a L4) | 800 | 55,5% | +74 | 4,1 |
+| o mesmo, confirmação em outras sementes | 1.600 | 51,6% | +30 | 4,2 |
+
+Leitura:
+
+- **A L4 sozinha chega onde a L3 chegou** (41,2% contra o estágio 14; a
+  L3 no bloco 68 faz 39,5%), com 82 blocos numa noite em vez de 68 em
+  três sessões. A regra de mira dentro do treino e a liga com as redes de
+  05/12 não a levaram além disso.
+- **Os dois conjuntos passaram bem na primeira medição e não repetiram.**
+  O de três redes bateu o critério nas primeiras 800 (55,5%) e fez 51,6%
+  nas 1.600 de confirmação; o de duas, 53,6% e depois 51,4%. Somando
+  tudo: 52,9% e 52,1% em 2.400 partidas cada. Nas 3.200 partidas de
+  confirmação, que são as que não foram usadas para escolher o candidato,
+  os dois juntos fazem 51,5%, com saldo +29: 1,7 erro-padrão acima de 50%.
+- Pode haver um ganho real de 1 a 2 pontos com a L4 no conjunto, mas ele
+  não se separa do ruído nem em 3.200 partidas e fica longe dos 55%. O
+  estágio 14 foi adotado com 53,4% repetidos em duas confirmações de
+  1.600 e painel melhor; aqui a confirmação caiu 4 pontos, e o conjunto de
+  três redes ainda custaria uns 40% a mais de tempo por jogada e um zip de
+  31 MB.
+
+**O estágio 14 continua sendo o agente final; o zip não mudou.** Não
+rodei o painel de 13 adversários nem a destilação dos três, porque os
+dois só serviriam para um candidato confirmado. Com isto, as três
+linhagens do zero no motor novo (L1, L3, L4) dão o mesmo retrato: sozinhas
+ficam perto de 40% contra o agente atual e, no conjunto, valem de 0 a 2
+pontos. Mais uma linhagem pela mesma receita não deve mudar o resultado.
+
+Para retomar a L4: `runs/lin/L4/c82/state.pt`. Os conjuntos medidos estão
+em `runs/ens/d1x4_L4c82.pt` e `runs/ens/d1x4_L3c40_L4c82.pt` (fora do
+git; refazer com `scripts/mk_ens.py`).
+
+Um cuidado de medição que apareceu aqui: o `caffeinate` do treino termina
+com ele, e o Mac voltou a dormir às 7h39 com a primeira medição rodando
+(400 partidas levaram 28 minutos em vez de 8). Medições longas também
+precisam de `caffeinate -is`.
 
 ## Motor atualizado pelo professor
 
@@ -1645,6 +1697,8 @@ por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
 | Rodada 7 do ciclo de população (sobre a rede retreinada) | Destilada fez 54,3% contra a base, abaixo dos 55% exigidos; os quatro ramos ficaram entre 35% e 48%. |
 | Rodada 15 do ciclo de população, no motor novo (24/11) | Destilada fez 50,7% contra a base e 51,8% contra o agente atual em 600 partidas inéditas; painel de 13 adversários empatado dentro do ruído. Mantido o estágio 11. |
 | Linhagem L3 sozinha e misturada (05/12) | No bloco 18: 33,5% contra o estágio 12; conjuntos com ela e a destilação de três ficam em 44% a 49%. Com mais 22 blocos de treino (bloco 40) ela entrou no estágio 14. |
+| Mais 28 blocos da L3 e cinco candidatos a estágio 15 (05/12, tarde) | Conjuntos e destilada da rede atual com a L3 no bloco 68 ficam entre 48,9% e 51,2% contra o estágio 14 em 5.200 partidas. |
+| Quarta linhagem do zero, L4, 82 blocos numa noite (06/12) | Sozinha 41,2% contra o estágio 14. Nos conjuntos, 53,6% e 55,5% nas primeiras 800 partidas e 51,4% e 51,6% nas 1.600 de confirmação. Estágio 14 mantido. |
 | PPO a partir da rede do estágio 12, liga em argmax e regra de mira no treino (X1, 05/12) | 42,8%, 48,0%, 44,2% e 44,8% contra o estágio 12 nas iterações 70, 140, 210 e 280: fica em torno de 45%. O mesmo treino a partir da L3 (X3) fez 34,2%. |
 | Iteração de especialista com busca (05/12) | Rótulo não se repete entre cenários (correlação 0,08); abandonada antes do treino. |
 | Tiro antecipado na torre nossa que vai cair, `prefire` (05/12) | 3 balas úteis a mais por partida; o oráculo acha 41, quase todas quando o tanque já tem outra torre na mira. |

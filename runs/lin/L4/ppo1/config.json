@@ -1,7 +1,7 @@
 {
  "run": "runs/lin/L4/ppo1",
  "iters": 70,
- "workers": 6,
+ "workers": 4,
  "envs_per_worker": 30,
  "T": 128,
  "seed": 7,
@@ -65,5 +65,6 @@
  "iw_clip": 2.0,
  "critic_warmup": 0,
  "amp": 1,
- "rule": "aim_tower=1,aim_hunt=1,aim_step=8"
+ "rule": "aim_tower=1,aim_hunt=1,aim_step=8",
+ "opp_temp": 1.0
 }
