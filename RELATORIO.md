@@ -1,6 +1,6 @@
 # Relatório — agente TankGrid
 
-Estado em 06/12/2026, 16h. **O agente final é o estágio 15**: um
+Estado em 07/12/2026, 5h30. **O agente final é o estágio 15**: um
 conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13, com
 peso 4, e a linhagem L4 treinada do zero no motor atualizado pelo
 professor, com peso 1), com as mesmas regras do estágio 13: esquiva de
@@ -17,6 +17,10 @@ estágios anteriores continuam em `stages/` (`14_conjunto_l3.pt`,
 `10_final_mira.pt`). O `gbc063_submission.zip` definitivo, do time
 Fazueli, está na raiz do repositório; foi gerado de novo em 06/12, 15h26,
 com o estágio 15 (21,0 MB).
+Na noite de 06 para 07/12 uma quinta linhagem do zero (L5) treinou 85
+blocos e três candidatos a estágio 16 foram medidos em 2.000 partidas
+cada contra o 15: 48,4%, 49,0% e 49,7%. Nenhum passou; o agente e o zip
+não mudaram (seção "Linhagem L5").
 Na tarde de 05/12 a L3 treinou mais 28 blocos e cinco candidatos a estágio
 15 foram medidos: todos empatam com o 14 (seção "Mais 28 blocos da L3");
 o que mudou de verdade foi o treino, que deixou de gravar swap (seção
@@ -790,6 +794,96 @@ Nenhum swap gravado nas cinco horas de medição (contador de `vm_stat` em
 13414316 do começo ao fim). Para voltar ao estágio 14: copiar
 `stages/14_conjunto_l3.pt` para `checkpoints/policy.pt` e rodar
 `python submit.py`.
+
+### Linhagem L5 e três candidatos a estágio 16: nenhum passou (06/12, 15h57, até 07/12, 5h12)
+
+Uma quinta linhagem do zero (`runs/lin/L5`, semente 11, mesma
+arquitetura e mesma receita da L4), com a liga atualizada: a rede atual, a
+destilada e2, a L4 no bloco 82 e a L3 no bloco 68. A regra de mira
+continua dentro do treino. A cadeia inteira (treino, triagem e
+confirmação) está em [`scripts/noite_l5.sh`](scripts/noite_l5.sh), escrita
+e versionada antes de rodar, com a regra de adoção no cabeçalho: 51,5% ou
+mais em 8.000 partidas inéditas para um conjunto de duas redes (52,0% para
+três) e painel de 13 adversários não pior que +13301.
+
+O treino foi das 15h57 às 19h06 (25 blocos), parou uma hora para o
+computador ser usado e voltou das 20h07 às 2h36: **85 blocos, 5.100
+iterações, cerca de 320 milhões de amostras**, 6,4 minutos por bloco.
+Nenhum swap gravado (contador de `vm_stat` em 13414316 do começo ao fim).
+
+Triagem contra o estágio 15 (`nos`), mesmas regras de jogo dos dois
+lados, sementes 1921000 a 1927999
+([solo](media/l5_solo.json), [a](media/l5_tri_a.json),
+[b](media/l5_tri_b.json), [c](media/l5_tri_c.json)):
+
+| Candidato | Partidas | Vitórias | Saldo | Abates/mortes | ms por ação |
+| --- | --- | --- | --- | --- | --- |
+| L5 no bloco 85, sozinha | 400 | 32,8% | −276 | 5,6 / 7,7 | 1,9 |
+| a. Rede atual (4) + L5 | 2.000 | 48,4% | −22 | 7,1 / 7,3 | 3,0 |
+| b. Rede atual (4) + L4 + L5 | 2.000 | 49,0% | −3 | 7,5 / 7,0 | 4,2 |
+| c. Rede atual (4) + L3 bloco 40 + L4 (o conjunto de três que faltava medir) | 2.000 | 49,7% | −1 | 7,3 / 6,4 | 4,2 |
+
+O erro-padrão de cada linha de 2.000 partidas é 1,1 ponto.
+
+Leitura:
+
+- **Nenhum candidato chegou aos 51% da triagem**, então a confirmação em
+  8.000 partidas não rodou e o painel também não. **O estágio 15 continua
+  sendo o agente final e o zip não mudou.**
+- **Trocar a L4 pela L5 não ajuda** (48,4%, 1,4 erro-padrão abaixo de
+  50%), e somar a L5 como terceira rede empata (49,0%) com 40% a mais de
+  tempo por jogada.
+- **O conjunto de três redes com a L3 e a L4 empata com o estágio 15**
+  (49,7%). Era a medição que a seção "Estágio 15" deixou em aberto; a
+  terceira rede não vale o custo.
+- A L5 sozinha faz 32,8% contra o estágio 15. A L4 sozinha fazia 41,2%,
+  mas contra o estágio 14, que é 3,5 pontos mais fraco; os dois números
+  não se comparam direto.
+- É a quarta linhagem do zero no motor novo com o mesmo retrato: sozinha
+  perde do agente atual e, no conjunto, vale de 0 a 3 pontos. A L4 foi a
+  única que deu um ganho confirmado. A receita está no teto do que
+  consegue com esta arquitetura e este tempo de treino.
+
+Para retomar a L5: `runs/lin/L5/c85/state.pt`.
+
+### O estágio 15 contra ele mesmo: os tanques se matam pouco, e é de propósito (06/12)
+
+Vídeo da partida (semente 7, azul vence por 1142 a 1070):
+[12 passos por segundo](media/estagio15_vs_estagio15.mp4) e
+[4 passos por segundo](media/estagio15_vs_estagio15_lento.mp4). Para ver
+numa janela: `python scripts/watch.py --seed 7`.
+
+Quem assiste vê os seis tanques no meio do mapa, frente a frente,
+atirando nas torres e quase nunca um no outro. Instrumentei o motor nessa
+partida para contar o destino de cada bala:
+
+| Na partida da semente 7 | Azul | Vermelho |
+| --- | --- | --- |
+| Abates | 4 | 4 |
+| Capturas de torre | 109 | 108 |
+| Dano em torres | 2.123 | 1.736 |
+| Dano em tanques inimigos | 212 | 228 |
+| Com inimigo na linha e arma pronta: atirou na torre | 51% | 49% |
+| Com inimigo na linha e arma pronta: atirou no tanque | 36% | 45% |
+
+Das 1.213 balas do azul, 41% acertaram torre, 20% formas, 5% tanques e
+33% nada. Em outras sete sementes o retrato é o mesmo: 3 a 10 abates por
+time, 90 a 125 capturas por time, 4% a 7% das balas em tanques.
+
+Não é limitação do jogo nem falha de mira; é a regra do agente
+(`_aim` no `agent.py`): com uma torre que não é nossa na linha, o tiro vai
+na torre; só sem torre na linha ele atira no tanque. O motivo é a
+pontuação: **só torre dá ponto** (1 por torre por passo), e uma torre
+troca de dono com 15 de dano, cerca de 110 vezes por time numa partida.
+O abate rende XP e tira o tanque do jogo por uns 30 passos, mas quem
+gasta as balas no tanque deixa de virar torres nesse intervalo. As
+variantes que priorizam o tanque já tinham sido medidas e perdem (tabela
+"O que não funcionou": tiro à queima-roupa, tanque que morre com 1 ou 2
+tiros, ramo "caçador" do ciclo de população).
+
+O que nunca tinha sido testado é uma rede treinada **desde o início** com
+incentivo a abate somado ao de torre. É o experimento K1, na seção
+seguinte.
 
 ## Motor atualizado pelo professor
 
@@ -1812,6 +1906,7 @@ por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
 | Linhagem L3 sozinha e misturada (05/12) | No bloco 18: 33,5% contra o estágio 12; conjuntos com ela e a destilação de três ficam em 44% a 49%. Com mais 22 blocos de treino (bloco 40) ela entrou no estágio 14. |
 | Mais 28 blocos da L3 e cinco candidatos a estágio 15 (05/12, tarde) | Conjuntos e destilada da rede atual com a L3 no bloco 68 ficam entre 48,9% e 51,2% contra o estágio 14 em 5.200 partidas. |
 | Quarta linhagem do zero, L4, sozinha e como terceira rede (06/12) | Sozinha 41,2% contra o estágio 14. Somada ao estágio 14 (três redes): 55,5% nas primeiras 800 partidas e 51,6% nas 1.600 de confirmação, com 40% a mais de tempo por jogada. No lugar da L3 (duas redes) ela funcionou: 53,5% em 10 mil partidas, virou o estágio 15. |
+| Quinta linhagem do zero, L5, e conjuntos de três redes (07/12) | L5 sozinha: 32,8% contra o estágio 15. No lugar da L4: 48,4%; como terceira rede: 49,0%; rede atual + L3 + L4: 49,7% (2.000 partidas cada). Nenhum chegou aos 51% da triagem. |
 | PPO a partir da rede do estágio 12, liga em argmax e regra de mira no treino (X1, 05/12) | 42,8%, 48,0%, 44,2% e 44,8% contra o estágio 12 nas iterações 70, 140, 210 e 280: fica em torno de 45%. O mesmo treino a partir da L3 (X3) fez 34,2%. |
 | Iteração de especialista com busca (05/12) | Rótulo não se repete entre cenários (correlação 0,08); abandonada antes do treino. |
 | Tiro antecipado na torre nossa que vai cair, `prefire` (05/12) | 3 balas úteis a mais por partida; o oráculo acha 41, quase todas quando o tanque já tem outra torre na mira. |
@@ -1998,6 +2093,9 @@ python scripts/mk_ens.py runs/ens/d1x4_L4c82.pt "runs/lin/d1/snapshots/iter_0012
 caffeinate -is zsh scripts/l4_10k.sh                  # 10 mil partidas contra o 14: 53,5% (rodar com `nos` = estágio 14)
 zsh scripts/painel.sh runs/ens/d1x4_L4c82.pt s15_ens_painel.json   # painel de 13 adversários: +13301
 python scripts/vs_teams.py --out=s15_empacotado.json --seed=1920000 800 nos ${E14}   # 53,4%
+# Linhagem L5 e candidatos a estágio 16 (`nos` = estágio 15): treino, triagem e confirmação numa cadeia só
+caffeinate -is zsh scripts/noite_l5.sh 02:30          # 48,4%, 49,0% e 49,7%; nenhum candidato
+python -m lab.replay --blue ckpt:checkpoints/policy.pt --red ckpt:checkpoints/policy.pt --seed 7 --fps 12 --stride 1 --out media/estagio15_vs_estagio15.mp4
 ```
 
 Cuidado com a GPU do Mac (MPS, float16): com a memória da máquina
