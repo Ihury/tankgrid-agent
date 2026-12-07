@@ -35,7 +35,7 @@ final" é o estágio 10, salvo quando o texto diz estágio 11 ou 12. Nas
 seções de 24 e 25/11, "agente final" e "agente atual" são o estágio 12. Nas
 medições da seção "Estágio 14", `nos` é o estágio 13; das seções seguintes
 de 05/12 em diante, `nos` é o estágio 14, até a última medição da seção
-"Estágio 15", em que `nos` já é o estágio 15.
+"Estágio 15", em que `nos` já é o estágio 15, como nas seções de 07/12.
 
 O painel com gráficos, vídeos e todas as decisões está em
 [`dashboard/index.html`](dashboard/index.html) (dados gerados por
