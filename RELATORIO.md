@@ -885,6 +885,34 @@ O que nunca tinha sido testado é uma rede treinada **desde o início** com
 incentivo a abate somado ao de torre. É o experimento K1, na seção
 seguinte.
 
+### K1: rede treinada do zero com incentivo a abate (07/12, 5h15 às 15h56)
+
+A linhagem K1 parte da mesma imitação da L5 e roda o mesmo treino pelo
+mesmo número de blocos (85, semente 11, mesma liga, mesma regra de mira).
+Só muda a recompensa do time: o abate passa de 0,1 para 0,5 e o dano em
+tanque inimigo passa a valer 0,01 por ponto
+(`--reward death=0.5,damage=0.01`); torre e vitória ficam iguais. A
+cadeia e a leitura foram escritas antes de rodar
+([`scripts/fila_abate.sh`](scripts/fila_abate.sh)): K1 contra L5 em 2.000
+partidas, 53% ou mais = o incentivo ajudou, 47% ou menos = atrapalhou.
+
+| Confronto (sementes 1940000 em diante) | Partidas | Vitórias | Saldo | Abates/mortes |
+| --- | --- | --- | --- | --- |
+| K1 sozinha × L5 sozinha ([dados](media/k1_vs_l5.json)) | 2.000 | 43,2% | −75 | 7,2 / 3,3 |
+| K1 sozinha × estágio 15 ([dados](media/k1_solo.json)) | 400 | 24,0% | −334 | 6,1 / 4,5 |
+| Rede atual (4) + K1 × estágio 15 ([dados](media/k1_tri.json)) | 2.000 | 48,4% | −32 | 7,6 / 6,1 |
+
+**O incentivo atrapalhou.** A K1 mata mais que o dobro do que morre contra
+a L5 (7,2 a 3,3) e mesmo assim perde 56,8% das partidas, 6 erros-padrão
+abaixo de 50%. Contra o estágio 15 ela faz 24,0%, onde a L5 faz 32,8%. No
+conjunto com a rede atual dá o mesmo que a L5 (48,4%). É o mesmo resultado
+das regras de mira que priorizam o tanque, agora com a rede treinada para
+isso desde o início: abate tira tempo de torre, e só torre pontua.
+Limite do teste: a regra de mira (`aim_tower`) continuou ligada no treino
+e no jogo, então com torre na linha o tiro ainda vai na torre; o que mudou
+foi o movimento e os tiros sem torre na linha. Nenhum swap gravado.
+O estágio 15 continua sendo o agente final.
+
 ## Motor atualizado pelo professor
 
 Em 22/11 o professor publicou correções no motor (`arena/tankgrid/`, PRs
@@ -1907,6 +1935,7 @@ por linha; [`media/exp_tac_painel.json`](media/exp_tac_painel.json) e
 | Mais 28 blocos da L3 e cinco candidatos a estágio 15 (05/12, tarde) | Conjuntos e destilada da rede atual com a L3 no bloco 68 ficam entre 48,9% e 51,2% contra o estágio 14 em 5.200 partidas. |
 | Quarta linhagem do zero, L4, sozinha e como terceira rede (06/12) | Sozinha 41,2% contra o estágio 14. Somada ao estágio 14 (três redes): 55,5% nas primeiras 800 partidas e 51,6% nas 1.600 de confirmação, com 40% a mais de tempo por jogada. No lugar da L3 (duas redes) ela funcionou: 53,5% em 10 mil partidas, virou o estágio 15. |
 | Quinta linhagem do zero, L5, e conjuntos de três redes (07/12) | L5 sozinha: 32,8% contra o estágio 15. No lugar da L4: 48,4%; como terceira rede: 49,0%; rede atual + L3 + L4: 49,7% (2.000 partidas cada). Nenhum chegou aos 51% da triagem. |
+| Rede treinada do zero com incentivo a abate, K1 (07/12) | 43,2% contra a L5 em 2.000 partidas, matando 7,2 e morrendo 3,3 por partida; 24,0% contra o estágio 15 (a L5 faz 32,8%). |
 | PPO a partir da rede do estágio 12, liga em argmax e regra de mira no treino (X1, 05/12) | 42,8%, 48,0%, 44,2% e 44,8% contra o estágio 12 nas iterações 70, 140, 210 e 280: fica em torno de 45%. O mesmo treino a partir da L3 (X3) fez 34,2%. |
 | Iteração de especialista com busca (05/12) | Rótulo não se repete entre cenários (correlação 0,08); abandonada antes do treino. |
 | Tiro antecipado na torre nossa que vai cair, `prefire` (05/12) | 3 balas úteis a mais por partida; o oráculo acha 41, quase todas quando o tanque já tem outra torre na mira. |

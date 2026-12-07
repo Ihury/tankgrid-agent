@@ -1,0 +1,19 @@
+[
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15,hold_keep=200,claim=50,spare=0:runs/ens/one_K1.pt",
+  "b": "nos:stages/15_conjunto_l4.pt",
+  "n": 400,
+  "seed": 1942000,
+  "win": 0.24,
+  "draw": 0.0,
+  "margin": -333.55,
+  "worst": -1479,
+  "score_a": 966.585,
+  "score_b": 1300.135,
+  "steps": 800.0,
+  "by_towers": 0.0,
+  "kills": 6.06,
+  "deaths": 4.47,
+  "ms": 1.8870962104115225
+ }
+]

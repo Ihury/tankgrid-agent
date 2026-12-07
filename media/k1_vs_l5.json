@@ -1,0 +1,19 @@
+[
+ {
+  "a": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15,hold_keep=200,claim=50,spare=0:runs/ens/one_K1.pt",
+  "b": "cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8,hold_early=15,hold_keep=200,claim=50,spare=0:runs/ens/one_L5.pt",
+  "n": 2000,
+  "seed": 1940000,
+  "win": 0.432,
+  "draw": 0.0005,
+  "margin": -74.581,
+  "worst": -1321,
+  "score_a": 1050.0885,
+  "score_b": 1124.6695,
+  "steps": 799.208,
+  "by_towers": 0.0025,
+  "kills": 7.199,
+  "deaths": 3.2775,
+  "ms": 1.8946102927701813
+ }
+]
