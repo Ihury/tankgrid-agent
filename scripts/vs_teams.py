@@ -74,7 +74,13 @@ def make(spec, seed):
         mod_spec = importlib.util.spec_from_file_location(
             name, folder / "agent.py")
         module = importlib.util.module_from_spec(mod_spec)
-        mod_spec.loader.exec_module(module)
+        # entregas com módulos irmãos (import features, model...) precisam da
+        # própria pasta no caminho só enquanto o agent.py é carregado
+        sys.path.insert(0, str(folder))
+        try:
+            mod_spec.loader.exec_module(module)
+        finally:
+            sys.path.remove(str(folder))
         bot = PolicyBot(module.Agent(str(folder / "policy.pt"), device="cpu"),
                         view_size=15)
     else:

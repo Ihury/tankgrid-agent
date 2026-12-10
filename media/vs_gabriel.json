@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/gabriel_08292e65_entrega",
+  "n": 200,
+  "seed": 1961600,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 1194.235,
+  "worst": 305,
+  "score_a": 1237.16,
+  "score_b": 42.925,
+  "steps": 601.26,
+  "by_towers": 0.575,
+  "kills": 14.435,
+  "deaths": 0.01,
+  "ms": 3.714524158031437
+ }
+]

@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/giovana_65df8eb1_entrega",
+  "n": 200,
+  "seed": 1961000,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 1639.75,
+  "worst": 350,
+  "score_a": 1831.705,
+  "score_b": 191.955,
+  "steps": 720.985,
+  "by_towers": 0.17,
+  "kills": 26.525,
+  "deaths": 0.21,
+  "ms": 3.119960501039165
+ }
+]

@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/teste_arena",
+  "n": 200,
+  "seed": 1960000,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 1364.53,
+  "worst": 298,
+  "score_a": 1400.475,
+  "score_b": 35.945,
+  "steps": 687.21,
+  "by_towers": 0.5,
+  "kills": 13.845,
+  "deaths": 0.04,
+  "ms": 2.6497602360301395
+ }
+]

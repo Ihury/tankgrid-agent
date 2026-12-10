@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/vinicius_8615f25b_entrega",
+  "n": 200,
+  "seed": 1962000,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 1450.76,
+  "worst": 338,
+  "score_a": 1590.015,
+  "score_b": 139.255,
+  "steps": 630.935,
+  "by_towers": 0.48,
+  "kills": 27.225,
+  "deaths": 0.045,
+  "ms": 2.184527282391953
+ }
+]

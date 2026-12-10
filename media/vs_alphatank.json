@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/alphatank_425aab57/entrega",
+  "n": 200,
+  "seed": 1960200,
+  "win": 0.99,
+  "draw": 0.0,
+  "margin": 1237.43,
+  "worst": -81,
+  "score_a": 1740.2,
+  "score_b": 502.77,
+  "steps": 799.76,
+  "by_towers": 0.005,
+  "kills": 21.245,
+  "deaths": 2.49,
+  "ms": 2.292219719788443
+ }
+]

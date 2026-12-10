@@ -1,6 +1,13 @@
 # Relatório — agente TankGrid
 
-Estado em 07/12/2026, 5h30. **O agente final é o estágio 15**: um
+**Torneio em 10/12/2026: 1º lugar.** O estágio 15 foi entregue às 7h02 de
+10/12 e jogou 45 partidas, 3 contra cada um dos outros 15 agentes, sem
+nenhuma derrota, somando mais de 50 mil pontos, mais que o triplo do
+segundo colocado (números informados ao time no dia; a tabela oficial é do
+professor). As medições de 09 e 10/12 contra as entregas públicas dos
+outros times estão na seção "Depois da entrega".
+
+Estado do agente em 07/12/2026, 5h30, sem mudança até a entrega. **O agente final é o estágio 15**: um
 conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13, com
 peso 4, e a linhagem L4 treinada do zero no motor atualizado pelo
 professor, com peso 1), com as mesmas regras do estágio 13: esquiva de
@@ -40,6 +47,76 @@ de 05/12 em diante, `nos` é o estágio 14, até a última medição da seção
 O painel com gráficos, vídeos e todas as decisões está em
 [`dashboard/index.html`](dashboard/index.html) (dados gerados por
 `python -m lab.dashboard`).
+
+## Depois da entrega: as entregas dos outros times e o torneio (09 e 10/12)
+
+### Entrega
+
+Em 10/12, às 7h02, o `gbc063_submission.zip` do estágio 15 foi colocado na
+raiz do repositório do time que estava na lista do professor
+([williancasagrandi/gbc063-kvcache-rl](https://github.com/williancasagrandi/gbc063-kvcache-rl)).
+O arquivo publicado é idêntico ao deste repositório (22.009.563 bytes,
+sha256 `f57279a66e265d124c87ac046cc47c0b0a7331d260ed3d7eb9d53b4ee1a09e68`),
+conferido baixando-o de volta sem autenticação.
+
+### Estágio 15 contra as 14 entregas públicas
+
+Entre 09 e 10/12, 14 times tinham um `gbc063_submission.zip` jogável em
+repositório público. O estágio 15 jogou 200 partidas contra cada um, pelo
+adaptador oficial, metade de cada lado do mapa
+([`scripts/vs_teams.py`](scripts/vs_teams.py)). Cada entrega foi fixada
+num commit, e os imports de todos os `.py` do zip foram conferidos antes
+de rodar.
+
+| Time | Repositório (commit) | Vitórias em 200 | Saldo médio | Pior saldo | Dados |
+| --- | --- | --- | --- | --- | --- |
+| NuanceBornPizza | DaveBornPizza/embaixadinhas-rl (`c613f661`) | 191 | +905 | −702 | [json](media/vs_dave.json) |
+| CARAMELO VERDE | MateusViegasCode/gbc063-robo-aspirador (`bd4e7259`) | 194 | +935 | −567 | [json](media/vs_viegas.json) |
+| AlphaTank | sergio-matos-tech/tankgrid-rl (`425aab57`) | 198 | +1237 | −81 | [json](media/vs_alphatank.json) |
+| ggez | JoseEMiranda/Robo-Armazem (`aa7a77c0`) | 199 | +1704 | −123 | [json](media/vs_ggez.json) |
+| Agente_CopyCat | Joaogabrielviana/Teste_arena (`454a229d`) | 200 | +1288 | +399 | [json](media/vs_copycat_zip.json) |
+| IronStriker | Matheeusmh/gbc063-arena (`eeb1461b`) | 200 | +964 | +346 | [json](media/vs_ironstriker.json) |
+| ThanksClaudio | math-mcruz/IA-Truco-Mineiro (`1e846306`) | 200 | +1524 | +384 | [json](media/vs_thanksclaudio.json) |
+| cruzasco | giovanaalmeida19/gbc063---intelig-ncia-artificial (`65df8eb1`) | 200 | +1640 | +350 | [json](media/vs_giovana.json) |
+| (sem nome de time) | gabrielhca/gbc063-tankgrid (`08292e65`) | 200 | +1194 | +305 | [json](media/vs_gabriel.json) |
+| Bob Calça Quadrada | FlorenceFrankllin/Inteligencia-Computacional (`b328d313`) | 200 | +1358 | +292 | [json](media/vs_florence.json) |
+| (sem nome de time) | vitormrocha/Trabalho_IA_GBC063 (`4f3c37c5`) | 200 | +1504 | +329 | [json](media/vs_vitor.json) |
+| FogueteiroSocialistas | viniciussilva010/IA-gbc063- (`8615f25b`) | 200 | +1451 | +338 | [json](media/vs_vinicius.json) |
+| STUART | Daniel-B-Oliveira/TankGrid (`4db551e4`) | 200 | +919 | +291 | [json](media/vs_daniel.json) |
+| Tank You Very Much | IsaacMirandaCamargos/tank-you-very-much (`e852255b`) | 200 | +1267 | +292 | [json](media/vs_tankyou.json) |
+
+Total: **2.782 vitórias em 2.800 partidas**, nenhum empate. As 18 derrotas
+ficaram em quatro times (9, 6, 2 e 1). "Saldo" é a média de (nossos pontos
+− pontos deles); "pior saldo" é a pior partida das 200.
+
+O adversário mais forte foi o NuanceBornPizza: 95,5% de vitórias nossas,
+placar médio de 1.560 a 656.
+
+### As derrotas
+
+As 8 derrotas para CARAMELO VERDE e AlphaTank foram analisadas partida a
+partida ([`scripts/loss_check.py`](scripts/loss_check.py),
+[`scripts/loss_report.py`](scripts/loss_report.py); fichas em
+[`media/fichas_viegas.json`](media/fichas_viegas.json) e
+[`media/fichas_alphatank.json`](media/fichas_alphatank.json)):
+
+- Em 7 das 8, o adversário tinha sorteado um Artilheiro e nós nenhum. O
+  Artilheiro é a classe de maior dano por passo em torre.
+- Contra o CARAMELO VERDE, vencemos 7 das 12 partidas em que eles tinham
+  mais Artilheiros que nós (nenhuma das 2 em que tinham dois) e 187 das
+  188 restantes.
+
+Quatro regras contra o Artilheiro já tinham sido medidas e descartadas
+(seção "O estágio 14 contra tudo o que temos"), então o agente não foi
+alterado antes da entrega. As 9 derrotas para o NuanceBornPizza e a
+derrota para o ggez não foram analisadas.
+
+### Torneio
+
+O torneio foi em 10/12. Resultado informado ao time: 1º lugar, 45
+partidas (3 contra cada um dos outros 15 agentes), nenhuma derrota, mais
+de 50 mil pontos somados, mais que o triplo do segundo colocado. Este
+repositório não tem a tabela do torneio; ela é do professor.
 
 ## Busca por um estágio 13 (noite de 04 para 05/12)
 
@@ -1366,8 +1443,9 @@ cada um
 Esses números valem para as versões de teste. Não dizem nada sobre o que
 esses times vão entregar no dia.
 
-O que **não** foi medido: o estágio 10 contra esses três zips, agentes
-finais de outros times e o tempo por ação na máquina do torneio.
+O que **não** foi medido nessa data: o estágio 10 contra esses três zips e
+o tempo por ação na máquina do torneio. As entregas finais dos outros
+times foram medidas em 09 e 10/12 (seção "Depois da entrega").
 
 ## O que o agente faz dentro da partida
 
@@ -1968,7 +2046,7 @@ adversários fracos que a rede atual não contorna.
 - `runs/<treino>/metrics.jsonl`: uma linha por iteração de cada treino;
   `runs/<treino>/gauntlet.jsonl`: bateria fixa por snapshot.
 - `runs/evo/log.jsonl`: cada rodada do ciclo de população.
-- `stages/`: 13 checkpoints, da imitação inicial ao agente final. Qualquer um
+- `stages/`: 15 checkpoints, da imitação inicial ao agente final. Qualquer um
   joga com `python -m lab.replay --blue ckpt:stages/<arquivo>.pt`.
 - `media/`: vídeos, escada de Elo (`ladder.json`), comparação final.
 - `dashboard/notes.json`: decisões com data, achado e evidência.
@@ -2176,7 +2254,7 @@ O que o contrato não diz e não dá para conferir daqui:
   RNG do jogo e mexer no processo de avaliação. Tudo o que o agente usa
   chega pelo `obs`, e as duas coisas estão declaradas em `alteracoes`.
 
-## Pendências que dependem do time
+## Pendências que dependiam do time (todas resolvidas)
 
 - Feito em 24/11: `equipe.json` com o nome do time e os dois integrantes,
   e `gbc063_submission.zip` gerado na raiz (regerado em 06/12, 15h26, com
@@ -2192,11 +2270,9 @@ O que o contrato não diz e não dá para conferir daqui:
   nos dois casos. Se a regra mudar para algo que não use o placar, a regra
   da 3ª torre pode ser desligada com `hold_until = 0` no checkpoint, sem
   retreinar.
-- **Entrega: até as 8h de 10/12/2026** (prazo informado pelo time em
-  06/12). Decisão do time: perto do prazo, colocar o
-  `gbc063_submission.zip` na raiz do repositório que já está no
-  `repos.txt` do professor (`williancasagrandi/gbckvcache-rl`), que tem de
-  estar público, e avisar o professor. Este repositório
-  (`github.com/Ihury/tankgrid-agent`) continua **privado** até lá, para o
-  agente não ser copiado; o time decide se e quando abri-lo. Falta
-  confirmar com o professor que é desse repositório que ele baixa o zip.
+- **Entrega: feita em 10/12/2026, às 7h02** (prazo: 8h). O
+  `gbc063_submission.zip` foi colocado na raiz do repositório que estava
+  na lista do professor (`williancasagrandi/gbc063-kvcache-rl`). Este
+  repositório (`github.com/Ihury/tankgrid-agent`) ficou privado até o
+  torneio, para o agente não ser copiado, e foi aberto pelo time em
+  10/12, depois do resultado.

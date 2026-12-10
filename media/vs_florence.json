@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/florence_b328d313_entrega",
+  "n": 200,
+  "seed": 1961800,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 1357.71,
+  "worst": 292,
+  "score_a": 1510.58,
+  "score_b": 152.87,
+  "steps": 638.4,
+  "by_towers": 0.4,
+  "kills": 11.09,
+  "deaths": 0.245,
+  "ms": 3.5440062323309265
+ }
+]

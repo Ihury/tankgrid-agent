@@ -1,3 +1,3 @@
 cfg:temperature=0,aim_tower=1,aim_hunt=1,aim_step=8:runs/evo/r11_dist/snapshots/iter_0012.pt x nos:stages/09_final_esquiva.pt: V 76.2% E 0.0% | saldo +306 (pior -876) | placar 1248 a 942 | passos 800 | torres 0% | K/M 1.5/4.5 | 1.32 ms/ação | n 400
-/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/resource_tracker.py:479: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown: {'/mp-0w706aoj', '/mp-ef9_k9uv', '/mp-h83all58', '/mp-6jjgo2_r', '/mp-ajlc3g9o', '/mp-xz425e8d'}
+~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/resource_tracker.py:479: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown: {'/mp-0w706aoj', '/mp-ef9_k9uv', '/mp-h83all58', '/mp-6jjgo2_r', '/mp-ajlc3g9o', '/mp-xz425e8d'}
   warnings.warn(

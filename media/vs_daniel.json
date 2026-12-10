@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/daniel_4db551e4_entrega",
+  "n": 200,
+  "seed": 1962600,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 919.15,
+  "worst": 291,
+  "score_a": 953.165,
+  "score_b": 34.015,
+  "steps": 420.18,
+  "by_towers": 0.8,
+  "kills": 11.52,
+  "deaths": 0.015,
+  "ms": 3.3564983199295777
+ }
+]

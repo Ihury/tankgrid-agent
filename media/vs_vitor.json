@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/vitor_4f3c37c5_entrega",
+  "n": 200,
+  "seed": 1962200,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 1504.205,
+  "worst": 329,
+  "score_a": 1510.29,
+  "score_b": 6.085,
+  "steps": 750.28,
+  "by_towers": 0.23,
+  "kills": 11.68,
+  "deaths": 0.0,
+  "ms": 2.2244235728619017
+ }
+]

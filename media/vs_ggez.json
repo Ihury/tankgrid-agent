@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/ggez_aa7a77c0_entrega",
+  "n": 200,
+  "seed": 1962400,
+  "win": 0.995,
+  "draw": 0.0,
+  "margin": 1703.74,
+  "worst": -123,
+  "score_a": 1967.59,
+  "score_b": 263.85,
+  "steps": 787.865,
+  "by_towers": 0.04,
+  "kills": 41.505,
+  "deaths": 0.14,
+  "ms": 2.7895753221970874
+ }
+]

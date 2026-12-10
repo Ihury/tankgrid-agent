@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/tankyou_e852255b_entrega",
+  "n": 200,
+  "seed": 1962800,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 1267.24,
+  "worst": 292,
+  "score_a": 1284.335,
+  "score_b": 17.095,
+  "steps": 629.235,
+  "by_towers": 0.655,
+  "kills": 7.785,
+  "deaths": 0.0,
+  "ms": 2.1793285008741097
+ }
+]

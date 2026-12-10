@@ -3,7 +3,7 @@
   "title": "TankGrid",
   "subtitle": "Agente de aprendizado por reforço para a arena da disciplina GBC063 (UFU)",
   "goal": "Treinar uma rede que comanda 3 tanques, enxergando só uma janela 15 × 15 em volta de cada um, e vence quem segura mais torres por mais tempo.",
-  "done": "agente final (estágio 15) definido em 06/12, 15h30: conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13 com peso 4 e a linhagem L4 com peso 1) e as regras do estágio 13; vence o estágio 14 em 53,5% de 10.000 partidas inéditas e soma +13301 no painel de 13 adversários, contra +13021; na noite de 06 para 07/12 uma quinta linhagem (L5), três candidatos a estágio 16 e uma rede treinada com incentivo a abate (K1) foram medidos contra ele e nenhum passou"
+  "done": "1º lugar no torneio da turma em 10/12/2026: 45 partidas (3 contra cada um dos outros 15 agentes) sem nenhuma derrota e mais de 50 mil pontos, mais que o triplo do segundo colocado (números informados ao time no dia). O agente entregue é o estágio 15, definido em 06/12: conjunto de duas redes na hora de jogar (a rede dos estágios 12 e 13 com peso 4 e a linhagem L4 com peso 1) e as regras do estágio 13; vence o estágio 14 em 53,5% de 10.000 partidas inéditas"
  },
  "pipeline": [
   {
@@ -205,6 +205,11 @@
    "name": "K1: rede treinada do zero com incentivo a abate",
    "state": "feito",
    "text": "Vendo a partida do estágio 15 contra ele mesmo, a dúvida era se matar mais abriria espaço para tomar torres. A linhagem K1 parte da mesma imitação da L5 e roda o mesmo treino pelos mesmos 85 blocos; só muda a recompensa do time: o abate passa de 0,1 para 0,5 e o dano em tanque inimigo passa a valer 0,01 por ponto. A leitura foi escrita antes: 53% ou mais contra a L5 em 2.000 partidas, ajudou; 47% ou menos, atrapalhou. Deu 43,2%, com a K1 matando 7,2 e morrendo 3,3 por partida. Contra o estágio 15 ela faz 24,0% (a L5 faz 32,8%) e, no conjunto com a rede atual, 48,4%. A regra de mira continuou ligada, então o que mudou foi o movimento e os tiros sem torre na linha."
+  },
+  {
+   "name": "Entrega e torneio",
+   "state": "feito",
+   "text": "Estágio 15 entregue em 10/12, às 7h02. Antes do torneio, 200 partidas contra cada uma das 14 entregas públicas dos outros times: 2.782 vitórias em 2.800. No torneio, 45 partidas (3 contra cada um dos outros 15 agentes), nenhuma derrota e 1º lugar."
   }
  ],
  "decisions": [
@@ -513,6 +518,18 @@
    "when": "07/12, 15h56",
    "finding": "Não, atrapalha. A K1 (abate valendo 0,5 em vez de 0,1 e dano em tanque valendo 0,01 por ponto, tudo o mais igual à L5) perde para a L5 em 56,8% de 2.000 partidas, 6 erros-padrão abaixo de 50%, mesmo matando mais que o dobro do que morre (7,2 a 3,3). Contra o estágio 15 faz 24,0%, onde a L5 faz 32,8%. Confirma o que as regras de mira que priorizam o tanque já tinham mostrado: abate tira tempo de torre. Limite do teste: a regra de mira ficou ligada no treino e no jogo.",
    "evidence": "media/k1_vs_l5.json, media/k1_solo.json, media/k1_tri.json"
+  },
+  {
+   "title": "Mexer no agente depois de ver as derrotas para as entregas dos outros times?",
+   "when": "10/12, antes das 7h",
+   "finding": "Não. Contra as entregas públicas o estágio 15 vinha perdendo 8 partidas em 400 para dois times. Em 7 das 8 o adversário tinha sorteado um Artilheiro e nós nenhum; contra o CARAMELO VERDE, 7 vitórias em 12 quando eles têm mais Artilheiros e 187 em 188 no resto. Quatro regras contra o Artilheiro já tinham sido medidas e descartadas em 05/12, e não havia tempo para medir outra com milhares de partidas. O agente foi entregue como estava.",
+   "evidence": "media/fichas_viegas.json, media/fichas_alphatank.json, media/vs_viegas.json, media/vs_alphatank.json"
+  },
+  {
+   "title": "Como o estágio 15 se sai contra o que os outros times entregaram?",
+   "when": "09 e 10/12",
+   "finding": "2.782 vitórias em 2.800 partidas, 200 contra cada uma das 14 entregas públicas, pelo adaptador oficial. As 18 derrotas ficaram em quatro times (9, 6, 2 e 1). O mais forte foi o NuanceBornPizza: 191 vitórias nossas em 200, placar médio de 1.560 a 656. No torneio, em 10/12, o agente ficou em 1º lugar sem nenhuma derrota em 45 partidas.",
+   "evidence": "media/vs_dave.json, media/vs_viegas.json, media/vs_alphatank.json, media/vs_ggez.json e os outros media/vs_*.json de 09 e 10/12"
   }
  ],
  "results": [
@@ -1501,41 +1518,25 @@
  ],
  "pending": [
   {
-   "who": "nós",
-   "text": "O saldo contra o heurístico está em +1248 (o estágio 11 fazia +1251): o que falta é evitar que ele tome a torre neutra, sem custo contra os outros."
-  },
-  {
-   "who": "nós",
-   "text": "Para passar do estágio 15: mais uma linhagem do zero (L5), o conjunto de três redes e uma rede com incentivo a abate (K1) foram medidos em 07/12 e empatam ou perdem. Não foram medidos outros pesos para a L4 nem a destilação do conjunto numa rede só. Ganhos de 2 a 4 pontos só aparecem com milhares de partidas."
-  },
-  {
    "who": "time",
-   "text": "Desempate respondido pelo professor em 06/12: entre times empatados em pontos vale primeiro o confronto direto e depois os pontos do placar. A regra de segurar a 3ª torre continua ligada, porque não custa vitórias e aumenta o placar."
-  },
-  {
-   "who": "time",
-   "text": "Entrega até as 8h de 10/12: perto do prazo, colocar o gbc063_submission.zip na raiz do repositório que já está no repos.txt do professor (williancasagrandi/gbckvcache-rl, público) e avisar o professor. O repositório de treino fica privado até lá."
-  },
-  {
-   "who": "time",
-   "text": "Confirmar com o professor que ele baixa o zip do repositório que está no repos.txt dele."
+   "text": "Nada pendente. Entrega feita em 10/12, às 7h02, no repositório da lista do professor; torneio jogado em 10/12; repositório de treino aberto depois do resultado."
   }
  ],
  "headline": [
   {
-   "k": "Vitórias contra o professor programado",
-   "v": "98,5%",
-   "s": "agente final (estágio 15) · 200 partidas no motor novo · estágio 14: 99,0%"
+   "k": "Torneio da turma, 10/12/2026",
+   "v": "1º lugar",
+   "s": "45 partidas, 3 contra cada um dos outros 15 agentes · nenhuma derrota · mais de 50 mil pontos (números informados ao time)"
+  },
+  {
+   "k": "Vitórias contra as entregas dos outros times",
+   "v": "2.782 de 2.800",
+   "s": "estágio 15 · 200 partidas contra cada uma das 14 entregas públicas · medido em 09 e 10/12, antes do torneio"
   },
   {
    "k": "Vitórias contra o agente final anterior",
    "v": "53,5%",
-   "s": "estágio 15 × estágio 14 · 10.000 partidas em sementes inéditas · abaixo dos 55% das trocas até o estágio 13"
-  },
-  {
-   "k": "Saldo médio contra o heurístico",
-   "v": "+1.248",
-   "s": "agente final · 200 partidas no motor novo · 100% de vitórias · estágio 14: +1.181"
+   "s": "estágio 15 × estágio 14 · 10.000 partidas em sementes inéditas"
   }
  ]
 }

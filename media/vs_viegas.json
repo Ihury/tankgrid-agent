@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/viegas_bd4e7259/entrega",
+  "n": 200,
+  "seed": 1960600,
+  "win": 0.97,
+  "draw": 0.0,
+  "margin": 934.915,
+  "worst": -567,
+  "score_a": 1148.76,
+  "score_b": 213.845,
+  "steps": 504.095,
+  "by_towers": 0.75,
+  "kills": 20.745,
+  "deaths": 0.31,
+  "ms": 2.797612370988199
+ }
+]

@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/dave_c613f661_entrega/gbc063_submission",
+  "n": 200,
+  "seed": 1963000,
+  "win": 0.955,
+  "draw": 0.0,
+  "margin": 904.52,
+  "worst": -702,
+  "score_a": 1560.38,
+  "score_b": 655.86,
+  "steps": 799.02,
+  "by_towers": 0.005,
+  "kills": 21.975,
+  "deaths": 0.615,
+  "ms": 2.0897446292917214
+ }
+]

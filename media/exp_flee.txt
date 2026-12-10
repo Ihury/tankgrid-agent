@@ -1,339 +1,339 @@
 cfg:flee=0.35:stages/10_final_mira.pt x nos:stages/10_final_mira.pt: V 46.2% E 0.0% | saldo -38 (pior -1088) | placar 1087 a 1125 | passos 800 | torres 0% | K/M 3.0/3.2 | 1.37 ms/ação | n 400
 Process SpawnPoolWorker-4:
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
     put((job, i, result))
     ~~~^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
     self.run()
     ~~~~~~~~^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
     self._target(*self._args, **self._kwargs)
     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
     put((job, i, (False, wrapped)))
     ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 Process SpawnPoolWorker-3:
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
     put((job, i, result))
     ~~~^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
     self.run()
     ~~~~~~~~^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
     self._target(*self._args, **self._kwargs)
     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
     put((job, i, (False, wrapped)))
     ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 Process SpawnPoolWorker-7:
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
     put((job, i, result))
     ~~~^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
     self.run()
     ~~~~~~~~^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
     self._target(*self._args, **self._kwargs)
     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
     put((job, i, (False, wrapped)))
     ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 Process SpawnPoolWorker-5:
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
     put((job, i, result))
     ~~~^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
     self.run()
     ~~~~~~~~^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
     self._target(*self._args, **self._kwargs)
     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
     put((job, i, (False, wrapped)))
     ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 Process SpawnPoolWorker-8:
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
     put((job, i, result))
     ~~~^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
     self.run()
     ~~~~~~~~^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
     self._target(*self._args, **self._kwargs)
     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
     put((job, i, (False, wrapped)))
     ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 Process SpawnPoolWorker-1:
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
     put((job, i, result))
     ~~~^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
     self.run()
     ~~~~~~~~^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
     self._target(*self._args, **self._kwargs)
     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
     put((job, i, (False, wrapped)))
     ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 Process SpawnPoolWorker-6:
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
     put((job, i, result))
     ~~~^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
     self.run()
     ~~~~~~~~^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
     self._target(*self._args, **self._kwargs)
     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
     put((job, i, (False, wrapped)))
     ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 Process SpawnPoolWorker-2:
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 131, in worker
     put((job, i, result))
     ~~~^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
     self.run()
     ~~~~~~~~^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/process.py", line 108, in run
     self._target(*self._args, **self._kwargs)
     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/pool.py", line 136, in worker
     put((job, i, (False, wrapped)))
     ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/queues.py", line 397, in put
     self._writer.send_bytes(obj)
     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 205, in send_bytes
     self._send_bytes(m[offset:offset + size])
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
     self._send(header + buf)
     ~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+  File "~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/connection.py", line 389, in _send
     n = write(self._handle, buf)
 BrokenPipeError: [Errno 32] Broken pipe
-/Users/aora/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/resource_tracker.py:479: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown: {'/mp-r1_6s6mw', '/mp-1j8a7z1y', '/mp-0b4zw0iv', '/mp-unykjusm', '/mp-elgpd700', '/mp-9qrjfvn7'}
+~/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/multiprocessing/resource_tracker.py:479: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown: {'/mp-r1_6s6mw', '/mp-1j8a7z1y', '/mp-0b4zw0iv', '/mp-unykjusm', '/mp-elgpd700', '/mp-9qrjfvn7'}
   warnings.warn(

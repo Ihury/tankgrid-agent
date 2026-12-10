@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/teste_arena/entrega",
+  "n": 200,
+  "seed": 1960400,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 1288.1,
+  "worst": 399,
+  "score_a": 1320.85,
+  "score_b": 32.75,
+  "steps": 647.23,
+  "by_towers": 0.575,
+  "kills": 13.495,
+  "deaths": 0.055,
+  "ms": 2.8192215900487927
+ }
+]

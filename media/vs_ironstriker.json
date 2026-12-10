@@ -1,0 +1,19 @@
+[
+ {
+  "a": "nos",
+  "b": "../adversarios/ironstriker_eeb1461b_entrega",
+  "n": 200,
+  "seed": 1961200,
+  "win": 1.0,
+  "draw": 0.0,
+  "margin": 963.875,
+  "worst": 346,
+  "score_a": 1002.03,
+  "score_b": 38.155,
+  "steps": 449.14,
+  "by_towers": 0.765,
+  "kills": 2.46,
+  "deaths": 0.145,
+  "ms": 3.7010007663625415
+ }
+]
